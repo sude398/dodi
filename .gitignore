@@ -1,0 +1,17 @@
+# --- Gizli bilgiler: ASLA GitHub'a gitmez, her bilgisayarda ayrı durur ---
+.env
+credentials.json
+token.json
+mail_token.json
+*api_key*.txt
+*Api_key*.txt
+
+# --- Kişisel veri / her makineye özel ---
+dodi_islem_gecmisi.json
+instance/
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.pyc

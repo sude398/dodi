@@ -1,0 +1,13 @@
+# Dodi - works on Windows and Linux. Install with: pip install -r requirements.txt
+customtkinter>=5.2.2
+pillow>=12.1.0
+python-dotenv>=1.2.2
+requests>=2.34.2
+langchain>=1.3.9
+langchain-core>=1.5.5
+langchain-groq>=1.1.3
+langgraph>=1.2.5
+google-api-python-client>=2.197.0
+google-auth>=2.54.0
+google-auth-httplib2>=0.4.0
+google-auth-oauthlib>=1.4.0
