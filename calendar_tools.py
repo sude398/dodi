@@ -186,8 +186,10 @@ def get_events_on_date(tarih: str):
     else:
         dt = datetime.datetime.strptime(tarih, "%Y-%m-%d")
 
-    start = dt.isoformat() + "Z"
-    end = (dt + datetime.timedelta(days=1)).isoformat() + "Z"
+    # Yerel gece yarısı (ör. İstanbul +03:00) - UTC değil, yoksa 00:00-03:00 arası kayar
+    dt = dt.astimezone()
+    start = dt.isoformat()
+    end = (dt + datetime.timedelta(days=1)).isoformat()
     events = service.events().list(calendarId='primary', timeMin=start, timeMax=end, singleEvents=True, orderBy='startTime').execute().get("items", [])
     return [{"id": e["id"], "etkinlik": e.get("summary", "Başlıksız"), "tarih": e['start'].get('dateTime', e['start'].get('date'))} for e in events]
 

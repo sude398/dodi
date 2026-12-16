@@ -451,7 +451,9 @@ class DodiApp(ctk.CTk):
 
     def update_events_list(self):
         for widget in self.events_scroll.winfo_children(): widget.destroy()
-        formatted_date = self.selected_date.strftime("%d %B %Y")
+        aylar = ["", "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+        d = self.selected_date
+        formatted_date = f"{d.day} {aylar[d.month]} {d.year}"
         date_str = self.selected_date.strftime("%Y-%m-%d")
         
         loading_lbl = ctk.CTkLabel(self.events_scroll, text="⏳ Google Takvim güncelleniyor...", font=("Arial", 11, "italic"), text_color=TEXT_LIGHT, anchor="w")
