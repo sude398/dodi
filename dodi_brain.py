@@ -63,8 +63,8 @@ asla o tarihi veya ona yakın bir tarihi kullanma.
 # 4. LangGraph Ajanını Oluşturma (state_modifier parametresini sildik)
 agent_executor = create_react_agent(llm, tools)
 
-# 5. Arayüzün Çağırdığı Ana Fonksiyon
-def dodi_cevap_al(user_input: str) -> str:
+# 5. Groq ajanı (mail + takvim). Belgelerin içeriği buraya hiç gelmez.
+def _ajan_cevabi(user_input: str) -> str:
     global sohbet_gecmisi
     
     try:
@@ -93,3 +93,47 @@ def dodi_cevap_al(user_input: str) -> str:
     except Exception as e:
         traceback.print_exc()
         return f"Ajan işlem yaparken bir hata oluştu: {str(e)}"
+
+# 6. YÖNLENDİRİCİ: Soru belgelerle mi ilgili (yerel model) yoksa mail/takvim mi (Groq)?
+import dodi_rag
+
+BELGE_KELIMELERI = ("belge", "doküman", "döküman", "dosya", "pdf", "makale", "slayt", "sunum",
+                    "rapor", "notlarım", "notlarımda", "ders not", "document", "my docs", "my files")
+MAIL_TAKVIM_KELIMELERI = ("mail", "e-posta", "eposta", "gelen kutu", "takvim", "etkinlik", "toplantı",
+                          "randevu", "ajanda", "hatırlat", "geri al", "yıldız", "okundu", "çöp kutu",
+                          "calendar", "email", "inbox", "meeting", "event")
+OZET_KELIMELERI = ("özetle", "özet", "summarize", "summary", "anlat", "ne diyor")
+
+
+def yonlendir(user_input: str):
+    """('ozet', yol) | ('belge', sonuclar) | ('ajan', None)"""
+    k = dodi_rag._kucuk(user_input)
+    try:
+        dosya = dodi_rag.dosya_bul(user_input)
+        if dosya and any(w in k for w in OZET_KELIMELERI):
+            return "ozet", dosya
+        if dosya or any(w in k for w in BELGE_KELIMELERI):
+            return "belge", None
+        if any(w in k for w in MAIL_TAKVIM_KELIMELERI):
+            return "ajan", None
+        sonuclar = dodi_rag.ara(user_input)           # yerel arama, internete gitmez
+        if sonuclar and sonuclar[0]["skor"] >= dodi_rag.BENZERLIK_ESIGI:
+            return "belge", sonuclar
+    except Exception:
+        traceback.print_exc()                          # Ollama kapalıysa normal ajana düş
+    return "ajan", None
+
+
+def dodi_cevap_al(user_input: str) -> str:
+    yol, veri = yonlendir(user_input)
+    try:
+        if yol == "ozet":
+            return dodi_rag.dosyayi_ozetle(veri, user_input)
+        if yol == "belge":
+            return dodi_rag.belgelerden_cevapla(user_input, veri)
+    except dodi_rag.OllamaYok as e:
+        return str(e)
+    except Exception as e:
+        traceback.print_exc()
+        return f"Belgeleri okurken hata oluştu: {e}"
+    return _ajan_cevabi(user_input)

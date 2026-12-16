@@ -9,6 +9,7 @@ mail_token.json
 # --- Kişisel veri / her makineye özel ---
 dodi_islem_gecmisi.json
 instance/
+dodi_data/
 
 # --- Python ---
 .venv/

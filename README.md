@@ -24,6 +24,18 @@ kurulum_windows.bat   (bir kez)
 Dodi_Baslat.bat
 ```
 
+## Belgeler (yerel RAG)
+Dodi, seçtiğin klasörlerdeki belgeleri okur ve sorularını **sadece onlara dayanarak**, kaynak göstererek cevaplar.
+Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bir servise gitmez.
+
+- Gerekli: [Ollama](https://ollama.com) + modeller: `ollama pull bge-m3` ve `ollama pull qwen3-vl:8b-instruct`
+- 📚 Docs sekmesi → **Klasör Ekle** → **İndeksle** (sadece yeni/değişen dosyalar yeniden işlenir)
+- Desteklenen: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), .txt, .md
+- Sohbette sor: `dreamer_v3 özetle`, `belgelerimde X ne diyor?`
+- Yönlendirme (`dodi_brain.yonlendir`): mail/takvim soruları → Groq ajanı; belge soruları → yerel model.
+- İndeks ve klasör listesi `dodi_data/` içinde, her bilgisayarda ayrı (git'e gitmez).
+- Modeli değiştirmek için `.env`: `DODI_LLM=...`, `DODI_EMBED=...`
+
 ## İş akışı
 Ubuntu'da geliştir → `git commit` + `git push` → Windows'ta `git pull`.
 

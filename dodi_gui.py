@@ -9,6 +9,8 @@ from PIL import Image, ImageOps, ImageDraw
 import weather_tools
 from dotenv import load_dotenv
 import webbrowser
+from tkinter import filedialog
+import dodi_rag
 import signal
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(BASE_DIR, ".env"))
@@ -138,6 +140,7 @@ class DodiApp(ctk.CTk):
             "Calendar": self.calendar_frame,
             "Notes": self.notes_frame,
             "Mail": self.mail_frame,
+            "Docs": self.docs_frame,
             "Weather": self.weather_frame # <-- YENİ SEKME (Tab butonlarına otomatik eklenecektir)
         }
         self.tab_buttons = {}
@@ -217,6 +220,7 @@ class DodiApp(ctk.CTk):
         self.init_calendar_ui()
         self.init_notes_ui()
         self.init_mail_ui()
+        self.init_docs_ui()
 
         # --- YENİDEN BOYUTLANDIRMA TUTAMACI ---
         self.sizegrip = ctk.CTkFrame(self.main_frame, fg_color="transparent", cursor="sizing")
@@ -251,11 +255,11 @@ class DodiApp(ctk.CTk):
         self.window_width, self.window_height = new_width, new_height
 
     def setup_tabs(self):
-        tab_names = [("💬 Chat", "Chat"), ("🗓 Calendar", "Calendar"), ("📄 Notes", "Notes"), ("✉ Mail", "Mail")]
+        tab_names = [("💬 Chat", "Chat"), ("🗓 Calendar", "Calendar"), ("📄 Notes", "Notes"), ("✉ Mail", "Mail"), ("📚 Docs", "Docs")]
         for display_name, internal_name in tab_names:
             btn = ctk.CTkButton(
                 self.nav_frame, text=display_name, fg_color="transparent", text_color=TEXT_COLOR,
-                hover_color="#E0E0E0", corner_radius=15, height=30, command=lambda name=internal_name: self.show_tab(name)
+                hover_color="#E0E0E0", corner_radius=15, height=30, width=60, command=lambda name=internal_name: self.show_tab(name)
             )
             btn.pack(side="left", expand=True, fill="x", padx=2, pady=2)
             self.tab_buttons[internal_name] = btn
@@ -360,7 +364,7 @@ class DodiApp(ctk.CTk):
         self.chat_frame = ctk.CTkFrame(self.content_container, fg_color="transparent")
         self.chat_area = ctk.CTkScrollableFrame(self.chat_frame, fg_color="transparent")
         self.chat_area.pack(expand=True, fill="both", pady=(0, 10))
-        self.add_message("Hi! I'm dodi 🐑 Tell me about an event and I'll add it to your calendar.", is_user=False)
+        self.add_message("Merhaba, ben dodi 🐑 Takvimin, maillerin ya da belgelerin hakkında sorabilirsin.", is_user=False)
 
         self.bottom_frame = ctk.CTkFrame(self.chat_frame, fg_color="transparent", height=50)
         self.bottom_frame.pack(fill="x")
@@ -620,6 +624,110 @@ class DodiApp(ctk.CTk):
         delete_btn.bind("<Button-1>", lambda e, c=card: c.destroy())
         ctk.CTkLabel(card, text=body, font=("Arial", 12), text_color=TEXT_COLOR, justify="left", anchor="w", wraplength=450).pack(fill="x", padx=15, pady=(5, 10))
         ctk.CTkLabel(card, text=date_str, font=("Arial", 10), text_color=TEXT_LIGHT, anchor="w").pack(fill="x", padx=15, pady=(0, 10))
+
+    # ==================== BELGELER (RAG) PANELİ ====================
+    def init_docs_ui(self):
+        self.docs_frame = ctk.CTkFrame(self.content_container, fg_color="transparent")
+        self._indeksleniyor = False
+
+        ust = ctk.CTkFrame(self.docs_frame, fg_color="transparent")
+        ust.pack(fill="x", pady=(0, 8))
+        ctk.CTkLabel(ust, text="📚 Belgelerim", font=("Arial", 16, "bold"), text_color=TEXT_COLOR).pack(side="left")
+        ctk.CTkLabel(ust, text=f"🔒 yerel: {dodi_rag.LLM_MODEL}", font=("Arial", 10), text_color=TEXT_LIGHT).pack(side="right")
+
+        butonlar = ctk.CTkFrame(self.docs_frame, fg_color="transparent")
+        butonlar.pack(fill="x", pady=(0, 8))
+        ctk.CTkButton(butonlar, text="+  Klasör Ekle", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color="#E0E0E0",
+                      border_width=1, corner_radius=10, height=36, hover_color=TAB_BG_INACTIVE,
+                      command=self.docs_klasor_ekle).pack(side="left", expand=True, fill="x", padx=(0, 5))
+        self.docs_indeks_btn = ctk.CTkButton(butonlar, text="🔄  İndeksle", fg_color=ACCENT_COLOR, text_color="white",
+                                             corner_radius=10, height=36, command=self.docs_indeksle)
+        self.docs_indeks_btn.pack(side="left", expand=True, fill="x", padx=(5, 0))
+
+        self.docs_durum = ctk.CTkLabel(self.docs_frame, text="", font=("Arial", 11), text_color=TEXT_LIGHT,
+                                       anchor="w", justify="left", wraplength=480)
+        self.docs_durum.pack(fill="x", pady=(0, 5))
+
+        self.docs_scroll = ctk.CTkScrollableFrame(self.docs_frame, fg_color="transparent")
+        self.docs_scroll.pack(expand=True, fill="both")
+
+        ctk.CTkLabel(self.docs_frame, text="💬 Sohbette sor: \"dreamer_v3 özetle\", \"belgelerimde X ne diyor?\"",
+                     font=("Arial", 10, "italic"), text_color=TEXT_LIGHT, anchor="w").pack(fill="x", pady=(5, 0))
+        self.docs_listeyi_yenile()
+
+    def docs_listeyi_yenile(self):
+        for w in self.docs_scroll.winfo_children(): w.destroy()
+        klasorler = dodi_rag.klasorleri_getir()
+        durum = dodi_rag.indeks_durumu()
+        if not self._indeksleniyor:
+            toplam_parca = sum(d.get("parca", 0) for d in durum.values())
+            self.docs_durum.configure(text=f"{len(durum)} dosya, {toplam_parca} parça indekste." if durum
+                                      else "Henüz indeks yok. Klasör ekleyip 'İndeksle'ye bas.")
+        if not klasorler:
+            ctk.CTkLabel(self.docs_scroll, text="Klasör eklenmedi.", font=("Arial", 12, "italic"),
+                         text_color=TEXT_LIGHT).pack(pady=20)
+            return
+        for klasor in klasorler:
+            dosyalar = sorted((os.path.relpath(y, klasor), d.get("parca", 0)) for y, d in durum.items()
+                              if y.startswith(klasor + os.sep))
+            kart = ctk.CTkFrame(self.docs_scroll, fg_color=TAB_BG_INACTIVE, corner_radius=10)
+            kart.pack(fill="x", pady=(0, 8))
+            baslik = ctk.CTkFrame(kart, fg_color="transparent")
+            baslik.pack(fill="x", padx=12, pady=(8, 2))
+            ctk.CTkLabel(baslik, text=f"📁 {klasor}", font=("Arial", 12, "bold"), text_color=TEXT_COLOR,
+                         anchor="w", wraplength=400, justify="left").pack(side="left", fill="x", expand=True)
+            sil = ctk.CTkLabel(baslik, text="✕", font=("Arial", 13, "bold"), text_color=TEXT_LIGHT, cursor="hand2")
+            sil.pack(side="right")
+            sil.bind("<Button-1>", lambda e, k=klasor: self.docs_klasor_cikar(k))
+            if dosyalar:
+                gosterilen = "\n".join(f"• {ad}  ({p} parça)" for ad, p in dosyalar[:8])
+                if len(dosyalar) > 8: gosterilen += f"\n… ve {len(dosyalar) - 8} dosya daha"
+            else:
+                gosterilen = "Henüz indekslenmedi." if os.path.isdir(klasor) else "⚠ Klasör bu bilgisayarda yok."
+            ctk.CTkLabel(kart, text=gosterilen, font=("Arial", 11), text_color=TEXT_LIGHT, anchor="w",
+                         justify="left", wraplength=450).pack(fill="x", padx=12, pady=(0, 8))
+
+    def docs_klasor_ekle(self):
+        self.attributes("-topmost", False)          # seçim penceresi Dodi'nin arkasında kalmasın
+        try:
+            klasor = filedialog.askdirectory(parent=self, title="Dodi hangi klasörü okusun?",
+                                             initialdir=os.path.expanduser("~"))
+        finally:
+            self.attributes("-topmost", True)
+        if klasor:
+            dodi_rag.klasor_ekle(klasor)
+            self.docs_listeyi_yenile()
+            self.docs_indeksle()
+
+    def docs_klasor_cikar(self, klasor):
+        if self._indeksleniyor: return
+        def calis():
+            try: dodi_rag.klasor_cikar(klasor)
+            finally: self.after(0, self.docs_listeyi_yenile)
+        threading.Thread(target=calis, daemon=True).start()
+
+    def docs_indeksle(self):
+        if self._indeksleniyor: return
+        self._indeksleniyor = True
+        self.docs_indeks_btn.configure(state="disabled", text="⏳ İndeksleniyor...")
+        def ilerleme(sira, toplam, ad):
+            self.after(0, lambda: self.docs_durum.configure(text=f"⏳ {sira}/{toplam}: {ad}"))
+        def calis():
+            try:
+                sonuc = dodi_rag.indeksle(ilerleme)
+                mesaj = (f"✅ {sonuc['eklenen']} dosya eklendi/güncellendi, {sonuc['silinen']} silindi, "
+                         f"{sonuc['degismeyen']} değişmedi. Toplam {sonuc['parca']} parça.")
+                if sonuc["hatali"]:
+                    mesaj += f"\n⚠ Okunamayan: " + ", ".join(ad for ad, _ in sonuc["hatali"][:5])
+            except Exception as e:
+                mesaj = f"❌ {e}"
+            def bitti():
+                self._indeksleniyor = False
+                self.docs_indeks_btn.configure(state="normal", text="🔄  İndeksle")
+                self.docs_listeyi_yenile()
+                self.docs_durum.configure(text=mesaj)
+            self.after(0, bitti)
+        threading.Thread(target=calis, daemon=True).start()
 
     # ==================== MAIL PANELİ ====================
     def _render_mails(self, raw: str):
