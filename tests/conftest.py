@@ -33,10 +33,22 @@ def _ollama_acik():
         return False
 
 
+def _ses_modelleri_var():
+    """Whisper ve Piper sesi daha önce indirilmiş mi? (Testler ~500 MB indirmesin.)"""
+    from dodi import ses
+    onnx = ses._ses_dosyalari()[1]
+    hub = os.path.join(os.path.expanduser("~"), ".cache", "huggingface", "hub",
+                       f"models--Systran--faster-whisper-{ses.WHISPER_MODEL}")
+    return os.path.exists(onnx) and os.path.isdir(hub)
+
+
 def pytest_collection_modifyitems(config, items):
     groq_atla = pytest.mark.skip(reason="Groq testleri için DODI_GROQ_TEST=1 (API kullanır)")
     ollama_atla = None if _ollama_acik() else pytest.mark.skip(reason="Ollama çalışmıyor")
+    ses_atla = None if _ses_modelleri_var() else pytest.mark.skip(reason="Whisper/Piper modelleri indirilmemiş")
     for item in items:
+        if "ses" in item.keywords and ses_atla:
+            item.add_marker(ses_atla)
         if "groq" in item.keywords and os.getenv("DODI_GROQ_TEST") != "1":
             item.add_marker(groq_atla)
         if "ollama" in item.keywords and ollama_atla:

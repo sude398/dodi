@@ -90,6 +90,18 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
 - **Panodan:** Ctrl+Shift+V ya da Notlar'daki 📋 → kopyalanan metin not olur. Sohbette `panodakini not al`,
   `kopyaladığımı belgelerime ekle` (uzun metinler, Belgeler'de ayrı kart). Panoda sadece link varsa sayfa eklenir.
 
+## "Hey Dodi"
+Alttaki **👂** düğmesiyle açılır (ya da `.env`'de `DODI_HEY_DODI=1`; son seçim hatırlanır).
+"Hey Dodi, yarın hava nasıl?" ya da "Hey Dodi" → *bip* → "takvimimde bugün ne var?". Pencere simgedeyse
+açılır, komut sohbete yazılır ve sesle sorulan sorunun cevabı 🔊 kapalı olsa da sesli okunur.
+- **Tamamen yerel:** ses yazıya bu bilgisayarda çevrilir; ne gönderilir ne kaydedilir.
+- **İşlemciyi yormaz:** sessizlikte hiçbir şey yapılmaz; ses yükselince önce Silero VAD konuşma var mı
+  bakar, sadece konuşmanın ilk ~2,5 saniyesi Whisper'a verilir. Uzun konuşmaların ve müziğin geri kalanı
+  yazıya çevrilmez.
+- **Yanlış uyanmaya karşı:** "Hey Dolly", "Hey, dedim ona" gibi benzer sesler uyandırmaz. Uyandırma ifadesi
+  cümlenin başında aranır. Dodi kendi sesli cevabını okurken dinlemez.
+- 🎤 ile elle kayıt yapılırken dinleme duraklar. Mikrofondan sadece gürültü geliyorsa dinleme kapanır ve söylenir.
+
 ## Dosya bulma
 "kira sözleşmem nerede?", "bütçe tablom hangi klasörde?", "özgeçmişimi aç", "içinde depozito geçen dosyayı bul".
 - Belgeler sekmesindeki klasörlerde adla ve içerikle, ev klasöründe (gizli/sistem klasörleri hariç) adla arar.

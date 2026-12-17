@@ -89,3 +89,62 @@ def test_tum_sekmeler_acilir_ve_icerik_gorunur(veri, monkeypatch):
     assert [ad for ad, _ in kontroller] == ["mail", "takvim", "hava", "sohbet", "notlar"]
     assert all(not eksik for _, eksik in kontroller), kontroller
     assert any("7731" in metin for _, metin in rag.notlari_getir())
+
+
+def test_hey_dodi_pencereyi_acar_komutu_gonderir_sesli_cevaplar(veri, monkeypatch):
+    import dodi.arayuz.mail as mail_arayuzu
+    import dodi.arayuz.takvim as takvim_arayuzu
+    from dodi import rag, ses, uyandirma
+
+    monkeypatch.setenv("DODI_BRIFING", "0")
+    monkeypatch.delenv("DODI_HEY_DODI", raising=False)
+    monkeypatch.setattr(mail_arayuzu, "get_emails_by_filter", Sahte(""))
+    monkeypatch.setattr(takvim_arayuzu, "get_events_on_date", Sahte([]))
+    okunan, durum = [], {}
+    monkeypatch.setattr(ses, "oku", okunan.append)
+    monkeypatch.setattr(ses, "_whisper_al", lambda: None)
+
+    class SahteDinleyici:
+        def __init__(self, uyandi, komut, hata):
+            self.uyandi, self.komut = uyandi, komut
+            durum["dinleyici"] = self
+        def baslat(self):
+            return self
+        def durdur(self):
+            durum["durdu"] = True
+        def duraklat(self, evet=True):
+            pass
+    monkeypatch.setattr(uyandirma, "Dinleyici", SahteDinleyici)
+    from dodi.arayuz.uygulama import DodiApp
+
+    app = DodiApp()
+    hatalar = []
+    app.report_callback_exception = lambda *a: hatalar.append("".join(traceback.format_exception(*a)))
+
+    def adim(gecikme, f):
+        def calis():
+            try:
+                f()
+            except Exception:
+                hatalar.append(traceback.format_exc())
+        app.after(gecikme, calis)
+
+    adim(300, app.hey_dodi_degistir)                                      # 👂 (pencere hâlâ simge)
+    adim(600, lambda: durum["dinleyici"].uyandi())                        # "Hey Dodi"
+    adim(900, lambda: durum.update(acik=app.is_expanded, sekme=app.chat_frame.winfo_ismapped()))
+    adim(1000, lambda: durum["dinleyici"].komut("not al: hey dodi notu 5512"))
+
+    def bitince_kapat(kalan=60):                                          # cevap bitip okunana kadar bekle (en çok ~18 sn)
+        if okunan or not kalan:
+            durum.update(sohbet=yazilar(app.chat_area))
+            return app.destroy()
+        app.after(300, bitince_kapat, kalan - 1)
+    adim(1500, bitince_kapat)
+    app.mainloop()
+
+    assert not hatalar, "\n".join(hatalar)
+    assert durum["acik"] and durum["sekme"]
+    assert "hey dodi notu 5512" in durum["sohbet"] and '"Hey Dodi" açık' in durum["sohbet"]
+    assert any("5512" in metin for _, metin in rag.notlari_getir())
+    assert okunan, "sesle sorulan sorunun cevabı sesli okunmalı"
+    assert durum.get("durdu") and uyandirma.ayar_acik() is True        # kapanışta mikrofon bırakıldı, seçim kaydedildi

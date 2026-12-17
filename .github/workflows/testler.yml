@@ -51,4 +51,4 @@ jobs:
           ! grep -E "undefined name|referenced before assignment|syntax|invalid" pyflakes.txt
 
       - name: Hızlı testler
-        run: python -m pytest -m "not ollama and not groq and not arayuz" -v
+        run: python -m pytest -m "not ollama and not groq and not arayuz and not ses" -v

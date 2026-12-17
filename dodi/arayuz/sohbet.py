@@ -45,6 +45,10 @@ class SohbetMixin:
                                           fg_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR, hover_color="#E0E0E0",
                                           command=self.mikrofon_tikla)
         self.mikrofon_btn.pack(side="right", padx=(0, 6))
+        self.hey_btn = ctk.CTkButton(self.bottom_frame, text="👂", width=40, height=40, corner_radius=10,
+                                     fg_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR, hover_color="#E0E0E0",
+                                     command=self.hey_dodi_degistir)
+        self.hey_btn.pack(side="right", padx=(0, 6))
         self.ekran_btn = ctk.CTkButton(self.bottom_frame, text="📷", width=40, height=40, corner_radius=10,
                                        fg_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR, hover_color="#E0E0E0",
                                        command=self.ekran_sor)
@@ -113,7 +117,8 @@ class SohbetMixin:
         kaynaklar = list(rag.son_kaynaklar)
         if kaynaklar:
             self.after(0, self._kaynak_butonlari, kaynaklar)
-        if self.sesli_cevap and metin.strip():
+        sesle_soruldu, self._sesli_tek_sefer = getattr(self, "_sesli_tek_sefer", False), False
+        if (self.sesli_cevap or sesle_soruldu) and metin.strip():
             try:
                 ses.oku(metin)
             except Exception as e:

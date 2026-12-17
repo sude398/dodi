@@ -34,6 +34,8 @@ _whisper = None
 _ses = None
 _yukleme_kilidi = threading.Lock()
 _calan = None              # Linux'ta çalan pw-play süreci
+_konusma_bitis = 0.0       # Windows'ta çalan sesin bitiş zamanı (süreç yok)
+IPUCU = "Dodi, belgelerim, takvim, mail, hatırlat, not al, özetle."
 
 
 # ---------------------------------------------------------------- kayıt
@@ -146,7 +148,7 @@ def yaziya_cevir(wav_yolu, dil="tr"):
     segmentler, _ = _whisper_al().transcribe(
         wav_oku(wav_yolu), language=dil, beam_size=5, vad_filter=True,
         vad_parameters={"min_silence_duration_ms": 500},
-        initial_prompt="Dodi, belgelerim, takvim, mail, hatırlat, not al, özetle.")
+        initial_prompt=IPUCU)
     return " ".join(s.text.strip() for s in segmentler).strip()
 
 
@@ -214,18 +216,51 @@ def seslendir_dosyaya(metin, yol):
 
 def sustur():
     """Çalan sesi durdurur."""
-    global _calan
+    global _calan, _konusma_bitis
     if IS_WINDOWS:
         import winsound
         winsound.PlaySound(None, winsound.SND_PURGE)
+        _konusma_bitis = 0.0
     elif _calan and _calan.poll() is None:
         _calan.terminate()
     _calan = None
 
 
+def konusuyor():
+    """Dodi şu an sesli cevap çalıyor mu? ("Hey Dodi" kendi sesiyle uyanmasın.)"""
+    if IS_WINDOWS:
+        return time.monotonic() < _konusma_bitis
+    return _calan is not None and _calan.poll() is None
+
+
+def _sure(yol):
+    try:
+        with wave.open(yol, "rb") as w:
+            return w.getnframes() / w.getframerate()
+    except Exception:
+        return 0.0
+
+
+def cal(yol, bekle=False):
+    """WAV dosyasını çalar. bekle=True ise bitene kadar döner (kısa sesler için)."""
+    global _calan, _konusma_bitis
+    if IS_WINDOWS:
+        import winsound
+        _konusma_bitis = time.monotonic() + _sure(yol) + 0.3
+        winsound.PlaySound(yol, winsound.SND_FILENAME | (0 if bekle else winsound.SND_ASYNC))
+        return
+    calici = shutil.which("pw-play") or shutil.which("paplay") or shutil.which("aplay")
+    if not calici:
+        raise RuntimeError("Ses çalmak için pw-play ya da aplay bulunamadı.")
+    surec = subprocess.Popen([calici, yol], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if bekle:
+        surec.wait(10)
+    else:
+        _calan = surec
+
+
 def oku(metin):
     """Metni seslendirip çalar (arka planda çağrılmalı). Önceki okumayı keser."""
-    global _calan
     metin = okunacak_metin(metin)
     if not metin:
         return
@@ -233,11 +268,4 @@ def oku(metin):
     os.close(fd)
     seslendir_dosyaya(metin[:1500], yol)               # çok uzun cevaplarda sadece başı okunur
     sustur()
-    if IS_WINDOWS:
-        import winsound
-        winsound.PlaySound(yol, winsound.SND_FILENAME | winsound.SND_ASYNC)
-    else:
-        calici = shutil.which("pw-play") or shutil.which("paplay") or shutil.which("aplay")
-        if not calici:
-            raise RuntimeError("Ses çalmak için pw-play ya da aplay bulunamadı.")
-        _calan = subprocess.Popen([calici, yol], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    cal(yol)

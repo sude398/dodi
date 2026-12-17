@@ -129,6 +129,9 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         # Web sayfaları: haftada bir yeniden indirilir (açılıştan 1 dk sonra, sonra 6 saatte bir bakılır)
         self.after(60_000, self.web_guncelleme_dongusu)
 
+        # "Hey Dodi": 👂 açıksa mikrofon yerelde dinlenir (ayar dodi_data/ayarlar.json'da saklanır)
+        self.hey_dodi_kur()
+
     def _linux_focus_fix(self, event):
         try:
             if event.widget.winfo_class() in ("Entry", "Text"):

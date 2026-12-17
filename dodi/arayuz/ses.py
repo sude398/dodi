@@ -2,7 +2,7 @@
 import os
 import threading
 
-from dodi import ses
+from dodi import ses, uyandirma
 from dodi.arayuz.tema import TAB_BG_INACTIVE, TEXT_COLOR
 
 
@@ -18,6 +18,8 @@ class SesMixin:
     def mikrofon_tikla(self):
         if self.kaydedici is None:
             ses.sustur()
+            if getattr(self, "dinleyici", None):
+                self.dinleyici.duraklat()               # elle kayıt sürerken "Hey Dodi" dinlemesin
             try:
                 self.kaydedici = ses.Kaydedici()
                 self.kaydedici.baslat()
@@ -33,6 +35,8 @@ class SesMixin:
             self.after(ses.EN_UZUN_KAYIT * 1000, lambda: self.kaydedici is kayit and self.mikrofon_tikla())
             return
         kaydedici, self.kaydedici = self.kaydedici, None
+        if getattr(self, "dinleyici", None):
+            self.dinleyici.duraklat(False)
         self.mikrofon_btn.configure(text="⏳", fg_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR, state="disabled")
         self.chat_entry.configure(placeholder_text="⏳ Yazıya çevriliyor (yerel)...")
         def calis():
@@ -62,3 +66,69 @@ class SesMixin:
                     self.send_message()
             self.after(0, bitti)
         threading.Thread(target=calis, daemon=True).start()
+
+    # ---------------------------------------------------------------- "Hey Dodi"
+    def hey_dodi_kur(self):
+        """Açılışta: ayar açıksa dinlemeye başla."""
+        self.dinleyici = None
+        self._sesli_tek_sefer = False
+        if uyandirma.ayar_acik():
+            self.after(2000, lambda: self.hey_dodi_degistir(kaydet=False))
+
+    def hey_dodi_degistir(self, kaydet=True):
+        if self.dinleyici is None:
+            try:
+                self.dinleyici = uyandirma.Dinleyici(
+                    uyandi=lambda: self.after(0, self._hey_dodi_uyandi),
+                    komut=lambda m: self.after(0, self._hey_dodi_komut, m),
+                    hata=lambda m: self.after(0, self._hey_dodi_hata, m)).baslat()
+            except Exception as e:
+                self.dinleyici = None
+                self.add_message(f"❌ \"Hey Dodi\" başlatılamadı: {e}")
+                return
+            threading.Thread(target=ses._whisper_al, daemon=True).start()
+            self.hey_btn.configure(fg_color="#C8E6C9")
+            if kaydet:
+                self.add_message('👂 "Hey Dodi" açık. Mikrofon bu bilgisayarda dinleniyor; ses hiçbir yere '
+                                 'gönderilmiyor, kaydedilmiyor. Kapatmak için 👂 düğmesine tekrar bas.')
+        else:
+            self.dinleyici.durdur()
+            self.dinleyici = None
+            self.hey_btn.configure(fg_color=TAB_BG_INACTIVE)
+            if kaydet:
+                self.add_message('👂 "Hey Dodi" kapalı.')
+        if kaydet:
+            uyandirma.ayar_kaydet(self.dinleyici is not None)
+
+    def _hey_dodi_uyandi(self):
+        ses.sustur()
+        if not self.is_expanded:
+            self.toggle_window()
+        self.show_tab("Chat")
+        self.lift()
+        self.hey_btn.configure(fg_color="#E53935")
+        self.chat_entry.delete(0, "end")
+        self.chat_entry.configure(placeholder_text="🎙 Dinliyorum...")
+
+    def _hey_dodi_komut(self, metin):
+        self.hey_btn.configure(fg_color="#C8E6C9" if self.dinleyici else TAB_BG_INACTIVE)
+        self.chat_entry.configure(placeholder_text="e.g. dentist Friday at 2pm...")
+        if not metin:
+            self.add_message("👂 Seni duydum ama komutu anlayamadım. Tekrar \"Hey Dodi\" diyebilirsin.")
+            return
+        self._sesli_tek_sefer = True              # sesle sorulana sesle cevap ver
+        self.chat_entry.delete(0, "end")
+        self.chat_entry.insert(0, metin)
+        self.send_message()
+
+    def _hey_dodi_hata(self, mesaj):
+        if self.dinleyici:
+            self.dinleyici.durdur()
+        self.dinleyici = None
+        self.hey_btn.configure(fg_color=TAB_BG_INACTIVE)
+        self.add_message(f"❌ {mesaj}")
+
+    def destroy(self):
+        if getattr(self, "dinleyici", None):
+            self.dinleyici.durdur()                  # pw-record süreci açık kalmasın
+        super().destroy()
