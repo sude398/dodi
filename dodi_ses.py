@@ -185,7 +185,9 @@ def _ses_al():
     return _ses
 
 
-_EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F]")
+# Emoji ve simgeler (⏰ ↗ ✅ ☀️ 🗓 ...); "•" (U+2022) ve harfler dışarıda kalır
+_EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2190-\u21FF\u2300-\u23FF\u25A0-\u27BF\u2B00-\u2BFF"
+                    "\uFE0F\u200D]")
 
 
 def okunacak_metin(metin):

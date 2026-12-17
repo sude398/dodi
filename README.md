@@ -61,8 +61,14 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
 - **Panodan:** Ctrl+Shift+V ya da Notlar'daki 📋 → kopyalanan metin not olur. Sohbette `panodakini not al`,
   `kopyaladığımı belgelerime ekle` (uzun metinler, Belgeler'de ayrı kart). Panoda sadece link varsa sayfa eklenir.
 
+## Testler
+`pip install -r requirements-dev.txt`, sonra:
+- `python -m pytest` → hepsi (~20 sn). Ollama kapalıysa model testleri kendiliğinden atlanır.
+- `python -m pytest -m "not ollama"` → sadece hızlı testler (<1 sn).
+Testler gerçek `dodi_data`'ya, Groq'a, Gmail'e ya da internete dokunmaz (web testi geçici yerel sunucu kullanır).
+
 ## İş akışı
-Ubuntu'da geliştir → `git commit` + `git push` → Windows'ta `git pull`.
+Ubuntu'da geliştir → `python -m pytest` → `git commit` + `git push` → Windows'ta `git pull`.
 
 ## Platform farkları
 - Windows: yuvarlak, şeffaf köşeli ikon (`-transparentcolor`), font Segoe UI.

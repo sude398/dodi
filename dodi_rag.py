@@ -39,6 +39,29 @@ WEB_DOSYASI = os.path.join(DATA_DIR, "web_kaynaklari.json")
 MAIL_DIR = os.path.join(DATA_DIR, "mail")               # belgelere eklenen mailler ve ekleri
 KAYIT_DIR = os.path.join(DATA_DIR, "kaydedilenler")     # panodan belge olarak kaydedilen metinler
 
+
+
+def veri_dizinini_ayarla(yol):
+    """Tüm veri yollarını başka bir klasöre taşır (testler ve ileride taşınabilir kurulum için).
+    Bellekteki veritabanı/BM25 nesneleri ve sohbet hafızası da sıfırlanır."""
+    global DATA_DIR, KLASOR_DOSYASI, DURUM_DOSYASI, DB_DIR, OZET_ONBELLEK, NOT_DIR, WEB_DIR, WEB_DOSYASI
+    global MAIL_DIR, KAYIT_DIR, _koleksiyon, _bm25
+    DATA_DIR = os.path.abspath(yol)
+    KLASOR_DOSYASI = os.path.join(DATA_DIR, "belge_klasorleri.json")
+    DURUM_DOSYASI = os.path.join(DATA_DIR, "indeks_durumu.json")
+    DB_DIR = os.path.join(DATA_DIR, "vektor_db")
+    OZET_ONBELLEK = os.path.join(DATA_DIR, "ozet_onbellek.json")
+    NOT_DIR = os.path.join(DATA_DIR, "notlar")
+    WEB_DIR = os.path.join(DATA_DIR, "web")
+    WEB_DOSYASI = os.path.join(DATA_DIR, "web_kaynaklari.json")
+    MAIL_DIR = os.path.join(DATA_DIR, "mail")
+    KAYIT_DIR = os.path.join(DATA_DIR, "kaydedilenler")
+    _koleksiyon = None
+    _bm25 = None
+    _gecmis.clear()
+    son_kaynaklar.clear()
+
+
 LLM_MODEL = os.getenv("DODI_LLM", "qwen3-vl:8b-instruct")
 EMBED_MODEL = os.getenv("DODI_EMBED", "bge-m3")
 OCR_MODEL = os.getenv("DODI_OCR_MODEL", LLM_MODEL)
