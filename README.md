@@ -1,5 +1,7 @@
 # Dodi
 
+[![Testler](https://github.com/sude398/dodi/actions/workflows/testler.yml/badge.svg)](https://github.com/sude398/dodi/actions/workflows/testler.yml)
+
 Türkçe masaüstü asistanı: sohbet, Google Takvim, Gmail, hatırlatmalar, hava durumu ve belgelerin üzerinde
 yerel RAG. Mail/takvim işlerini Groq'taki bir ajan (LangChain `create_agent`) yapar; belgeler, notlar ve
 sohbet geçmişi yerel modelde (Ollama) kalır. Windows ve Linux'ta (Ubuntu) aynı kodla çalışır.
@@ -104,6 +106,20 @@ Gerçek modelle saldırı testi: `DODI_GROQ_TEST=1 python -m pytest -m groq` (Gr
 Groq modeli `.env` ile değiştirilebilir: `DODI_GROQ_MODEL=...` (varsayılan `openai/gpt-oss-120b`;
 eski `llama-3.3-70b-versatile` Groq'tan kaldırıldı).
 
+## Değerlendirme (RAG kalitesi)
+`python -m degerlendirme` (~1 dk, Ollama gerekir) 10 kurgusal kaynak (md, docx, pdf, xlsx, pptx, txt, notlar)
+üzerinde 79 soruyu uygulamanın gerçek yolundan sorar: yönlendirme, arama, cevap ve kaynak birlikte ölçülür.
+Benzer belgeler bilerek var (iki kira sözleşmesi, iki aylık rapor), cevabı olmayan sorular uydurmayı,
+belgelerle ilgisiz sorular ise Groq'a doğru bırakılmayı ölçer. Sonuç: [`degerlendirme/SONUC.md`](degerlendirme/SONUC.md)
+(öncekiyle fark ve yanlış cevaplar dahil). Son ölçüm (17.12.2026, `qwen3-vl:8b-instruct` + `bge-m3`):
+
+| Doğru cevap | Uydurma | Doğru kaynak | PDF sayfası | İlgisiz soru → Groq | Ortanca süre |
+|---|---|---|---|---|---|
+| %96,3 | %0 | %94,4 | %100 | %93,3 | 0,45 sn |
+
+Model ya da parça boyu denemek için: `python -m degerlendirme --model qwen3:8b --etiket deneme`;
+bir bölümü hızlıca: `--sadece pdf,ayirt`.
+
 ## Testler
 `pip install -r requirements-dev.txt`, sonra:
 - `python -m pytest` → hepsi (~20 sn). Ollama kapalıysa model testleri kendiliğinden atlanır.
@@ -114,7 +130,8 @@ eski `llama-3.3-70b-versatile` Groq'tan kaldırıldı).
 Testler gerçek `dodi_data`'ya, Groq'a, Gmail'e ya da internete dokunmaz (web testi geçici yerel sunucu kullanır).
 
 ## İş akışı
-Ubuntu'da geliştir → `python -m pytest` → `git commit` + `git push` → Windows'ta `git pull`.
+Ubuntu'da geliştir → `python -m pytest` (arama/cevap değiştiyse `python -m degerlendirme`) → `git commit` +
+`git push` → GitHub Actions hızlı testleri Linux ve Windows'ta çalıştırır → Windows'ta `git pull`.
 
 ## Platform farkları
 - Windows: yuvarlak, şeffaf köşeli ikon (`-transparentcolor`), font Segoe UI.

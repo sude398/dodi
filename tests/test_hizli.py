@@ -254,3 +254,57 @@ def test_tekrar_eden_akis_kesilir(monkeypatch):
 def test_ozetteki_ek_bilgi_satiri_atilir():
     akis = iter(["- Bir madde\n", "💡 Ek bilgi: belgede olmayan şey\n", "- İki"])
     assert "".join(rag._ek_bolumleri_at(akis)) == "- Bir madde\n- İki"
+
+
+# ---------------------------------------------------------------- belge yolu → Groq'a düşme
+def _sahte_belge(monkeypatch, beyin, cevap_parcalari):
+    sonuc = [{"metin": "x", "dosya": "a.md", "yol": "/a.md", "konum": "", "skor": 0.55, "kapsama": 0.2}]
+    monkeypatch.setattr(beyin, "yonlendir", lambda q: ("belge", (sonuc, q)))
+    monkeypatch.setattr(rag, "belgelerden_cevapla_akis", lambda *a, **k: iter(cevap_parcalari))
+    monkeypatch.setattr(rag, "gecmis_ekle", lambda *a: None)
+    monkeypatch.setattr(rag, "gecmis_getir", lambda: [])
+
+
+def test_belgede_yoksa_groqa_duser_ve_sadece_kullanici_cumlesi_gider(beyin, monkeypatch):
+    _sahte_belge(monkeypatch, beyin, ["Belgelerinde bununla ", "ilgili bir bilgi bulamadım."])
+    cevap = "".join(beyin.dodi_cevap_akisi("D vitamini eksikliği neden olur?"))
+    assert beyin.groqa_giden == ["D vitamini eksikliği neden olur?"]
+    assert cevap.endswith("(GROQ)") and "bulamadım" not in cevap and beyin._son_yol == "ajan"
+
+
+def test_belgede_cevap_varsa_akis_bozulmadan_gelir(beyin, monkeypatch):
+    parcalar = ["Depozito ", "37.000 TL'dir [1]. ", "Çıkışta hasar yoksa 15 gün içinde iade edilir.",
+                "\n\n📚 Kaynaklar:\n[1] a.md"]
+    _sahte_belge(monkeypatch, beyin, parcalar)
+    assert "".join(beyin.dodi_cevap_akisi("depozito?")) == "".join(parcalar)
+    assert beyin.groqa_giden == []
+
+
+def test_kisa_belge_cevabi_da_gelir(beyin, monkeypatch):
+    _sahte_belge(monkeypatch, beyin, ["40 iş günü [1].", "\n\n📚 Kaynaklar:\n[1] a.md"])
+    assert "".join(beyin.dodi_cevap_akisi("staj kaç gün?")).startswith("40 iş günü")
+    assert beyin.groqa_giden == []
+
+
+def test_acikca_belge_istenince_groqa_dusmez(beyin, monkeypatch):
+    """'belgelerimde ...' diye sorulduysa (arama tahmini değil) bulunamadı cevabı kullanıcıya gösterilir."""
+    monkeypatch.setattr(beyin, "yonlendir", lambda q: ("belge", (None, q)))
+    monkeypatch.setattr(rag, "ara", lambda q: [])
+    monkeypatch.setattr(rag, "belgelerden_cevapla_akis", lambda *a, **k: iter(["Belgelerinde bununla ilgili bir bilgi bulamadım."]))
+    monkeypatch.setattr(rag, "gecmis_ekle", lambda *a: None)
+    assert "bulamadım" in "".join(beyin.dodi_cevap_akisi("belgelerimde uçuş saati var mı?"))
+    assert beyin.groqa_giden == []
+
+
+@pytest.mark.parametrize("skor,kapsama,beklenen", [
+    (0.50, 0.0, True), (0.47, 0.51, True), (0.41, 0.95, True),
+    (0.48, 0.0, False), (0.44, 0.6, False), (0.39, 0.58, False)])
+def test_belgeyle_ilgili_mi(beyin, skor, kapsama, beklenen):
+    assert beyin.belgeyle_ilgili_mi([{"skor": skor, "kapsama": kapsama}]) is beklenen
+
+
+@pytest.mark.parametrize("metin", ["Bu hafta kaç etkinliğim var?", "yarınki toplantımı iptal et",
+                                   "okunmamış maillerim var mı"])
+def test_mail_takvim_sorulari_groqa(veri, beyin, monkeypatch, metin):
+    monkeypatch.setattr(rag, "ara", lambda q: pytest.fail("mail/takvim sorusu için belgelerde arama yapılmamalı"))
+    assert beyin.yonlendir(metin)[0] == "ajan"

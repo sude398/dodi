@@ -46,7 +46,7 @@ jobs:
       - name: Statik kontrol (tanımsız ad, gölgelenen import)
         if: runner.os == 'Linux'
         run: |
-          python -m pyflakes dodi tests > pyflakes.txt || true
+          python -m pyflakes dodi tests degerlendirme > pyflakes.txt || true
           cat pyflakes.txt
           ! grep -E "undefined name|referenced before assignment|syntax|invalid" pyflakes.txt
 

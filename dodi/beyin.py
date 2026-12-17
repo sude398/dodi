@@ -114,7 +114,8 @@ def _ajan_cevabi(user_input: str) -> str:
 
 BELGE_KELIMELERI = ("belge", "doküman", "döküman", "dosya", "pdf", "makale", "slayt", "sunum",
                     "rapor", "notlarım", "notlarımda", "ders not", "document", "my docs", "my files")
-MAIL_TAKVIM_KELIMELERI = ("mail", "e-posta", "eposta", "gelen kutu", "takvim", "etkinlik", "toplantı",
+# (Türkçe ünsüz yumuşaması: "etkinlik" → "etkinliğim"; alt dize eşleşmesi için ikisi de listede)
+MAIL_TAKVIM_KELIMELERI = ("mail", "e-posta", "eposta", "gelen kutu", "takvim", "etkinlik", "etkinliğ", "toplantı",
                           "randevu", "ajanda", "hatırlat", "geri al", "yıldız", "okundu", "çöp kutu",
                           "calendar", "email", "inbox", "meeting", "event")
 OZET_KELIMELERI = ("özetle", "özet", "summarize", "summary", "anlat", "ne diyor")
@@ -187,12 +188,25 @@ def yonlendir(user_input: str):
         for sorgu in dict.fromkeys([arama, user_input]):
             sonuclar = rag.ara(sorgu)
             # Anlamca çok yakın bir parça var, ya da soru kelimelerinin neredeyse hepsi bir belgede geçiyor
-            if sonuclar and (max(s["skor"] for s in sonuclar) >= rag.BENZERLIK_ESIGI or any(
-                    s["kapsama"] >= 0.9 and s["skor"] >= rag.BENZERLIK_ESIGI * 0.8 for s in sonuclar)):
-                return "belge", (sonuclar, sorgu)
+            if sonuclar and belgeyle_ilgili_mi(sonuclar):
+                return "belge", (sonuclar, sorgu)        # sonuclar dolu = arama puanıyla tahmin edildi
     except Exception:
         log.exception("Yerel arama başarısız; istek ajana gidiyor")   # ör. Ollama kapalı
     return "ajan", None
+
+
+def belgeyle_ilgili_mi(sonuclar):
+    """Arama sonuçları soruyu "belge sorusu" saydırıyor mu? (degerlendirme/ ile ayarlandı)
+    - anlamca yakın bir parça var (skor ≥ eşik), ya da
+    - soru kelimelerinin çoğu bir parçada geçiyor ve anlam da makul düzeyde yakın.
+    Yanlışlıkla belgeye gelen genel sorular Groq'a geri düşer (dodi_cevap_akisi), o yüzden sınır biraz cömert."""
+    e = rag.BENZERLIK_ESIGI
+    return any(s["skor"] >= e or (s["kapsama"] >= 0.9 and s["skor"] >= e * 0.8)
+               or (s["kapsama"] >= 0.5 and s["skor"] >= e * 0.9) for s in sonuclar)
+
+
+def _bulamadi_mi(cevap):
+    return "bulamad" in rag._kucuk(cevap) and "📚" not in cevap
 
 
 def _notlari_listele():
@@ -328,12 +342,28 @@ def dodi_cevap_akisi(user_input: str, durum=None):
         if yol == "belge":
             sonuclar, arama = veri
             if durum: durum("⏳ Belgelerine bakıyorum (yerel model)...")
+            # Belgeye sadece arama puanıyla geldiysek ve cevap belgelerde yoksa soru Groq'a düşer
+            # ("D vitamini eksikliği neden olur?" gibi genel sorular). Groq'a yine sadece kullanıcının cümlesi gider.
+            tahmini = sonuclar is not None
             if sonuclar is None:
                 sonuclar = rag.ara(arama)
-            cevap = ""
+            cevap, tampon, akiyor = "", "", not tahmini
             for parca in rag.belgelerden_cevapla_akis(user_input, sonuclar, rag.gecmis_getir()):
                 cevap += parca
-                yield parca
+                if akiyor:
+                    yield parca
+                    continue
+                tampon += parca                       # ret cümlesi kısa: ilk ~60 karakterde belli olur
+                if len(tampon) >= 60 and "bulamad" not in rag._kucuk(tampon):
+                    akiyor = True
+                    yield tampon
+            if not akiyor:
+                if _bulamadi_mi(cevap):
+                    log.info("Belgelerde cevap yok; soru Groq'a gidiyor")
+                    _son_yol = "ajan"
+                    yield "📭 Belgelerinde bununla ilgili bir şey yok.\n\n" + _ajan_cevabi(user_input)
+                    return
+                yield tampon
             rag.gecmis_ekle(user_input, cevap)
             return
     except rag.OllamaYok as e:

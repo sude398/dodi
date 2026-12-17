@@ -88,27 +88,7 @@ def ornek_belgeler(tmp_path):
     return klasor
 
 
-def pdf_yaz(yol, sayfalar):
-    """Bağımlılıksız, metin içeren basit bir PDF (her eleman bir sayfa; sadece ASCII)."""
-    nesneler = ["<< /Type /Catalog /Pages 2 0 R >>", None, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
-    kids = []
-    for metin in sayfalar:
-        akis = "BT /F1 14 Tf 50 750 Td " + " ".join(f"({s}) Tj 0 -20 Td" for s in metin.split("\n")) + " ET"
-        nesneler.append(f"<< /Length {len(akis)} >>\nstream\n{akis}\nendstream")
-        nesneler.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {len(nesneler)} 0 R "
-                        f"/Resources << /Font << /F1 3 0 R >> >> >>")
-        kids.append(f"{len(nesneler)} 0 R")
-    nesneler[1] = f"<< /Type /Pages /Kids [{' '.join(kids)}] /Count {len(kids)} >>"
-    cikti, ofsetler = b"%PDF-1.4\n", []
-    for i, n in enumerate(nesneler, 1):
-        ofsetler.append(len(cikti))
-        cikti += f"{i} 0 obj\n{n}\nendobj\n".encode("latin-1")
-    xref = len(cikti)
-    cikti += f"xref\n0 {len(nesneler) + 1}\n0000000000 65535 f \n".encode()
-    cikti += b"".join(f"{o:010d} 00000 n \n".encode() for o in ofsetler)
-    cikti += f"trailer << /Size {len(nesneler) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF".encode()
-    with open(yol, "wb") as f:
-        f.write(cikti)
+from degerlendirme.belgeler import pdf_yaz  # noqa: E402,F401  (testler de aynı PDF üreticisini kullanır)
 
 
 @pytest.fixture
