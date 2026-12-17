@@ -58,6 +58,9 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
 - **Ekrana sor:** 📷 ya da Ctrl+Shift+S → alanı seç. Sohbet kutusuna yazdığın soru (boşsa "bu ne diyor?")
   görüntüyle birlikte yerel görsel modele gider. Linux'ta GNOME'un kendi seçim ekranı açılır.
 
+- **Panodan:** Ctrl+Shift+V ya da Notlar'daki 📋 → kopyalanan metin not olur. Sohbette `panodakini not al`,
+  `kopyaladığımı belgelerime ekle` (uzun metinler, Belgeler'de ayrı kart). Panoda sadece link varsa sayfa eklenir.
+
 ## İş akışı
 Ubuntu'da geliştir → `git commit` + `git push` → Windows'ta `git pull`.
 

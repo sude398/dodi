@@ -19,6 +19,7 @@ import dodi_kaynak_ac
 import dodi_ses
 import dodi_brifing
 import dodi_ekran
+import dodi_pano
 import subprocess
 import signal
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -417,6 +418,8 @@ class DodiApp(ctk.CTk):
                                        fg_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR, hover_color="#E0E0E0",
                                        command=self.ekran_sor)
         self.ekran_btn.pack(side="right", padx=(0, 6))
+        self.bind_all("<Control-Shift-V>", lambda e: self.pano_kaydet("not"))
+        self.bind_all("<Control-Shift-v>", lambda e: self.pano_kaydet("not"))
         self.bind_all("<Control-Shift-S>", lambda e: self.ekran_sor())
         self.bind_all("<Control-Shift-s>", lambda e: self.ekran_sor())
 
@@ -643,7 +646,10 @@ class DodiApp(ctk.CTk):
     # ==================== NOTES (NOTLAR) PANELİ ====================
     def init_notes_ui(self):
         self.notes_frame = ctk.CTkFrame(self.content_container, fg_color="transparent")
-        ctk.CTkButton(self.notes_frame, text="+   Yeni Not Oluştur", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color="#E0E0E0", border_width=1, corner_radius=10, height=40, hover_color="#F1F3F4", command=self.prompt_new_note).pack(fill="x", pady=(0, 15))
+        ust = ctk.CTkFrame(self.notes_frame, fg_color="transparent")
+        ust.pack(fill="x", pady=(0, 15))
+        ctk.CTkButton(ust, text="+   Yeni Not Oluştur", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color="#E0E0E0", border_width=1, corner_radius=10, height=40, hover_color="#F1F3F4", command=self.prompt_new_note).pack(side="left", expand=True, fill="x", padx=(0, 5))
+        ctk.CTkButton(ust, text="📋  Panodan Not", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color="#E0E0E0", border_width=1, corner_radius=10, height=40, hover_color="#F1F3F4", command=lambda: self.pano_kaydet("not")).pack(side="left", expand=True, fill="x", padx=(5, 0))
         self.notes_scroll = ctk.CTkScrollableFrame(self.notes_frame, fg_color="transparent")
         self.notes_scroll.pack(expand=True, fill="both")
         ctk.CTkLabel(self.notes_frame, text="🔒 Notlar sadece bu bilgisayarda saklanır. Sohbette \"not al: ...\" de, sonra \"notlarımda ... var mı?\" diye sor.",
@@ -698,7 +704,7 @@ class DodiApp(ctk.CTk):
             card.destroy()
             threading.Thread(target=lambda: dodi_rag.not_sil(yol), daemon=True).start()
         delete_btn.bind("<Button-1>", sil)
-        ctk.CTkLabel(card, text=body, font=("Arial", 12), text_color=TEXT_COLOR, justify="left", anchor="w", wraplength=450).pack(fill="x", padx=15, pady=(5, 10))
+        ctk.CTkLabel(card, text=body if len(body) <= 400 else body[:397] + "…", font=("Arial", 12), text_color=TEXT_COLOR, justify="left", anchor="w", wraplength=450).pack(fill="x", padx=15, pady=(5, 10))
         ctk.CTkLabel(card, text=date_str, font=("Arial", 10), text_color=TEXT_LIGHT, anchor="w").pack(fill="x", padx=15, pady=(0, 10))
 
     # ==================== HATIRLATMALAR ====================
@@ -792,6 +798,18 @@ class DodiApp(ctk.CTk):
             self.docs_durum.configure(text=f"{len(durum)} dosya, {toplam_parca} parça indekste." if durum
                                       else "Henüz indeks yok. Klasör ekleyip 'İndeksle'ye bas.")
         web = dodi_rag.web_listesi()
+        kayitlar = dodi_pano.kaydedilenler()
+        if kayitlar:
+            kart = self._docs_kart(f"📋 Panodan kaydedilenler ({len(kayitlar)})")
+            for yol, ilk in kayitlar[:10]:
+                satir = ctk.CTkFrame(kart, fg_color="transparent")
+                satir.pack(fill="x", padx=12, pady=(0, 2))
+                ctk.CTkLabel(satir, text=f"• {ilk if len(ilk) <= 80 else ilk[:77] + '…'}", font=("Arial", 11),
+                             text_color=TEXT_LIGHT, anchor="w", justify="left", wraplength=420).pack(side="left", fill="x", expand=True)
+                sil = ctk.CTkLabel(satir, text="✕", font=("Arial", 12, "bold"), text_color=TEXT_LIGHT, cursor="hand2")
+                sil.pack(side="right")
+                sil.bind("<Button-1>", lambda e, y=yol: self._docs_arkada(lambda: dodi_pano.kaydedileni_sil(y)))
+            ctk.CTkFrame(kart, fg_color="transparent", height=6).pack()
         mailler = dodi_mail_ekleri.eklenen_mailler()
         if mailler:
             kart = self._docs_kart(f"✉️ Maillerden eklenenler ({len(mailler)})")
@@ -806,7 +824,7 @@ class DodiApp(ctk.CTk):
                 sil.pack(side="right")
                 sil.bind("<Button-1>", lambda e, k=klasor: self._docs_arkada(lambda: dodi_mail_ekleri.mail_cikar(k)))
             ctk.CTkFrame(kart, fg_color="transparent", height=6).pack()
-        if not (klasorler or web or mailler):
+        if not (klasorler or web or mailler or kayitlar):
             ctk.CTkLabel(self.docs_scroll, text="Klasör ya da web sayfası eklenmedi.", font=("Arial", 12, "italic"),
                          text_color=TEXT_LIGHT).pack(pady=20)
             return
@@ -1744,8 +1762,29 @@ class DodiApp(ctk.CTk):
             self.after(0, bitti)
         threading.Thread(target=calis, daemon=True).start()
 
+    def _pano_metni(self):
+        try:
+            return self.clipboard_get()
+        except Exception:
+            return ""
+
+    def pano_kaydet(self, tur="not", soru=None):
+        """Ctrl+Shift+V, 📋 butonu ya da "panodakini not al": panodaki metni not/belge olarak kaydeder."""
+        pano = self._pano_metni()                              # pano sadece ana iş parçacığından okunur
+        self.show_tab("Chat")
+        self.add_message(soru or "📋 Panodakini not al", is_user=True)
+        self.loading_msg = ctk.CTkLabel(self.chat_area, text="⏳ Kaydediyorum...", fg_color="transparent",
+                                        text_color=TEXT_LIGHT)
+        self.loading_msg.pack(anchor="w", pady=5, padx=10, ipadx=10, ipady=5)
+        threading.Thread(target=self.process_response, args=(soru or "pano",),
+                         kwargs={"akis": dodi_pano.isle_akis(tur, pano)}, daemon=True).start()
+
     def send_message(self):
         text = self.chat_entry.get().strip()
+        pano_turu = dodi_pano.komut_mu(text) if text else None
+        if pano_turu:
+            self.chat_entry.delete(0, 'end')
+            return self.pano_kaydet(pano_turu, soru=text)
         if text:
             self.add_message(text, is_user=True); self.chat_entry.delete(0, 'end')
             self.loading_msg = ctk.CTkLabel(self.chat_area, text="⏳ Dodi düşünüyor...", fg_color="transparent", text_color=TEXT_LIGHT)

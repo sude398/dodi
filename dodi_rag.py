@@ -37,6 +37,7 @@ NOT_DIR = os.path.join(DATA_DIR, "notlar")              # sohbette "not al: ..."
 WEB_DIR = os.path.join(DATA_DIR, "web")                 # eklenen web sayfalarının yerel kopyası
 WEB_DOSYASI = os.path.join(DATA_DIR, "web_kaynaklari.json")
 MAIL_DIR = os.path.join(DATA_DIR, "mail")               # belgelere eklenen mailler ve ekleri
+KAYIT_DIR = os.path.join(DATA_DIR, "kaydedilenler")     # panodan belge olarak kaydedilen metinler
 
 LLM_MODEL = os.getenv("DODI_LLM", "qwen3-vl:8b-instruct")
 EMBED_MODEL = os.getenv("DODI_EMBED", "bge-m3")
@@ -184,6 +185,13 @@ def kaynak_adi(yol):
         konu = bilgi.get("konu", "mail")
         ad = os.path.basename(yol)
         return f"✉️ {konu}" if ad == "mail.md" else f"✉️ {konu} – {ad}"
+    if yol.startswith(KAYIT_DIR + os.sep):
+        try:
+            with open(yol, encoding="utf-8") as f:
+                ilk = next((s.strip() for s in f if s.strip()), "")
+        except OSError:
+            ilk = ""
+        return "📋 " + ((ilk[:60] + "…") if len(ilk) > 60 else ilk or os.path.basename(yol))
     if yol.startswith(NOT_DIR + os.sep):
         ad = os.path.basename(yol)
         try:
@@ -623,7 +631,7 @@ def _bm25_al():
 # ---------------------------------------------------------------- indeksleme
 def _dosyalari_tara():
     bulunan = {}
-    for klasor in klasorleri_getir() + [NOT_DIR, WEB_DIR, MAIL_DIR]:
+    for klasor in klasorleri_getir() + [NOT_DIR, WEB_DIR, MAIL_DIR, KAYIT_DIR]:
         if not os.path.isdir(klasor):
             continue
         for kok, alt_klasorler, dosyalar in os.walk(klasor):
