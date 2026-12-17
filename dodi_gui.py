@@ -14,6 +14,7 @@ from tkinter import filedialog
 import dodi_rag
 import dodi_hatirlatma
 import dodi_mail_ekleri
+import dodi_kaynak_ac
 import subprocess
 import signal
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -1567,8 +1568,32 @@ class DodiApp(ctk.CTk):
         except Exception as e:
             metin += f"\nHata: {e}"
         self.after(0, self._akis_goster, kutu, metin.strip() or "…")
+        kaynaklar = list(dodi_rag.son_kaynaklar)
+        if kaynaklar:
+            self.after(0, self._kaynak_butonlari, kaynaklar)
         self.after(0, self.docs_listeyi_yenile)      # sohbetten not/web sayfası eklenmiş olabilir
         self.after(0, self.notes_yenile)
+
+    def _kaynak_butonlari(self, kaynaklar):
+        """Cevabın altına tıklanabilir kaynaklar: PDF ilgili sayfada, web sayfası tarayıcıda açılır."""
+        satir = ctk.CTkFrame(self.chat_area, fg_color="transparent")
+        satir.pack(anchor="w", padx=10, pady=(0, 6))
+        for k in kaynaklar[:6]:
+            etiket = k["dosya"] + (f" · {k['konum']}" if k["konum"] else "")
+            if len(etiket) > 48: etiket = etiket[:45] + "…"
+            ctk.CTkButton(satir, text=f"↗ {etiket}", height=24, corner_radius=12, font=("Arial", 11),
+                          fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_width=1, border_color="#E0E0E0",
+                          hover_color=TAB_BG_INACTIVE,
+                          command=lambda k=k: self._kaynak_ac(k)).pack(side="left", padx=(0, 5))
+        self.after(10, self.chat_area._parent_canvas.yview_moveto, 1.0)
+
+    def _kaynak_ac(self, k):
+        try:
+            sonuc = dodi_kaynak_ac.ac(k["yol"], k["konum"])
+            if sonuc == "not":
+                self.show_tab("Notes")
+        except Exception as e:
+            self.add_message(f"❌ Kaynak açılamadı: {e}")
 
     def _akis_goster(self, kutu, metin):
         if kutu["balon"] is None:

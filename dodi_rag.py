@@ -58,6 +58,7 @@ OCR_MAX_SAYFA = 40       # bir PDF'te en fazla bu kadar sayfa OCR'lanır
 OCR_MIN_PIKSEL = 300     # bundan küçük görseller (ikon vb.) atlanır
 
 _kilit = threading.Lock()
+son_kaynaklar = []      # son cevabın kaynakları [{"dosya", "yol", "konum"}]: arayüz tıklanabilir yapar
 _koleksiyon = None
 _ollama = None
 _bm25 = None
@@ -856,7 +857,18 @@ def belgelerden_cevapla_akis(soru, sonuclar=None, gecmis=None):
     # Sadece modelin gerçekten atıf yaptığı parçaları kaynak olarak göster
     atiflar = sorted({int(n) for n in re.findall(r"\[(\d+)\]", cevap) if 1 <= int(n) <= len(sonuclar)})
     kullanilan = [sonuclar[n - 1] for n in atiflar] or sonuclar[:1]
+    _kaynaklari_kaydet(kullanilan)
     yield f"\n\n📚 Kaynaklar:\n{_kaynak_listesi(kullanilan)}"
+
+
+def _kaynaklari_kaydet(sonuclar):
+    goruldu = set()
+    son_kaynaklar.clear()
+    for s in sonuclar:
+        anahtar = (s["yol"], s.get("konum", ""))
+        if anahtar not in goruldu:
+            goruldu.add(anahtar)
+            son_kaynaklar.append({"dosya": s["dosya"], "yol": s["yol"], "konum": s.get("konum", "")})
 
 
 def belgelerden_cevapla(soru, sonuclar=None, gecmis=None):
@@ -882,6 +894,18 @@ def dosya_bul(soru):
     return en_iyi
 
 
+def _parcalari_birlestir(parcalar):
+    """Parçaları tek metne çevirir. Örtüşme (bir önceki parçanın sonu) sadece gerçekten varsa atılır:
+    farklı sayfa/slayttan gelen parçalar örtüşmez, kısa olanlar tamamen silinmemeli."""
+    if not parcalar:
+        return ""
+    metin = parcalar[0]
+    for onceki, p in zip(parcalar, parcalar[1:]):
+        o = min(ORTUSME, len(onceki))
+        metin += p[o:] if p.startswith(onceki[-o:]) else "\n" + p    # örtüşmede asıl ayraç p[o:] içinde
+    return metin
+
+
 def dosyayi_ozetle_akis(yol, istek="Bu belgeyi özetle.", durum=None):
     """
     Tüm belgeyi özetler, cevabı parça parça verir.
@@ -904,7 +928,7 @@ def dosyayi_ozetle_akis(yol, istek="Bu belgeyi özetle.", durum=None):
                "sonda öneri veya soru da yazma.")
 
     # Örtüşmeyi atıp metni birleştir
-    tam_metin = parcalar[0] + "".join("\n" + p[ORTUSME:] for p in parcalar[1:])
+    tam_metin = _parcalari_birlestir(parcalar)
     # Kısa metinde az madde: model maddeleri doldurmak için bilgi uydurmasın
     en_cok = max(3, min(12, len(tam_metin) // 250))
     talimat += f" Bu belge için EN FAZLA {en_cok} madde yaz."
@@ -948,6 +972,7 @@ def dosyayi_ozetle_akis(yol, istek="Bu belgeyi özetle.", durum=None):
             {"role": "system", "content": talimat},
             {"role": "user", "content": f"BELGE: {ad}\nBölüm özetleri:\n\n" + "\n\n".join(bolum_ozetleri)
                                         + f"\n\nİSTEK: {istek}\nBunları tekrarsız, kısa ve düzenli tek bir özette birleştir."}]))
+    _kaynaklari_kaydet([{"dosya": ad, "yol": yol, "konum": ""}])
     yield f"\n\n📚 Kaynak: {ad}"
 
 

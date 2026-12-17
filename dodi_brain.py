@@ -161,8 +161,8 @@ def yonlendir(user_input: str):
         if _son_yol in ("belge", "ozet") and not mail_takvim and dodi_rag.gecmis_getir():
             arama = dodi_rag.bagimsiz_soru(user_input)
         ka = dodi_rag._kucuk(arama)
-        dosya = dodi_rag.dosya_bul(arama)
-        if dosya and any(w in ka for w in OZET_KELIMELERI):
+        dosya = dodi_rag.dosya_bul(user_input) or dodi_rag.dosya_bul(arama)   # dosya adı çeviride bozulabilir
+        if dosya and any(w in ka or w in k for w in OZET_KELIMELERI):
             return "ozet", dosya
         if dosya or any(w in ka for w in BELGE_KELIMELERI):
             return "belge", (None, arama)
@@ -235,6 +235,7 @@ def dodi_cevap_akisi(user_input: str, durum=None):
     durum(metin): uzun işlerde "bölüm 2/5 okunuyor" gibi ara bilgiler.
     """
     global _son_yol
+    dodi_rag.son_kaynaklar.clear()
     if durum: durum("⏳ Dodi düşünüyor...")
     yol, veri = yonlendir(user_input)
     _son_yol = yol
