@@ -178,7 +178,7 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         title_frame.bind("<B1-Motion>", self.do_move)
         
         ctk.CTkLabel(title_frame, text="dodi", font=("Arial", 16, "bold"), text_color=TEXT_COLOR).pack(anchor="w")
-        ctk.CTkLabel(title_frame, text="Your virtual assistant", font=("Arial", 11), text_color=TEXT_LIGHT).pack(anchor="w")
+        ctk.CTkLabel(title_frame, text="Kişisel asistanın", font=("Arial", 11), text_color=TEXT_LIGHT).pack(anchor="w")
         
         ctk.CTkButton(self.header_frame, text="✕", width=30, height=30, fg_color="transparent", hover_color="#F1F3F4", text_color=TEXT_COLOR, corner_radius=15, command=self.toggle_window).pack(side="right")
 
@@ -241,7 +241,7 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         self.window_width, self.window_height = new_width, new_height
 
     def setup_tabs(self):
-        tab_names = [("💬 Chat", "Chat"), ("🗓 Calendar", "Calendar"), ("📄 Notes", "Notes"), ("✉ Mail", "Mail"), ("📚 Docs", "Docs")]
+        tab_names = [("💬 Sohbet", "Chat"), ("🗓 Takvim", "Calendar"), ("📄 Notlar", "Notes"), ("✉ Mail", "Mail"), ("📚 Belgeler", "Docs")]
         for display_name, internal_name in tab_names:
             btn = ctk.CTkButton(
                 self.nav_frame, text=display_name, fg_color="transparent", text_color=TEXT_COLOR,

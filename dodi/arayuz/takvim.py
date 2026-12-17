@@ -59,7 +59,7 @@ class TakvimMixin:
 
     def select_date(self, date_obj):
         self.selected_date = date_obj
-        if date_obj.month != self.cal_month:
+        if (date_obj.year, date_obj.month) != (self.cal_year, self.cal_month):
             self.cal_month = date_obj.month
             self.cal_year = date_obj.year
         self.after(10, self.render_calendar)

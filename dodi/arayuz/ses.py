@@ -3,7 +3,7 @@ import os
 import threading
 
 from dodi import ses, uyandirma
-from dodi.arayuz.tema import TAB_BG_INACTIVE, TEXT_COLOR
+from dodi.arayuz.tema import TAB_BG_INACTIVE, TEXT_COLOR, YAZI_IPUCU
 
 
 class SesMixin:
@@ -55,7 +55,7 @@ class SesMixin:
                 hata = f"Ses yazıya çevrilemedi: {e}"
             def bitti():
                 self.mikrofon_btn.configure(text="🎤", state="normal")
-                self.chat_entry.configure(placeholder_text="e.g. dentist Friday at 2pm...")
+                self.chat_entry.configure(placeholder_text=YAZI_IPUCU)
                 if hata:
                     self.add_message(f"❌ {hata}")
                 elif not metin:
@@ -112,7 +112,7 @@ class SesMixin:
 
     def _hey_dodi_komut(self, metin):
         self.hey_btn.configure(fg_color="#C8E6C9" if self.dinleyici else TAB_BG_INACTIVE)
-        self.chat_entry.configure(placeholder_text="e.g. dentist Friday at 2pm...")
+        self.chat_entry.configure(placeholder_text=YAZI_IPUCU)
         if not metin:
             self.add_message("👂 Seni duydum ama komutu anlayamadım. Tekrar \"Hey Dodi\" diyebilirsin.")
             return

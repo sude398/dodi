@@ -181,12 +181,18 @@ def cikar(yol, bugun=None, metin=None):
 
 
 # ---------------------------------------------------------------- gösterme ve onay
+AY_ADLARI = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+
+
 def zaman_yazisi(e):
     g = e["tarih"]
-    metin = f"{g.day} {['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'][g.month - 1]} {g.year} {GUNLER[g.weekday()]}"
+    metin = f"{g.day} {AY_ADLARI[g.month - 1]} {g.year} {GUNLER[g.weekday()]}"
     if e["bitis_tarihi"]:
         s = e["bitis_tarihi"]
-        return f"{metin} – {s.day}.{s.month:02d}.{s.year} (tüm gün)"
+        if (s.year, s.month) == (g.year, g.month):              # 11–22 Ocak 2027
+            return f"{g.day}–{s.day} {AY_ADLARI[g.month - 1]} {g.year} (tüm gün)"
+        bas = f"{g.day} {AY_ADLARI[g.month - 1]}" + ("" if s.year == g.year else f" {g.year}")
+        return f"{bas} – {s.day} {AY_ADLARI[s.month - 1]} {s.year} (tüm gün)"
     if e["baslangic"]:
         metin += f", {e['baslangic']:%H:%M}" + (f"–{e['bitis']:%H:%M}" if e["bitis"] else "")
     else:

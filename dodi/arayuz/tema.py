@@ -24,3 +24,5 @@ elif IS_MAC:
 else:
     TRANSPARENT_KEY = WHITE_CARD         # Linux/X11'de renk anahtarıyla şeffaflık yok: arka plan panelle aynı
     UI_FONT = "Ubuntu"
+
+YAZI_IPUCU = "ör. cuma 14'te dişçi · kira sözleşmem nerede?"   # sohbet kutusu boşken görünen örnek

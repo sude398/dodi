@@ -209,3 +209,12 @@ def test_tek_kelimelik_icerik_aramasi(ev, monkeypatch):
     monkeypatch.setattr(rag, "ara", lambda *a, **k: [{"yol": hedef, "skor": 0.35, "kapsama": 1.0},
                                                     {"yol": str(ev / "Indirilenler/ozgecmis_2026.pdf"), "skor": 0.39, "kapsama": 0.0}])
     assert [s["yol"] for s in DB.bul("depozitonun yazdığı dosya nerede?")] == [hedef]
+
+
+def test_cok_gunlu_etkinlik_yazisi():
+    e = {"tarih": date(2027, 1, 11), "bitis_tarihi": date(2027, 1, 22), "baslangic": None, "bitis": None}
+    assert BT.zaman_yazisi(e) == "11–22 Ocak 2027 (tüm gün)"
+    e.update(tarih=date(2027, 1, 30), bitis_tarihi=date(2027, 2, 2))
+    assert BT.zaman_yazisi(e) == "30 Ocak – 2 Şubat 2027 (tüm gün)"
+    e.update(tarih=date(2026, 12, 28), bitis_tarihi=date(2027, 1, 3))
+    assert BT.zaman_yazisi(e) == "28 Aralık 2026 – 3 Ocak 2027 (tüm gün)"

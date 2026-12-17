@@ -109,7 +109,12 @@ def test_gercek_ses(parcalar, beklenen):
     veri = np.concatenate([_sus(p[1]) if isinstance(p, tuple) else _soylet(p) for p in parcalar])
     veri = veri + np.random.default_rng(0).normal(0, 0.003, len(veri)).astype(np.float32)
     olay = []
-    d = U.Dinleyici(uyandi=lambda: olay.append("uyandi"), komut=lambda m: olay.append(("komut", m.lower())),
+    d = U.Dinleyici(uyandi=lambda: olay.append("uyandi"), komut=lambda m: olay.append(("komut", _sade(m))),
                     kaynak=U.DosyaAkisi(veri), bip=lambda: olay.append("bip"))
     d.baslat(); d.bekle(60)
-    assert olay == beklenen
+    # Whisper aynı sözü bazen farklı böler ("takvimimde" / "takvimimi de"): boşluk ve noktalama yok sayılır
+    assert olay == [(o[0], _sade(o[1])) if isinstance(o, tuple) else o for o in beklenen]
+
+
+def _sade(metin):
+    return "".join(h for h in U.katla(metin) if h.isalnum())
