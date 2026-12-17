@@ -104,6 +104,8 @@ MAIL_TAKVIM_KELIMELERI = ("mail", "e-posta", "eposta", "gelen kutu", "takvim", "
                           "calendar", "email", "inbox", "meeting", "event")
 OZET_KELIMELERI = ("özetle", "özet", "summarize", "summary", "anlat", "ne diyor")
 
+import dodi_hatirlatma
+
 # Notlar: "not al: yarın 10'da dişçi", "şunu not et: ...", "anneme çiçek al diye not al"
 import re
 _NOT_BAS = re.compile(r"^\s*(lütfen\s+)?((şunu|bunu)\s+)?(not\s*(al|et|ekle)|aklında\s+tut|unutma)\b\s*[:,\-–]?\s*(?P<m>.+)$",
@@ -134,7 +136,10 @@ def yonlendir(user_input: str):
     k = dodi_rag._kucuk(user_input)
     mail_takvim = any(w in k for w in MAIL_TAKVIM_KELIMELERI)
 
-    # Notlar ve web sayfaları: Ollama gerekmeden karar verilir
+    # Hatırlatmalar, notlar ve web sayfaları: Ollama gerekmeden, yerelde karar verilir
+    hk = dodi_hatirlatma.komut_mu(user_input)
+    if hk:
+        return "hatirlatma_" + hk, None
     if _NOT_SIL.search(k):
         return "not_sil", None
     if _NOT_LISTE.search(k):
@@ -181,6 +186,46 @@ def _notlari_listele():
     return "📝 Notların:\n" + "\n".join(satirlar) + ek
 
 
+def _hatirlatma_cevabi(yol, user_input):
+    H = dodi_hatirlatma
+    if yol == "hatirlatma_ekle":
+        sonuc = H.zamani_coz(user_input)
+        if not sonuc:
+            return ("⏰ Ne zaman hatırlatayım? Zamanı da yaz, örneğin:\n"
+                    "• \"yarın 10'da dişçiyi hatırlat\"\n• \"20 dakika sonra çayı hatırlat\"\n"
+                    "• \"cuma akşam 7'de faturayı hatırlat\"")
+        zaman, metin = sonuc
+        if zaman <= datetime.datetime.now():
+            return f"⏰ {zaman:%d.%m.%Y %H:%M} geçmiş bir zaman. Başka bir zaman söyler misin?"
+        kayit = H.ekle(metin, zaman)
+        return f"⏰ Tamam, {H.zaman_yazisi(kayit['zaman'])} hatırlatacağım: {kayit['metin']}"
+    bekleyen = H.listele()
+    if yol == "hatirlatma_liste":
+        if not bekleyen:
+            return "⏰ Bekleyen hatırlatman yok."
+        return "⏰ Hatırlatmaların:\n" + "\n".join(f"• {H.zaman_yazisi(h['zaman'])}: {h['metin']}" for h in bekleyen)
+    # iptal: sözü geçen kelimelerle eşleşeni bul
+    if not bekleyen:
+        return "⏰ İptal edilecek hatırlatma yok."
+    k = dodi_rag._kucuk(user_input)
+    if re.search(r"\b(hepsi|hepsini|tüm|bütün)", k):
+        for h in bekleyen: H.sil(h["id"])
+        return f"🗑 {len(bekleyen)} hatırlatmanın hepsini iptal ettim."
+    kelimeler = {w for w in re.findall(r"\w+", k) if len(w) > 2 and not re.match(
+        r"hatırla|iptal|sil|kaldır|edin|lütfen|şunu|bunu|olan|benim", w)}
+    def eslesir(h):                                    # "çay" ~ "çayı", "dişçi" ~ "dişçiyi"
+        sozler = re.findall(r"\w+", dodi_rag._kucuk(h["metin"]))
+        return any(min(len(a), len(b)) >= 3 and (a.startswith(b) or b.startswith(a)) for a in kelimeler for b in sozler)
+    eslesen = [h for h in bekleyen if eslesir(h)]
+    if len(eslesen) == 1 or (not eslesen and len(bekleyen) == 1 and not kelimeler):
+        h = (eslesen or bekleyen)[0]
+        H.sil(h["id"])
+        return f"🗑 İptal ettim: {H.zaman_yazisi(h['zaman'])} – {h['metin']}"
+    aday = eslesen or bekleyen
+    return ("Hangisini iptal edeyim? Adındaki bir kelimeyle söyle (ya da \"hepsini iptal et\"):\n"
+            + "\n".join(f"• {H.zaman_yazisi(h['zaman'])}: {h['metin']}" for h in aday))
+
+
 def dodi_cevap_akisi(user_input: str, durum=None):
     """
     Cevabı parça parça verir (belge cevapları yazıldıkça gelir).
@@ -191,6 +236,9 @@ def dodi_cevap_akisi(user_input: str, durum=None):
     yol, veri = yonlendir(user_input)
     _son_yol = yol
     try:
+        if yol.startswith("hatirlatma_"):
+            yield _hatirlatma_cevabi(yol, user_input)
+            return
         if yol == "not_ekle":
             dodi_rag.not_ekle(veri)
             yield f"📝 Not aldım: {veri}\n(Sadece bu bilgisayarda saklanıyor; sonra \"notlarımda ... var mı?\" diye sorabilirsin.)"

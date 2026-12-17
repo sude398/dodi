@@ -12,6 +12,8 @@ from dotenv import load_dotenv
 import webbrowser
 from tkinter import filedialog
 import dodi_rag
+import dodi_hatirlatma
+import subprocess
 import signal
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(BASE_DIR, ".env"))
@@ -155,6 +157,10 @@ class DodiApp(ctk.CTk):
         self.izleyici.baslat()
         if dodi_rag.klasorleri_getir():
             self.after(4000, lambda: self.docs_indeksle(otomatik=True))
+
+        # Hatırlatmalar: açılışta kaçırılanları, sonra her 20 sn'de zamanı geleni göster
+        self._acik_hatirlatmalar = set()
+        self.after(3000, self.hatirlatma_kontrol)
 
     def _linux_focus_fix(self, event):
         try:
@@ -616,8 +622,23 @@ class DodiApp(ctk.CTk):
 
     def notes_yenile(self):
         for w in self.notes_scroll.winfo_children(): w.destroy()
+        bekleyen = dodi_hatirlatma.listele()
+        if bekleyen:
+            kart = ctk.CTkFrame(self.notes_scroll, fg_color="#FDECEA", corner_radius=10)
+            kart.pack(fill="x", pady=(0, 10))
+            ctk.CTkLabel(kart, text=f"⏰ Yaklaşan hatırlatmalar ({len(bekleyen)})", font=("Arial", 13, "bold"),
+                         text_color=TEXT_COLOR, anchor="w").pack(fill="x", padx=15, pady=(10, 4))
+            for h in bekleyen[:10]:
+                satir = ctk.CTkFrame(kart, fg_color="transparent")
+                satir.pack(fill="x", padx=15, pady=(0, 3))
+                ctk.CTkLabel(satir, text=f"• {dodi_hatirlatma.zaman_yazisi(h['zaman'])}:  {h['metin']}", font=("Arial", 12),
+                             text_color=TEXT_COLOR, anchor="w", justify="left", wraplength=420).pack(side="left", fill="x", expand=True)
+                sil = ctk.CTkLabel(satir, text="✕", font=("Arial", 12, "bold"), text_color=TEXT_LIGHT, cursor="hand2")
+                sil.pack(side="right")
+                sil.bind("<Button-1>", lambda e, i=h["id"]: (dodi_hatirlatma.sil(i), self.notes_yenile()))
+            ctk.CTkFrame(kart, fg_color="transparent", height=6).pack()
         notlar = dodi_rag.notlari_getir()
-        if not notlar:
+        if not notlar and not bekleyen:
             ctk.CTkLabel(self.notes_scroll, text="Henüz not yok.", font=("Arial", 12, "italic"),
                          text_color=TEXT_LIGHT).pack(pady=20)
             return
@@ -649,6 +670,54 @@ class DodiApp(ctk.CTk):
         delete_btn.bind("<Button-1>", sil)
         ctk.CTkLabel(card, text=body, font=("Arial", 12), text_color=TEXT_COLOR, justify="left", anchor="w", wraplength=450).pack(fill="x", padx=15, pady=(5, 10))
         ctk.CTkLabel(card, text=date_str, font=("Arial", 10), text_color=TEXT_LIGHT, anchor="w").pack(fill="x", padx=15, pady=(0, 10))
+
+    # ==================== HATIRLATMALAR ====================
+    def hatirlatma_kontrol(self):
+        try:
+            for h in dodi_hatirlatma.bekleyenler():
+                if h["id"] not in self._acik_hatirlatmalar:
+                    self._hatirlatma_goster(h)
+        except Exception as e:
+            print(f"[Dodi] Hatırlatma kontrolü: {e}")
+        self.after(20000, self.hatirlatma_kontrol)
+
+    def _hatirlatma_goster(self, h):
+        self._acik_hatirlatmalar.add(h["id"])
+        gec_kaldi = (datetime.now() - datetime.fromisoformat(h["zaman"])).total_seconds() > 300
+        baslik = "⏰ Kaçırılan hatırlatma" if gec_kaldi else "⏰ Hatırlatma"
+        zaman = datetime.fromisoformat(h["zaman"]).strftime("%d.%m %H:%M")
+        if IS_LINUX:
+            try:
+                subprocess.Popen(["notify-send", "-a", "Dodi", "-u", "critical", baslik, h["metin"]],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError:
+                pass
+        self.add_message(f"{baslik} ({zaman}): {h['metin']}", is_user=False)
+        try: self.bell()
+        except Exception: pass
+
+        pencere = ctk.CTkToplevel(self)
+        pencere.title("Dodi")
+        pencere.attributes("-topmost", True)
+        pencere.resizable(False, False)
+        ctk.CTkLabel(pencere, text=baslik, font=("Arial", 15, "bold"), text_color=TEXT_COLOR).pack(padx=25, pady=(18, 4))
+        ctk.CTkLabel(pencere, text=h["metin"], font=("Arial", 14), text_color=TEXT_COLOR, wraplength=320,
+                     justify="center").pack(padx=25, pady=4)
+        ctk.CTkLabel(pencere, text=zaman, font=("Arial", 11), text_color=TEXT_LIGHT).pack(pady=(0, 10))
+        butonlar = ctk.CTkFrame(pencere, fg_color="transparent")
+        butonlar.pack(padx=20, pady=(0, 16))
+        def kapat(ertele=False):
+            if ertele: dodi_hatirlatma.ertele(h["id"], 10)
+            else: dodi_hatirlatma.gosterildi(h["id"])
+            self._acik_hatirlatmalar.discard(h["id"])
+            pencere.destroy()
+            self.notes_yenile()
+        ctk.CTkButton(butonlar, text="Tamam", width=110, fg_color=ACCENT_COLOR, command=kapat).pack(side="left", padx=5)
+        ctk.CTkButton(butonlar, text="10 dk ertele", width=110, fg_color=WHITE_CARD, text_color=TEXT_COLOR,
+                      border_width=1, border_color="#E0E0E0", hover_color=TAB_BG_INACTIVE,
+                      command=lambda: kapat(ertele=True)).pack(side="left", padx=5)
+        pencere.protocol("WM_DELETE_WINDOW", kapat)
+        pencere.after(100, pencere.lift)
 
     # ==================== BELGELER (RAG) PANELİ ====================
     def init_docs_ui(self):
