@@ -10,6 +10,7 @@ from dodi import kaynak_ac
 from dodi import pano
 from dodi import rag
 from dodi import ses
+from dodi import beyin
 from dodi.beyin import dodi_cevap_akisi
 from dodi.arayuz.tema import TAB_BG_INACTIVE, TEXT_COLOR, TEXT_LIGHT, USER_BUBBLE, WHITE_CARD
 
@@ -119,6 +120,8 @@ class SohbetMixin:
                 log.warning(f"Sesli okuma: {e}")
         self.after(0, self.docs_listeyi_yenile)      # sohbetten not/web sayfası eklenmiş olabilir
         self.after(0, self.notes_yenile)
+        if beyin._son_yol in ("takvim_onay", "takvim_geri_al"):
+            self.after(0, self.update_events_list)    # belgeden takvime eklenenler takvim sekmesinde görünsün
 
     def _kaynak_butonlari(self, kaynaklar):
         """Cevabın altına tıklanabilir kaynaklar: PDF ilgili sayfada, web sayfası tarayıcıda açılır."""
@@ -131,7 +134,18 @@ class SohbetMixin:
                           fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_width=1, border_color="#E0E0E0",
                           hover_color=TAB_BG_INACTIVE,
                           command=lambda k=k: self._kaynak_ac(k)).pack(side="left", padx=(0, 5))
+            if k.get("klasor"):                       # dosya bulucu sonuçları: klasörde göster
+                ctk.CTkButton(satir, text="📂", width=30, height=24, corner_radius=12, font=("Arial", 11),
+                              fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_width=1, border_color="#E0E0E0",
+                              hover_color=TAB_BG_INACTIVE,
+                              command=lambda k=k: self._klasorde_goster(k)).pack(side="left", padx=(0, 8))
         self.after(10, self.chat_area._parent_canvas.yview_moveto, 1.0)
+
+    def _klasorde_goster(self, k):
+        try:
+            kaynak_ac.klasorde_goster(k["yol"])
+        except Exception as e:
+            self.add_message(f"❌ Klasör açılamadı: {e}")
 
     def _kaynak_ac(self, k):
         try:

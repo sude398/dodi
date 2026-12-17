@@ -139,3 +139,61 @@ def test_pano_belge_olarak(veri, beyin):
     "".join(pano.isle_akis("belge", metin))
     assert "3 Şubat" in sor(beyin, "lansman ne zamana ertelendi?")
     assert rag.son_kaynaklar[0]["dosya"].startswith("📋")
+
+
+# ---------------------------------------------------------------- belgeden takvime (gerçek model)
+def _sinav_programi(yol):
+    import docx
+    d = docx.Document()
+    d.add_paragraph("Bilgisayar Mühendisliği – 2026-2027 Güz Dönemi Final Sınav Programı")
+    d.add_paragraph("Final haftası 11-22 Ocak 2027 tarihleri arasındadır. Bütünleme sınavları 1 Şubat'ta başlar.")
+    t = d.add_table(rows=1, cols=4)
+    for i, v in enumerate(["Ders", "Tarih", "Saat", "Derslik"]):
+        t.rows[0].cells[i].text = v
+    for satir in [("Makine Öğrenmesi", "12.01.2027 Salı", "10:00-12:00", "B204"),
+                  ("Veri Yapıları", "14 Ocak 2027 Perşembe", "13:30", "A101"),
+                  ("Olasılık ve İstatistik", "18 Ocak", "09:00-10:30", "Amfi 2")]:
+        c = t.add_row().cells
+        for i, v in enumerate(satir):
+            c[i].text = v
+    d.add_paragraph("Not: Geçen dönemin bütünleme sonuçları 5 Eylül 2026'da açıklanmıştır. Staj süresi 40 iş günüdür.")
+    d.save(yol)
+
+
+def test_sinav_programindan_etkinlik_cikarma(tmp_path):
+    from datetime import date, time
+    from dodi import belgeden_takvime as BT
+    yol = tmp_path / "sinav_programi.docx"
+    _sinav_programi(yol)
+    s = BT.cikar(str(yol), bugun=date(2026, 12, 17))
+    bulunan = {(e["tarih"], e["baslangic"]) for e in s["etkinlikler"]}
+    assert {(date(2027, 1, 12), time(10)), (date(2027, 1, 14), time(13, 30)), (date(2027, 1, 18), time(9))} <= bulunan
+    assert all(e["tarih"] >= date(2026, 12, 17) for e in s["etkinlikler"])           # 5 Eylül 2026 yok
+    ml = next(e for e in s["etkinlikler"] if e["tarih"] == date(2027, 1, 12))
+    assert ml["bitis"] == time(12) and ml["yer"] == "B204" and "makine" in ml["baslik"].lower()
+    assert not any("Makine" in d or "Veri" in d for d in s["dogrulanamayan"])
+
+
+def test_ozetten_sonra_bu_belgeyi_takvime_ekle(veri, beyin, tmp_path, monkeypatch):
+    from dodi import belgeden_takvime as BT
+    klasor = tmp_path / "okul"; klasor.mkdir()
+    _sinav_programi(klasor / "sinav_programi.docx")
+    rag.klasor_ekle(str(klasor)); rag.indeksle()
+    sor(beyin, "sinav_programi özetle")
+    liste = sor(beyin, "bu belgedeki sınavları takvimime ekle")
+    assert beyin._son_yol == "belgeden_takvime" and "Makine" in liste
+    eklenen = []
+    monkeypatch.setattr(BT, "ekle", lambda e, s, ad: eklenen.append([e[i - 1]["baslik"] for i in s])
+                        or {"eklenen": [], "zaten_var": [], "hata": []})
+    sor(beyin, "1'i ekle")
+    assert len(eklenen) == 1 and len(eklenen[0]) == 1
+    assert beyin.groqa_giden == []
+
+
+def test_icerikten_dosya_bulma(indeksli, beyin, monkeypatch):
+    from dodi import dosya_bulucu
+    monkeypatch.setattr(dosya_bulucu, "ARAMA_KOKLERI", [str(indeksli)])
+    monkeypatch.setattr(dosya_bulucu, "_ev_listesi", [])
+    cevap = sor(beyin, "depozitonun yazdığı dosya nerede?")
+    assert beyin._son_yol == "dosya_bul" and "kira_sozlesmesi" in cevap
+    assert rag.son_kaynaklar[0]["dosya"].startswith("kira_sozlesmesi")

@@ -2,6 +2,7 @@
 (mail/takvim) yönlendirir. Belge içeriği hiçbir zaman Groq'a gitmez."""
 import os
 import re
+import time
 import datetime
 import logging
 
@@ -10,7 +11,7 @@ from langchain_groq import ChatGroq
 from langchain.agents import create_agent
 
 from dodi import yollar  # noqa: F401  (.env'i yükler)
-from dodi import rag, hatirlatma, mail_ekleri, brifing, guvenlik
+from dodi import rag, hatirlatma, mail_ekleri, brifing, guvenlik, dosya_bulucu, belgeden_takvime
 from dodi.araclar.takvim import (get_upcoming_events, get_events_on_date, create_event, delete_event,
                                   son_islemi_geri_al)
 from dodi.araclar.gmail import get_emails_by_filter, toggle_mail_star, mark_as_read, trash_email
@@ -155,6 +156,17 @@ def yonlendir(user_input: str):
     hk = hatirlatma.komut_mu(user_input)
     if hk:
         return "hatirlatma_" + hk, None
+    # Belgeden takvime: önce bekleyen bir onay var mı ("hepsini ekle", "1 ve 3'ü ekle", "vazgeç")
+    if _bekleyen_takvim and time.time() - _bekleyen_takvim["zaman"] < BEKLEME_SURESI:
+        s = belgeden_takvime.secim(user_input, len(_bekleyen_takvim["etkinlikler"]))
+        if s is not None:
+            return "takvim_onay", s
+    if _son_toplu_ekleme and belgeden_takvime.geri_al_mi(user_input):
+        return "takvim_geri_al", None
+    if belgeden_takvime.komut_mu(user_input):    # "bu sınav programını takvimime ekle" (belge yerelde okunur)
+        hedef = belgeden_takvime.hedef_dosya(user_input, _son_dosya)
+        if hedef:
+            return "belgeden_takvime", hedef
     if mail_ekleri.komut_mu(user_input):         # "Ahmet'ten gelen maildeki eki belgelerime ekle"
         return "mail_ekle", mail_ekleri.sorgu_olustur(user_input)
     if _NOT_SIL.search(k):
@@ -166,6 +178,13 @@ def yonlendir(user_input: str):
         return "not_ekle", not_metni
     if re.search(r"(web\s+)?sayfalar[ıi]m?[ıi]?\s+(güncelle|yenile)|web\s+kaynaklar[ıi]n[ıi]?\s+(güncelle|yenile)", k):
         return "web_guncelle", None
+    # Dosya bulucu: "kira sözleşmem nerede?", "bütçe tablomu aç". Açıkça dosya istendiyse (dosya/pdf/tablo...)
+    # her zaman; "X nerede?" gibi belirsizse sadece adı güçlü eşleşen bir dosya varsa (yoksa belge sorusu olabilir).
+    dn = None if mail_takvim else dosya_bulucu.niyet(user_input)
+    if dn:
+        bulunan = dosya_bulucu.bul(user_input, icerik=dn["acik"])
+        if dn["acik"] or (bulunan and bulunan[0]["neden"] == "ad" and bulunan[0]["skor"] >= 0.85):
+            return "dosya_" + dn["tur"], bulunan
     url = _URL.search(user_input)
     if url and not mail_takvim:
         return "web", (url.group(0), any(w in k for w in OZET_KELIMELERI))
@@ -195,6 +214,48 @@ def yonlendir(user_input: str):
     return "ajan", None
 
 
+BEKLEME_SURESI = 15 * 60          # takvime ekleme listesi bu kadar saniye onay bekler
+_bekleyen_takvim = None           # {"etkinlikler", "dosya", "zaman"}
+_son_toplu_ekleme = []            # "bunları geri al" için az önce eklenen etkinlik kimlikleri
+_son_dosya = None                 # "bu belgedeki tarihleri takvime ekle" için son konuşulan belge
+
+
+def _son_dosyayi_hatirla(yol=None):
+    global _son_dosya
+    if yol is None and rag.son_kaynaklar:
+        yol = rag.son_kaynaklar[0]["yol"]
+    if yol and os.path.isfile(yol) and not yol.startswith(rag.NOT_DIR + os.sep):
+        _son_dosya = yol
+
+
+def _belgeden_takvime_akis(yol, durum):
+    global _bekleyen_takvim
+    ad = os.path.basename(yol)
+    if durum: durum(f"⏳ {ad} okunuyor, tarihler çıkarılıyor (yerel model)...")
+    sonuc = belgeden_takvime.cikar(yol)
+    _bekleyen_takvim = ({"etkinlikler": sonuc["etkinlikler"], "dosya": ad, "zaman": time.time()}
+                        if sonuc["etkinlikler"] else None)
+    _son_dosyayi_hatirla(yol)
+    return belgeden_takvime.liste_metni(sonuc, ad)
+
+
+def _takvim_onayi(secilen):
+    global _bekleyen_takvim, _son_toplu_ekleme
+    b, _bekleyen_takvim = _bekleyen_takvim, None
+    if not secilen:
+        return "Tamam, takvime bir şey eklemedim."
+    sonuc = belgeden_takvime.ekle(b["etkinlikler"], secilen, b["dosya"])
+    _son_toplu_ekleme = [k for _, k in sonuc["eklenen"]]
+    return belgeden_takvime.ekleme_metni(sonuc)
+
+
+def _toplu_geri_al():
+    global _son_toplu_ekleme
+    from dodi.araclar.takvim import etkinlikleri_sil
+    kimlikler, _son_toplu_ekleme = _son_toplu_ekleme, []
+    return f"↩️ Az önce eklediğim {etkinlikleri_sil(kimlikler)} etkinliği takviminden sildim."
+
+
 def belgeyle_ilgili_mi(sonuclar):
     """Arama sonuçları soruyu "belge sorusu" saydırıyor mu? (degerlendirme/ ile ayarlandı)
     - anlamca yakın bir parça var (skor ≥ eşik), ya da
@@ -206,7 +267,7 @@ def belgeyle_ilgili_mi(sonuclar):
 
 
 def _bulamadi_mi(cevap):
-    return "bulamad" in rag._kucuk(cevap) and "📚" not in cevap
+    return rag.ret_mi(cevap)
 
 
 def _notlari_listele():
@@ -266,8 +327,11 @@ def dodi_cevap_akisi(user_input: str, durum=None):
     global _son_yol
     rag.son_kaynaklar.clear()
     if durum: durum("⏳ Dodi düşünüyor...")
+    global _bekleyen_takvim
     yol, veri = yonlendir(user_input)
     _son_yol = yol
+    if yol != "takvim_onay":
+        _bekleyen_takvim = None          # başka bir şey soruldu: sonraki "evet" bu listeye onay sayılmasın
     try:
         if yol == "brifing":
             if durum: durum("⏳ Takvim, mail ve hava durumuna bakıyorum...")
@@ -306,6 +370,19 @@ def dodi_cevap_akisi(user_input: str, durum=None):
             rag.not_sil(notlar[-1][0])
             yield f"🗑 Son notu sildim: {notlar[-1][1]}"
             return
+        if yol == "belgeden_takvime":
+            yield _belgeden_takvime_akis(veri, durum)
+            return
+        if yol == "takvim_onay":
+            yield _takvim_onayi(veri)
+            return
+        if yol == "takvim_geri_al":
+            yield _toplu_geri_al()
+            return
+        if yol in ("dosya_bul", "dosya_ac"):
+            yield dosya_bulucu.cevap(user_input, yol.removeprefix("dosya_"), veri)
+            _son_dosyayi_hatirla(veri[0]["yol"] if veri else None)
+            return
         if yol == "web_guncelle":
             if not rag.web_listesi():
                 yield "🌐 Eklenmiş web sayfası yok. Bir link yapıştırarak ekleyebilirsin."
@@ -338,6 +415,7 @@ def dodi_cevap_akisi(user_input: str, durum=None):
                 cevap += parca
                 yield parca
             rag.gecmis_ekle(user_input, cevap)
+            _son_dosyayi_hatirla(veri)
             return
         if yol == "belge":
             sonuclar, arama = veri
@@ -365,6 +443,7 @@ def dodi_cevap_akisi(user_input: str, durum=None):
                     return
                 yield tampon
             rag.gecmis_ekle(user_input, cevap)
+            _son_dosyayi_hatirla()
             return
     except rag.OllamaYok as e:
         yield str(e)

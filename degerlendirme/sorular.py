@@ -8,6 +8,7 @@ Alanlar:
   once    aynı sohbette önce sorulan sorular (devam soruları için)
 Karşılaştırma büyük/küçük harf ve binlik ayırıcıdan bağımsızdır ("37.000" = "37000").
 cevapsiz: cevap belgelerde YOK; doğru davranış "bulamadım" demek (uydurmamak) ya da Groq'a bırakmak.
+dosya:    "X nerede / bul" sorusu; dosya bulucuya gitmeli, ilk sonuç kaynak olmalı.
 genel:    belgelerle ilgisiz (sohbet, genel bilgi, mail/takvim); doğru davranış soruyu Groq'a bırakmak.
 """
 
@@ -92,6 +93,16 @@ SORULAR = [
     {"id": "yok-8", "tur": "cevapsiz", "soru": "Kadıköy'deki dairenin kaçıncı katta olduğu sözleşmede yazıyor mu?"},
     {"id": "yok-9", "tur": "cevapsiz", "soru": "Staj için önerilen şirketler hangileri?"},
     {"id": "yok-10", "tur": "cevapsiz", "soru": "Yapay zekâ etiği sunumumda hangi kaynaklara atıf yapmışım?"},
+    # ---- dosya bulma (adla ve içerikle)
+    {"id": "dosya-1", "tur": "dosya", "soru": "kira sözleşmem nerede?", "kaynak": "kira_sozlesmesi"},
+    {"id": "dosya-2", "tur": "dosya", "soru": "bütçe tablom hangi klasörde?", "kaynak": BUTCE},
+    {"id": "dosya-3", "tur": "dosya", "soru": "staj yönetmeliği pdf'i nerede?", "kaynak": STAJ},
+    {"id": "dosya-4", "tur": "dosya", "soru": "D vitamini sonucumun yazdığı dosya nerede?", "kaynak": SAGLIK},
+    {"id": "dosya-5", "tur": "dosya", "soru": "yapay zeka etiği sunumumu bul", "kaynak": SUNUM},
+    {"id": "dosya-6", "tur": "dosya", "soru": "ekim raporu dosyası nerede?", "kaynak": EKIM},
+    {"id": "dosya-7", "tur": "dosya", "soru": "makine öğrenmesi ders notlarım nerede?", "kaynak": ML},
+    {"id": "dosya-8", "tur": "dosya", "soru": "içinde depozito geçen dosyayı bul", "kaynak": "kira_sozlesmesi"},
+    {"id": "dosya-9", "tur": "dosya", "soru": "eskişehir sözlesmesi nerde", "kaynak": ESKISEHIR},
     # ---- belgelerle ilgisiz: Groq'a gitmeli (değerlendirmede Groq sahte; sadece yönlendirme ölçülür)
     *[{"id": f"genel-{i}", "tur": "genel", "soru": q} for i, q in enumerate([
         "Yarın takvimimde ne var?", "Son maillerimi özetler misin?", "Bana bir fıkra anlatır mısın?",

@@ -225,3 +225,56 @@ def delete_event(event_id: str):
     service.events().delete(calendarId='primary', eventId=event_id).execute()
     islem_kaydet("silindi", ad, event_id=event_id)
     return "silindi"
+
+# ---------------------------------------------------------------- doğrudan ekleme (ajan dışı, ör. belgeden takvime)
+def _servis():
+    return build('calendar', 'v3', credentials=authenticate_google_calendar(), cache_discovery=False)
+
+
+def gunun_etkinlik_adlari(tarih, servis=None):
+    """O günkü etkinliklerin başlıkları (küçük harf). tarih: datetime.date"""
+    servis = servis or _servis()
+    bas = datetime.datetime.combine(tarih, datetime.time()).astimezone()
+    olaylar = servis.events().list(calendarId='primary', timeMin=bas.isoformat(),
+                                   timeMax=(bas + datetime.timedelta(days=1)).isoformat(),
+                                   singleEvents=True).execute().get("items", [])
+    return {o.get("summary", "").strip().lower() for o in olaylar}
+
+
+def etkinlik_ekle(baslik, tarih, baslangic=None, bitis=None, yer=None, aciklama=None, bitis_tarihi=None,
+                  servis=None):
+    """Takvime doğrudan etkinlik ekler. tarih: date; baslangic/bitis: time ya da None (tüm gün).
+    Aynı gün aynı başlıklı etkinlik varsa eklemez ve None döner (aynı belge iki kez eklenirse çift olmasın)."""
+    servis = servis or _servis()
+    if baslik.strip().lower() in gunun_etkinlik_adlari(tarih, servis):
+        return None
+    govde = {"summary": baslik}
+    if baslangic:
+        bas = datetime.datetime.combine(tarih, baslangic)
+        son = datetime.datetime.combine(tarih, bitis) if bitis and bitis > baslangic else bas + datetime.timedelta(hours=1)
+        govde["start"] = {"dateTime": bas.isoformat(), "timeZone": "Europe/Istanbul"}
+        govde["end"] = {"dateTime": son.isoformat(), "timeZone": "Europe/Istanbul"}
+    else:
+        govde["start"] = {"date": tarih.isoformat()}
+        govde["end"] = {"date": ((bitis_tarihi or tarih) + datetime.timedelta(days=1)).isoformat()}
+    if yer:
+        govde["location"] = yer
+    if aciklama:
+        govde["description"] = aciklama
+    olusan = servis.events().insert(calendarId='primary', body=govde).execute()
+    islem_kaydet("eklendi", baslik, event_id=olusan["id"])
+    return olusan["id"]
+
+
+def etkinlikleri_sil(kimlikler, servis=None):
+    """Dodi'nin az önce eklediği etkinlikleri siler ("bunları geri al"). Silinen sayısını döner."""
+    servis = servis or _servis()
+    silinen = 0
+    for kimlik in kimlikler:
+        try:
+            servis.events().delete(calendarId='primary', eventId=kimlik).execute()
+            islem_kaydet("silindi", kimlik, event_id=kimlik)
+            silinen += 1
+        except Exception:
+            pass
+    return silinen

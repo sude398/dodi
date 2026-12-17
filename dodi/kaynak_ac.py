@@ -60,6 +60,24 @@ def _sistemle_ac(hedef):
         _baslat(["open" if IS_MAC else "xdg-open", hedef])
 
 
+def klasorde_goster(yol):
+    """Dosyanın klasörünü açar ve (mümkünse) dosyayı seçili gösterir."""
+    yol = os.path.normpath(yol)
+    if not os.path.exists(yol):
+        raise FileNotFoundError(f"Dosya artık yok: {yol}")
+    if IS_WINDOWS:
+        _baslat(["explorer", f"/select,{yol}"])
+    elif IS_MAC:
+        _baslat(["open", "-R", yol])
+    elif shutil.which("gdbus"):                       # GNOME/KDE/XFCE dosya yöneticileri bu D-Bus arayüzünü bilir
+        _baslat(["gdbus", "call", "--session", "--dest", "org.freedesktop.FileManager1",
+                 "--object-path", "/org/freedesktop/FileManager1",
+                 "--method", "org.freedesktop.FileManager1.ShowItems", f"['{Path(yol).as_uri()}']", ""])
+    else:
+        _sistemle_ac(os.path.dirname(yol))
+    return f"Klasör açıldı: {os.path.dirname(yol)}"
+
+
 def ac(yol, konum=""):
     """
     Kaynağı açar. Sonuç: ne yapıldığını anlatan kısa metin.

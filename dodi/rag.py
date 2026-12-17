@@ -962,13 +962,19 @@ def belgelerden_cevapla_akis(soru, sonuclar=None, gecmis=None):
             {"role": "user", "content": f"BELGE PARÇALARI:\n{baglam}\n\nSORU: {soru}"}]):
         cevap += parca
         yield parca
-    if "bulamadım" in cevap and not re.search(r"\[\d+\]", cevap):
+    if ret_mi(cevap):
         return                                           # cevap yoksa kaynak da gösterme
     # Sadece modelin gerçekten atıf yaptığı parçaları kaynak olarak göster
     atiflar = sorted({int(n) for n in re.findall(r"\[(\d+)\]", cevap) if 1 <= int(n) <= len(sonuclar)})
     kullanilan = [sonuclar[n - 1] for n in atiflar] or sonuclar[:1]
     _kaynaklari_kaydet(kullanilan)
     yield f"\n\n📚 Kaynaklar:\n{_kaynak_listesi(kullanilan)}"
+
+
+def ret_mi(cevap):
+    """Cevap "belgelerde bulamadım"dan ibaret mi? (Model bazen ret cümlesine de [1] ekliyor.)"""
+    govde = _kucuk(re.sub(r"\[\d+\]", "", cevap.split("📚")[0])).strip()
+    return "bulamad" in govde and len(govde) < 120
 
 
 def _kaynaklari_kaydet(sonuclar):

@@ -11,7 +11,7 @@ import locale
 import customtkinter as ctk
 from PIL import Image, ImageOps, ImageDraw
 
-from dodi import rag, guvenlik
+from dodi import rag, guvenlik, dosya_bulucu
 from dodi.yollar import VARLIK_DIR
 from dodi.arayuz.tema import (APP_BG_COLOR, WHITE_CARD, TEXT_COLOR, TEXT_LIGHT, TAB_BG_ACTIVE, TAB_BG_INACTIVE,
                               TRANSPARENT_KEY, IS_WINDOWS, IS_MAC)
@@ -110,6 +110,7 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
 
         # Belgeler: modeli önceden yükle, klasörleri izle, kapalıyken değişenleri yakala
         threading.Thread(target=rag.isit, daemon=True).start()
+        dosya_bulucu.isit()                       # ev klasöründeki dosya adları arka planda listelenir
         self.izleyici = rag.Izleyici(lambda: self.after(0, lambda: self.docs_indeksle(otomatik=True)))
         self.izleyici.baslat()
         if rag.klasorleri_getir():

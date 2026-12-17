@@ -308,3 +308,18 @@ def test_belgeyle_ilgili_mi(beyin, skor, kapsama, beklenen):
 def test_mail_takvim_sorulari_groqa(veri, beyin, monkeypatch, metin):
     monkeypatch.setattr(rag, "ara", lambda q: pytest.fail("mail/takvim sorusu için belgelerde arama yapılmamalı"))
     assert beyin.yonlendir(metin)[0] == "ajan"
+
+
+@pytest.mark.parametrize("cevap, ret", [
+    ("Belgelerinde bununla ilgili bir bilgi bulamadım.", True),
+    ("Belgelerinde bununla ilgili bir bilgi bulamadım. [1]\n\n📚 Kaynaklar:\n• a.txt", True),
+    ("Depozito 37.000 TL'dir [1]. İade süresiyle ilgili bilgiyi bulamadım ama sözleşme 1 Mart'ta başlıyor ve "
+     "bir yıl sürüyor; fesih için 30 gün önceden bildirim gerekiyor [1].", False),
+    ("Depozito 37.000 TL [1].", False)])
+def test_ret_cevabi(cevap, ret):
+    assert rag.ret_mi(cevap) is ret
+
+
+def test_atifli_ret_de_groqa_duser(beyin, monkeypatch):
+    _sahte_belge(monkeypatch, beyin, ["Belgelerinde bununla ilgili bir bilgi bulamadım. [1]", "\n\n📚 Kaynaklar:\n• a.md"])
+    assert "".join(beyin.dodi_cevap_akisi("D vitamini eksikliği neden olur?")).endswith("(GROQ)")

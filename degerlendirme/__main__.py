@@ -34,6 +34,11 @@ def normal(s):
 
 def puanla(soru, cevap, yol, kaynaklar):
     c = normal(cevap.split("📚")[0])
+    if soru["tur"] == "dosya":
+        adlar = [k["dosya"] for k in kaynaklar]
+        ok = yol.startswith("dosya_") and bool(adlar) and soru["kaynak"] in adlar[0]
+        neden = "" if ok else (f"yönlendirme: {yol}" if not yol.startswith("dosya_") else f"ilk sonuç: {adlar[:2]}")
+        return {"dogru": ok, "neden": neden}
     if soru["tur"] == "genel":
         return {"dogru": yol == "ajan", "neden": "" if yol == "ajan" else f"Groq yerine '{yol}' yolu"}
     if soru["tur"] == "cevapsiz":
@@ -62,10 +67,11 @@ def puanla(soru, cevap, yol, kaynaklar):
 
 
 def hazirla(veri_dizini):
-    from dodi import rag
+    from dodi import rag, dosya_bulucu
     from degerlendirme import belgeler
     rag.veri_dizinini_ayarla(veri_dizini)
-    klasor = os.path.join(veri_dizini, "..", "belgeler")
+    klasor = os.path.join(os.path.dirname(veri_dizini), "belgeler")
+    dosya_bulucu.ARAMA_KOKLERI = [klasor]          # gerçek ev klasörü taranmaz
     belgeler.olustur(klasor)
     rag.klasor_ekle(klasor)
     t = time.time()
@@ -100,7 +106,8 @@ def calistir(sorular, beyin, rag):
 
 
 def ozet(sonuclar):
-    cevapli = [s for s in sonuclar if s["tur"] not in ("cevapsiz", "genel")]
+    cevapli = [s for s in sonuclar if s["tur"] not in ("cevapsiz", "genel", "dosya")]
+    dosya = [s for s in sonuclar if s["tur"] == "dosya"]
     genel = [s for s in sonuclar if s["tur"] == "genel"]
     cevapsiz = [s for s in sonuclar if s["tur"] == "cevapsiz"]
     oran = lambda xs, f: round(100 * sum(1 for x in xs if f(x)) / len(xs), 1) if xs else None  # noqa: E731
@@ -114,6 +121,7 @@ def ozet(sonuclar):
         "dogruluk": oran(cevapli, lambda s: s["dogru"]),
         "uydurma": oran(cevapsiz, lambda s: not s["dogru"]),
         "genel_dogru_yon": oran(genel, lambda s: s["dogru"]),
+        "dosya_bulma": oran(dosya, lambda s: s["dogru"]),
         "kaynak_isabeti": oran(kaynakli, lambda s: s["kaynak"]),
         "ilk_kaynak_isabeti": oran(kaynakli, lambda s: s["ilk_kaynak"]),
         "sayfa_isabeti": oran(sayfali, lambda s: s["sayfa"]),
@@ -151,6 +159,7 @@ def rapor_yaz(kayit, onceki):
         f"| Doğru belge kaynaklarda | %{o['kaynak_isabeti']}{fark('kaynak_isabeti')} |",
         f"| Doğru belge ilk kaynak | %{o['ilk_kaynak_isabeti']}{fark('ilk_kaynak_isabeti')} |",
         f"| PDF'te doğru sayfa | %{o['sayfa_isabeti']}{fark('sayfa_isabeti')} |",
+        f"| Dosya bulma (\"X nerede?\": doğru dosya ilk sırada) | %{o.get('dosya_bulma')}{fark('dosya_bulma')} |",
         f"| Belgelerle ilgisiz soru Groq'a bırakıldı | %{o.get('genel_dogru_yon')}{fark('genel_dogru_yon')} |",
         f"| Belge sorusu Groq'a gitti | {o['groqa_giden_belge_sorusu']} |",
         f"| Süre: ortanca / %90 | {o['ortanca_sure']} sn / {o['p90_sure']} sn |",
@@ -212,7 +221,7 @@ def main():
     o = kayit["ozet"]
     print(f"\nDoğruluk %{o['dogruluk']} · uydurma %{o['uydurma']} · kaynak %{o['kaynak_isabeti']} "
           f"(ilk %{o['ilk_kaynak_isabeti']}) · sayfa %{o['sayfa_isabeti']} · Groq'a giden {o['groqa_giden_belge_sorusu']}"
-          f" · genel→Groq %{o.get('genel_dogru_yon')} · ortanca {o['ortanca_sure']} sn")
+          f" · dosya %{o.get('dosya_bulma')} · genel→Groq %{o.get('genel_dogru_yon')} · ortanca {o['ortanca_sure']} sn")
     if a.kaydetme or a.sadece:
         return
     os.makedirs(SONUC_DIR, exist_ok=True)
