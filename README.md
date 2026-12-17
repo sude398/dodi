@@ -40,6 +40,10 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
 - Yönlendirme (`dodi_brain.yonlendir`): mail/takvim soruları → Groq ajanı; belge soruları → yerel model.
 - İndeks ve klasör listesi `dodi_data/` içinde, her bilgisayarda ayrı (git'e gitmez).
 - Modeli değiştirmek için `.env`: `DODI_LLM=...`, `DODI_EMBED=...`
+  Varsayılan `qwen3-vl:8b-instruct` hem cevap hem OCR/ekran için tek model: 8 GB ekran kartında ikinci bir
+  metin modeli aynı anda sığmaz, her OCR'da model değişirdi. 17.12.2026 karşılaştırması: 10/10 doğru,
+  cevabı olmayan 3 soruda 0 uydurma, ~0.5 sn/cevap. Düşünme modlu bir model (ör. `qwen3:8b`) seçilirse
+  düşünme otomatik kapatılır.
 
 ## Hatırlatmalar, mailler, ses
 - **Hatırlatma:** `yarın 10'da dişçiyi hatırlat`, `20 dakika sonra çayı hatırlat`, `hatırlatmalarımı göster`,

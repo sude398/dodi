@@ -816,8 +816,19 @@ Kullandığın bilginin yanına kaynak numarasını [1], [2] şeklinde yaz.
 Soru hangi dildeyse o dilde, kısa ve net cevap ver."""
 
 
+def _dusunme_ayari():
+    """Düşünme modlu modellerde (qwen3:8b, deepseek-r1...) düşünmeyi kapat: cevap hızlı gelsin.
+    qwen3-vl:*-instruct gibi düşünmeyen modellere bu ayar gönderilmez (Ollama hata verir)."""
+    ad = LLM_MODEL.lower()
+    if "instruct" in ad or "-vl" in ad:
+        return {}
+    if ad.startswith(("qwen3", "deepseek-r1", "magistral", "gpt-oss")) or os.getenv("DODI_THINK") == "0":
+        return {"think": False}
+    return {}
+
+
 def _sohbet(mesajlar, num_ctx=BAGLAM, en_fazla=-1):
-    cevap = _ollama_istemci().chat(model=LLM_MODEL, messages=mesajlar, keep_alive=KEEP_ALIVE,
+    cevap = _ollama_istemci().chat(model=LLM_MODEL, messages=mesajlar, keep_alive=KEEP_ALIVE, **_dusunme_ayari(),
                                    options={"temperature": 0.2, "num_ctx": num_ctx, "num_predict": en_fazla})
     return cevap["message"]["content"].strip()
 
@@ -828,6 +839,7 @@ def _sohbet_akis(mesajlar, num_ctx=BAGLAM, en_fazla=1500, sicaklik=0.2):
     aynı (uzunca) satır üçüncü kez gelirse cevap kesilir."""
     gorulen, satir = defaultdict(int), ""
     for parca in _ollama_istemci().chat(model=LLM_MODEL, messages=mesajlar, keep_alive=KEEP_ALIVE, stream=True,
+                                        **_dusunme_ayari(),
                                         options={"temperature": sicaklik, "num_ctx": num_ctx,
                                                  "num_predict": en_fazla, "repeat_penalty": 1.1}):
         metin = parca["message"]["content"]
