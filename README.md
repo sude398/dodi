@@ -55,6 +55,9 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
 - **Günlük brifing:** günün ilk açılışında (05:00 sonrası) takvim, okunmamış önemli mailler, hava ve
   bugünkü hatırlatmalar sohbete düşer; istersen `brifing` / `günün özeti`. `.env`: `DODI_BRIFING=0`, `DODI_SEHIR=Ankara`.
 
+- **Ekrana sor:** 📷 ya da Ctrl+Shift+S → alanı seç. Sohbet kutusuna yazdığın soru (boşsa "bu ne diyor?")
+  görüntüyle birlikte yerel görsel modele gider. Linux'ta GNOME'un kendi seçim ekranı açılır.
+
 ## İş akışı
 Ubuntu'da geliştir → `git commit` + `git push` → Windows'ta `git pull`.
 

@@ -395,6 +395,13 @@ def _png(goruntu):
     return tampon.getvalue()
 
 
+def _png_kucult(png_bytes):
+    """Büyük ekran görüntülerini modele uygun boyuta (en fazla 1600 px) indirir."""
+    from PIL import Image
+    with Image.open(io.BytesIO(png_bytes)) as g:
+        return _png(g)
+
+
 def _gorsel_sor(png_bytes, sistem, istek, en_fazla=2048):
     cevap = _ollama_istemci().chat(
         model=OCR_MODEL, keep_alive=KEEP_ALIVE,
