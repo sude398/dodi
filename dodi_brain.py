@@ -26,7 +26,7 @@ sohbet_gecmisi = []
 
 # 1. LLM Kurulumu
 # llama-3.3-70b-versatile Groq'tan kaldırıldı (Aralık 2026). .env ile değiştirilebilir: DODI_GROQ_MODEL=...
-GROQ_MODEL = os.getenv("DODI_GROQ_MODEL", "openai/gpt-oss-120b")
+GROQ_MODEL = os.getenv("DODI_GROQ_MODEL") or "openai/gpt-oss-120b"   # boş satır da varsayılan
 llm = ChatGroq(
     groq_api_key=os.getenv("GROQ_API_KEY"),
     model_name=GROQ_MODEL,
