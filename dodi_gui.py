@@ -13,6 +13,7 @@ import webbrowser
 from tkinter import filedialog
 import dodi_rag
 import dodi_hatirlatma
+import dodi_mail_ekleri
 import subprocess
 import signal
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -762,7 +763,21 @@ class DodiApp(ctk.CTk):
             self.docs_durum.configure(text=f"{len(durum)} dosya, {toplam_parca} parça indekste." if durum
                                       else "Henüz indeks yok. Klasör ekleyip 'İndeksle'ye bas.")
         web = dodi_rag.web_listesi()
-        if not (klasorler or web):
+        mailler = dodi_mail_ekleri.eklenen_mailler()
+        if mailler:
+            kart = self._docs_kart(f"✉️ Maillerden eklenenler ({len(mailler)})")
+            for klasor, bilgi in mailler[:10]:
+                satir = ctk.CTkFrame(kart, fg_color="transparent")
+                satir.pack(fill="x", padx=12, pady=(0, 2))
+                ekler = [d for d in bilgi.get("dosyalar", []) if d != "mail.md"]
+                ctk.CTkLabel(satir, text=f"• {bilgi['konu']}" + (f"\n   📎 {', '.join(ekler)}" if ekler else ""),
+                             font=("Arial", 11), text_color=TEXT_LIGHT, anchor="w", justify="left",
+                             wraplength=420).pack(side="left", fill="x", expand=True)
+                sil = ctk.CTkLabel(satir, text="✕", font=("Arial", 12, "bold"), text_color=TEXT_LIGHT, cursor="hand2")
+                sil.pack(side="right")
+                sil.bind("<Button-1>", lambda e, k=klasor: self._docs_arkada(lambda: dodi_mail_ekleri.mail_cikar(k)))
+            ctk.CTkFrame(kart, fg_color="transparent", height=6).pack()
+        if not (klasorler or web or mailler):
             ctk.CTkLabel(self.docs_scroll, text="Klasör ya da web sayfası eklenmedi.", font=("Arial", 12, "italic"),
                          text_color=TEXT_LIGHT).pack(pady=20)
             return
@@ -924,6 +939,7 @@ class DodiApp(ctk.CTk):
             icerik = "İçerik bulunamadı"
             okunmamis_durum = False
             yildizli_durum = False
+            ek_durum = False
 
             for ln in lines:
                 temiz = ln.strip()
@@ -950,6 +966,8 @@ class DodiApp(ctk.CTk):
                     okunmamis_durum = "true" in temiz.replace("Okunmamis:", "").strip().lower()
                 elif temiz.startswith("Yildizli:"):
                     yildizli_durum = "true" in temiz.replace("Yildizli:", "").strip().lower()
+                elif temiz.startswith("Ek:"):
+                    ek_durum = "true" in temiz.lower()
 
             # Kartı sadece bir kez ve parametre sırasına göre oluşturuyoruz
             if mail_id:
@@ -966,6 +984,7 @@ class DodiApp(ctk.CTk):
                     mail_id=mail_id,
                     yildizli=yildizli_durum,      # <-- ARTIK API'DEN GELEN GERÇEK VERİYİ KULLANIYORUZ
                     okunmamis=okunmamis_durum,
+                    ek_var=ek_durum,
                 )
             else:
                 print(f"HATA: ID bulunamadı! Blok: {block[:50]}...")
@@ -1114,6 +1133,26 @@ class DodiApp(ctk.CTk):
         )
         # Butonu sağ tarafa, yıldızın yanına hizalıyoruz
         sil_btn.pack(side="right", padx=(3, 3))
+
+        # Eki olan maili (metni + ekleri) yerel belge hafızasına ekle
+        if ek_var and mail_id:
+            ek_btn = ctk.CTkButton(header, text="📎", width=28, height=28, fg_color="transparent",
+                                   hover_color="#96BAE6", text_color="#000000", font=("Arial", 14))
+            def belgelere_ekle(mid=mail_id, b=ek_btn):
+                b.configure(state="disabled", text="⏳")
+                def calis():
+                    try:
+                        s = dodi_mail_ekleri.maili_belgelere_ekle(mid)
+                        ekler = [d for d in s["dosyalar"] if d != "mail.md"]
+                        mesaj = f"📎 Belgelere eklendi: {s['konu']}" + (f" ({', '.join(ekler)})" if ekler else "")
+                        self.after(0, lambda: b.configure(text="✅"))
+                    except Exception as e:
+                        mesaj = f"❌ Mail belgelere eklenemedi: {e}"
+                        self.after(0, lambda: b.configure(state="normal", text="📎"))
+                    self.after(0, lambda: (self.add_message(mesaj), self.docs_listeyi_yenile()))
+                threading.Thread(target=calis, daemon=True).start()
+            ek_btn.configure(command=belgelere_ekle)
+            ek_btn.pack(side="right", padx=(3, 3))
 
        # ----------------- SUBJECT -----------------
         subject_lbl = ctk.CTkLabel(

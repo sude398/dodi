@@ -36,6 +36,7 @@ OZET_ONBELLEK = os.path.join(DATA_DIR, "ozet_onbellek.json")
 NOT_DIR = os.path.join(DATA_DIR, "notlar")              # sohbette "not al: ..." ile kaydedilenler
 WEB_DIR = os.path.join(DATA_DIR, "web")                 # eklenen web sayfalarının yerel kopyası
 WEB_DOSYASI = os.path.join(DATA_DIR, "web_kaynaklari.json")
+MAIL_DIR = os.path.join(DATA_DIR, "mail")               # belgelere eklenen mailler ve ekleri
 
 LLM_MODEL = os.getenv("DODI_LLM", "qwen3-vl:8b-instruct")
 EMBED_MODEL = os.getenv("DODI_EMBED", "bge-m3")
@@ -177,6 +178,11 @@ def kaynak_adi(yol):
     if yol.startswith(WEB_DIR + os.sep):
         w = _web_yoldan(yol)
         return ("🌐 " + w["baslik"]) if w else os.path.basename(yol)
+    if yol.startswith(MAIL_DIR + os.sep):
+        bilgi = _json_oku(os.path.join(os.path.dirname(yol), "mail.json"), {})
+        konu = bilgi.get("konu", "mail")
+        ad = os.path.basename(yol)
+        return f"✉️ {konu}" if ad == "mail.md" else f"✉️ {konu} – {ad}"
     if yol.startswith(NOT_DIR + os.sep):
         ad = os.path.basename(yol)
         try:
@@ -504,7 +510,8 @@ def _kokler(metin):
 
 # Soru kalıpları: aranan bilgiyi taşımaz, sadece kapsama oranını düşürür ("Depozito ne kadar?" -> depozito)
 SORU_KELIMELERI = set(_kokler(
-    "ne neler nedir nerede nereye nereden nasıl niye neden niçin kim kime kimin kimdir hangi hangisi kaç kaçta "
+    "ne neler nedir neydi nerede neredeydi nereye nereden nasıl nasıldı niye neden niçin kim kime kimin kimdir kimdi "
+    "hangi hangisi hangisiydi kaç kaçta kaçtı kaçıncı "
     "kadar zaman mı mi mu mü mıyım miyim muyum müyüm mısın misin musun müsün bir bu şu o da de ve ile için "
     "ya peki acaba var yok bana beni benim bizim söyle söyler anlat göster belgelerimde belgelerde "
     "what who whom which where when why how is are the a an of in on to do does my me tell"))
@@ -564,7 +571,7 @@ def _bm25_al():
 # ---------------------------------------------------------------- indeksleme
 def _dosyalari_tara():
     bulunan = {}
-    for klasor in klasorleri_getir() + [NOT_DIR, WEB_DIR]:
+    for klasor in klasorleri_getir() + [NOT_DIR, WEB_DIR, MAIL_DIR]:
         if not os.path.isdir(klasor):
             continue
         for kok, alt_klasorler, dosyalar in os.walk(klasor):
@@ -811,7 +818,8 @@ def bagimsiz_soru(soru, gecmis=None):
                 "Görevin soruyu yeniden yazmak, cevaplamak DEĞİL. Kullanıcının son mesajı önceki sohbete "
                 "atıf yapıyorsa (o, bu, peki, ya ..., aynı şey, orada gibi), onu sohbet bilinmeden anlaşılacak "
                 "tek bir soru olarak yeniden yaz. Mesaj zaten tek başına anlaşılıyorsa ya da sohbetle ilgisizse "
-                "AYNEN geri yaz. Sadece soruyu yaz, açıklama ekleme."},
+                "AYNEN geri yaz. Kullanıcının ağzından (birinci şahıs: 'numaram', 'faturam') ve onun "
+                "kelimeleriyle yaz. Sadece soruyu yaz, açıklama ekleme."},
             {"role": "user", "content": f"ÖNCEKİ SOHBET:\n{sohbet}\n\nSON MESAJ: {soru}\n\nYENİDEN YAZILMIŞ SORU:"}],
             en_fazla=120)
     except Exception:

@@ -42,6 +42,13 @@ def authenticate_gmail():
             
     return creds
 
+def _ek_var_mi(payload):
+    """Mailde dosya eki var mı (satır içi imza görselleri dahil her dosya adı sayılır)."""
+    if payload.get("filename"):
+        return True
+    return any(_ek_var_mi(p) for p in payload.get("parts", []) or [])
+
+
 # ---------------- AJANIN KULLANACAĞI ARAÇLAR (TOOLS) ----------------
 
 @tool
@@ -157,7 +164,8 @@ def get_emails_by_filter(filter_type: str = "Tümü", max_results: int = 25, sea
                 f"Konu: {konu}\n"
                 f"Icerik: {tam_icerik}\n"
                 f"Okunmamis: {is_unread}\n"
-                f"Yildizli: {is_starred}"
+                f"Yildizli: {is_starred}\n"
+                f"Ek: {_ek_var_mi(payload)}"
             )
             gecici_liste.append({"zaman": zaman_damgasi, "metin": kart_metni})
 

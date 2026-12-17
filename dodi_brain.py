@@ -105,6 +105,7 @@ MAIL_TAKVIM_KELIMELERI = ("mail", "e-posta", "eposta", "gelen kutu", "takvim", "
 OZET_KELIMELERI = ("özetle", "özet", "summarize", "summary", "anlat", "ne diyor")
 
 import dodi_hatirlatma
+import dodi_mail_ekleri
 
 # Notlar: "not al: yarın 10'da dişçi", "şunu not et: ...", "anneme çiçek al diye not al"
 import re
@@ -140,6 +141,8 @@ def yonlendir(user_input: str):
     hk = dodi_hatirlatma.komut_mu(user_input)
     if hk:
         return "hatirlatma_" + hk, None
+    if dodi_mail_ekleri.komut_mu(user_input):         # "Ahmet'ten gelen maildeki eki belgelerime ekle"
+        return "mail_ekle", dodi_mail_ekleri.sorgu_olustur(user_input)
     if _NOT_SIL.search(k):
         return "not_sil", None
     if _NOT_LISTE.search(k):
@@ -165,13 +168,13 @@ def yonlendir(user_input: str):
             return "belge", (None, arama)
         if mail_takvim:
             return "ajan", None
-        sonuclar = dodi_rag.ara(arama)                # yerel arama, internete gitmez
-        if sonuclar:
-            en_iyi = max(sonuclar, key=lambda s: s["skor"])
+        # Yerel arama, internete gitmez. Yeniden yazılmış soru tutmazsa kullanıcının kendi cümlesi de denenir.
+        for sorgu in dict.fromkeys([arama, user_input]):
+            sonuclar = dodi_rag.ara(sorgu)
             # Anlamca çok yakın bir parça var, ya da soru kelimelerinin neredeyse hepsi bir belgede geçiyor
-            if en_iyi["skor"] >= dodi_rag.BENZERLIK_ESIGI or any(
-                    s["kapsama"] >= 0.9 and s["skor"] >= dodi_rag.BENZERLIK_ESIGI * 0.8 for s in sonuclar):
-                return "belge", (sonuclar, arama)
+            if sonuclar and (max(s["skor"] for s in sonuclar) >= dodi_rag.BENZERLIK_ESIGI or any(
+                    s["kapsama"] >= 0.9 and s["skor"] >= dodi_rag.BENZERLIK_ESIGI * 0.8 for s in sonuclar)):
+                return "belge", (sonuclar, sorgu)
     except Exception:
         traceback.print_exc()                          # Ollama kapalıysa normal ajana düş
     return "ajan", None
@@ -238,6 +241,21 @@ def dodi_cevap_akisi(user_input: str, durum=None):
     try:
         if yol.startswith("hatirlatma_"):
             yield _hatirlatma_cevabi(yol, user_input)
+            return
+        if yol == "mail_ekle":
+            if durum: durum("⏳ Mail aranıyor...")
+            bulunan = dodi_mail_ekleri.mail_bul(veri)
+            if not bulunan:
+                yield f"✉️ Bu tarife uyan mail bulamadım (Gmail araması: {veri})."
+                return
+            if durum: durum("⏳ Mail ve ekleri indiriliyor, indeksleniyor (yerel)...")
+            s = dodi_mail_ekleri.maili_belgelere_ekle(bulunan[0])
+            ekler = [d for d in s["dosyalar"] if d != "mail.md"]
+            cevap = f"✉️ Belgelerine ekledim: \"{s['konu']}\" ({s['kimden']})\n"
+            cevap += ("📎 Ekler: " + ", ".join(ekler)) if ekler else "Ekinde okunabilir dosya yoktu, mail metnini ekledim."
+            if s["atlanan"]:
+                cevap += "\n⚠ Eklenemeyen: " + ", ".join(s["atlanan"])
+            yield cevap + "\nArtık bu mail ve ekleri hakkında soru sorabilirsin."
             return
         if yol == "not_ekle":
             dodi_rag.not_ekle(veri)
