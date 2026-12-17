@@ -30,8 +30,13 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
 
 - Gerekli: [Ollama](https://ollama.com) + modeller: `ollama pull bge-m3` ve `ollama pull qwen3-vl:8b-instruct`
 - 📚 Docs sekmesi → **Klasör Ekle** → **İndeksle** (sadece yeni/değişen dosyalar yeniden işlenir)
-- Desteklenen: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), .txt, .md
+- Desteklenen: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), .txt, .md, görseller (OCR)
 - Sohbette sor: `dreamer_v3 özetle`, `belgelerimde X ne diyor?`
+- Devam soruları anlaşılır: "Depozito ne kadar?" → "peki sözleşme ne zaman başlıyor?" (son 15 dk, yerel modelde)
+- **Web sayfası:** sohbete linki yapıştır (`https://... ekle` ya da `https://... özetle`) veya 🌐 Web Sayfası butonu.
+  Sayfanın metni `dodi_data/web/` içine indirilir, belge gibi aranır. Güncellemek için linki tekrar gönder.
+- **Notlar:** `not al: spor salonu dolap şifresi 4821`, `notlarımı göster`, `son notumu sil`.
+  Notes sekmesinde de görünür, `dodi_data/notlar/` içinde saklanır ve aranabilir ("dolap şifrem neydi?").
 - Yönlendirme (`dodi_brain.yonlendir`): mail/takvim soruları → Groq ajanı; belge soruları → yerel model.
 - İndeks ve klasör listesi `dodi_data/` içinde, her bilgisayarda ayrı (git'e gitmez).
 - Modeli değiştirmek için `.env`: `DODI_LLM=...`, `DODI_EMBED=...`

@@ -3,15 +3,25 @@ Dodi'nin belge hafızası: tamamen yerel RAG.
 
 - Gömme (embedding): Ollama + bge-m3 (çok dilli, Türkçe iyi)
 - Vektör veritabanı: ChromaDB (dodi_data/vektor_db klasöründe)
-- Cevaplama: Ollama'daki yerel model (varsayılan qwen3-vl:8b-instruct)
+- Anahtar kelime araması: BM25 (Türkçe için 5 harflik kök), anlam aramasıyla birleştirilir (RRF)
+- OCR: taranmış PDF sayfaları ve görseller yerel görsel modelle (qwen3-vl) okunur
+- Cevaplama: Ollama'daki yerel model (varsayılan qwen3-vl:8b-instruct), parça parça akarak
+- Otomatik indeksleme: watchdog klasörleri izler, değişiklikte indeks güncellenir
+- Web sayfaları: metni indirilir, dodi_data/web altında saklanıp belge gibi aranır
+- Notlar: sohbette "not al: ..." denince dodi_data/notlar altına yazılır ve aranabilir olur
+- Sohbet hafızası: "peki ya X?" gibi devam soruları önceki belge sohbetine göre tamamlanır
 
-Belgelerin içeriği hiçbir zaman bilgisayardan çıkmaz.
-Modeller .env ile değiştirilebilir:  DODI_LLM=...  DODI_EMBED=...
+Belgelerin içeriği hiçbir zaman bilgisayardan çıkmaz (web sayfası eklerken sadece o sayfa indirilir).
+Modeller .env ile değiştirilebilir:  DODI_LLM=...  DODI_EMBED=...  DODI_OCR_MODEL=...  DODI_OCR=0 (OCR kapalı)
 """
 import os
+import io
+import re
 import json
+import math
 import hashlib
 import threading
+from collections import defaultdict
 
 from dotenv import load_dotenv
 
@@ -22,22 +32,34 @@ DATA_DIR = os.path.join(BASE_DIR, "dodi_data")          # her bilgisayara özel,
 KLASOR_DOSYASI = os.path.join(DATA_DIR, "belge_klasorleri.json")
 DURUM_DOSYASI = os.path.join(DATA_DIR, "indeks_durumu.json")
 DB_DIR = os.path.join(DATA_DIR, "vektor_db")
+OZET_ONBELLEK = os.path.join(DATA_DIR, "ozet_onbellek.json")
+NOT_DIR = os.path.join(DATA_DIR, "notlar")              # sohbette "not al: ..." ile kaydedilenler
+WEB_DIR = os.path.join(DATA_DIR, "web")                 # eklenen web sayfalarının yerel kopyası
+WEB_DOSYASI = os.path.join(DATA_DIR, "web_kaynaklari.json")
 
 LLM_MODEL = os.getenv("DODI_LLM", "qwen3-vl:8b-instruct")
 EMBED_MODEL = os.getenv("DODI_EMBED", "bge-m3")
+OCR_MODEL = os.getenv("DODI_OCR_MODEL", LLM_MODEL)
+OCR_ACIK = os.getenv("DODI_OCR", "1") != "0"
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+KEEP_ALIVE = "30m"       # model 30 dk bellekte kalsın, her soruda yeniden yüklenmesin
 
-DESTEKLENEN = {".pdf", ".docx", ".pptx", ".xlsx", ".txt", ".md"}
+GORSELLER = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
+DESTEKLENEN = {".pdf", ".docx", ".pptx", ".xlsx", ".txt", ".md"} | (GORSELLER if OCR_ACIK else set())
 ATLANAN_KLASORLER = {".git", ".venv", "venv", "node_modules", "__pycache__", ".cache", "dodi_data"}
 MAX_DOSYA_MB = 50
 PARCA_BOYU = 1000        # karakter
 ORTUSME = 200            # parçalar arası örtüşme
 BENZERLIK_ESIGI = 0.50   # bunun altındaki sonuçlar "alakasız" sayılır
-OZET_TEK_SEFERDE = 20000 # bundan kısa belgeler tek seferde özetlenir
+BAGLAM = 8192            # 8 GB GPU'da modele sığan bağlam; hep aynı tutulur ki model yeniden yüklenmesin
+OZET_TEK_SEFERDE = 14000 # bundan kısa belgeler tek seferde özetlenir (~4k token, BAGLAM'a sığar)
+OCR_MAX_SAYFA = 40       # bir PDF'te en fazla bu kadar sayfa OCR'lanır
+OCR_MIN_PIKSEL = 300     # bundan küçük görseller (ikon vb.) atlanır
 
 _kilit = threading.Lock()
 _koleksiyon = None
 _ollama = None
+_bm25 = None
 
 
 # ---------------------------------------------------------------- yardımcılar
@@ -53,10 +75,16 @@ def _ollama_istemci():
     return _ollama
 
 
-def _ollama_kontrol():
+def _ollama_calisiyor():
     try:
         _ollama_istemci().list()
+        return True
     except Exception:
+        return False
+
+
+def _ollama_kontrol():
+    if not _ollama_calisiyor():
         raise OllamaYok(
             "Ollama çalışmıyor. https://ollama.com adresinden kur, sonra:\n"
             f"  ollama pull {EMBED_MODEL}\n  ollama pull {LLM_MODEL}"
@@ -113,16 +141,22 @@ def klasor_cikar(yol):
     klasorler = [k for k in klasorleri_getir() if k != yol]
     _json_yaz(KLASOR_DOSYASI, klasorler)
     # O klasördeki dosyaları indeksten de sil
+    _indeksten_sil(lambda d: d == yol or d.startswith(yol + os.sep))
+    return klasorler
+
+
+def _indeksten_sil(secici):
+    """secici(yol) True dönen dosyaları vektör veritabanından ve durum dosyasından siler."""
     with _kilit:
         durum = _json_oku(DURUM_DOSYASI, {})
-        silinecek = [d for d in durum if d == yol or d.startswith(yol + os.sep)]
+        silinecek = [d for d in durum if secici(d)]
         if silinecek:
             kol = _koleksiyon_al()
             for d in silinecek:
                 kol.delete(where={"yol": d})
                 durum.pop(d, None)
             _json_yaz(DURUM_DOSYASI, durum)
-    return klasorler
+            _bm25_sifirla()
 
 
 def indeks_durumu():
@@ -130,8 +164,221 @@ def indeks_durumu():
     return _json_oku(DURUM_DOSYASI, {})
 
 
+def _web_yoldan(yol):
+    """dodi_data/web altındaki bir dosyanın web kaydı: {"url", "baslik", ...} ya da None."""
+    for url, bilgi in web_listesi().items():
+        if bilgi.get("dosya") == yol:
+            return {"url": url, **bilgi}
+    return None
+
+
+def kaynak_adi(yol):
+    """Kaynaklar listesinde ve aramada görünen ad: dosya adı, web sayfası başlığı ya da not tarihi."""
+    if yol.startswith(WEB_DIR + os.sep):
+        w = _web_yoldan(yol)
+        return ("🌐 " + w["baslik"]) if w else os.path.basename(yol)
+    if yol.startswith(NOT_DIR + os.sep):
+        ad = os.path.basename(yol)
+        try:
+            from datetime import datetime
+            return "📝 Not – " + datetime.strptime(ad[:17], "%Y-%m-%d_%H%M%S").strftime("%d.%m.%Y %H:%M")
+        except ValueError:
+            return "📝 " + ad
+    return os.path.basename(yol)
+
+
+# ---------------------------------------------------------------- notlar
+def not_ekle(metin):
+    """Notu dodi_data/notlar altına yazar ve hemen indeksler. Dosya yolunu döner."""
+    from datetime import datetime
+    metin = metin.strip()
+    if not metin:
+        raise ValueError("Not boş.")
+    simdi = datetime.now()
+    kisa = re.sub(r"\W+", "-", _kucuk(metin))[:40].strip("-") or "not"
+    os.makedirs(NOT_DIR, exist_ok=True)
+    yol = os.path.join(NOT_DIR, f"{simdi:%Y-%m-%d_%H%M%S}_{kisa}.md")
+    n = 2
+    while os.path.exists(yol):                            # aynı saniyede aynı not: üzerine yazma
+        yol = os.path.join(NOT_DIR, f"{simdi:%Y-%m-%d_%H%M%S}_{kisa}-{n}.md"); n += 1
+    with open(yol, "w", encoding="utf-8") as f:
+        f.write(f"Not ({simdi:%d.%m.%Y %H:%M}):\n{metin}\n")
+    try:
+        dosyalari_indeksle([yol])
+    except OllamaYok:
+        pass                     # not kaydedildi; Ollama açılınca bir sonraki indekslemede aranabilir olur
+    return yol
+
+
+def notlari_getir():
+    """[(yol, metin)], en yeni en sonda."""
+    if not os.path.isdir(NOT_DIR):
+        return []
+    notlar = []
+    adlar = [a for a in os.listdir(NOT_DIR) if a.endswith(".md")]
+    # Yazılma sırasına göre (aynı saniyedeki notlarda dosya adı sırası yanıltır)
+    for ad in sorted(adlar, key=lambda a: (os.stat(os.path.join(NOT_DIR, a)).st_mtime_ns, a)):
+        yol = os.path.join(NOT_DIR, ad)
+        with open(yol, encoding="utf-8") as f:
+            satirlar = f.read().split("\n", 1)
+        notlar.append((yol, (satirlar[1] if len(satirlar) > 1 else satirlar[0]).strip()))
+    return notlar
+
+
+def not_sil(yol):
+    if not yol.startswith(NOT_DIR + os.sep):
+        raise ValueError("Bu bir not değil.")
+    try:
+        os.remove(yol)
+    except FileNotFoundError:
+        pass
+    _indeksten_sil(lambda d: d == yol)
+
+
+# ---------------------------------------------------------------- web sayfaları
+def web_listesi():
+    """{url: {"dosya", "baslik", "alinma"}}"""
+    return _json_oku(WEB_DOSYASI, {})
+
+
+def web_ekle(url, bildir=None):
+    """
+    Sayfayı indirir, okunabilir metnini (ya da PDF'ini) dodi_data/web altına kaydeder ve indeksler.
+    Aynı adres tekrar eklenirse sayfa yeniden indirilir (güncellenir).
+    Sonuç: {"url", "baslik", "dosya", "parca"}
+    """
+    import requests
+    from datetime import datetime
+    url = url.strip().rstrip(".,;:!?)»\"'")
+    if not re.match(r"https?://[^\s/]+\.[^\s]+", url):
+        raise ValueError(f"Geçerli bir web adresi değil: {url}")
+    _ollama_kontrol()
+    if bildir: bildir("⏳ Sayfa indiriliyor...")
+    try:
+        icerik, tur = _indir(url)
+    except requests.exceptions.ConnectionError:
+        raise ValueError("Sayfaya ulaşılamadı: adres yanlış olabilir ya da internet bağlantısı yok.")
+    except requests.exceptions.Timeout:
+        raise ValueError("Sayfa çok geç cevap verdi (25 sn).")
+    except requests.exceptions.HTTPError as e:
+        kod = e.response.status_code if e.response is not None else "?"
+        raise ValueError(f"Site sayfayı vermedi (HTTP {kod})"
+                         + (": giriş gerekiyor ya da otomatik erişimi engelliyor." if kod in (401, 403) else "."))
+
+    kimlik = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    os.makedirs(WEB_DIR, exist_ok=True)
+    if "pdf" in tur or icerik[:5] == b"%PDF-":
+        yol = os.path.join(WEB_DIR, kimlik + ".pdf")
+        with open(yol, "wb") as f:
+            f.write(icerik)
+        baslik = os.path.basename(url.split("?")[0]) or url
+    else:
+        import trafilatura
+        metin = trafilatura.extract(icerik, url=url, include_tables=True, include_comments=False,
+                                    favor_recall=True)
+        if not metin or len(metin.strip()) < 100:
+            raise ValueError("Sayfadan okunabilir metin çıkarılamadı "
+                             "(sayfa giriş istiyor ya da içeriği JavaScript ile yükleniyor olabilir).")
+        meta = trafilatura.extract_metadata(icerik)
+        baslik = (meta.title if meta and meta.title else url).strip()[:120]
+        yol = os.path.join(WEB_DIR, kimlik + ".md")
+        with open(yol, "w", encoding="utf-8") as f:
+            f.write(f"# {baslik}\nKaynak: {url}\n\n{metin}\n")
+
+    kayitlar = web_listesi()
+    eski = kayitlar.get(url, {}).get("dosya")
+    if eski and eski != yol:                              # HTML iken PDF olduysa (ya da tersi) eskisini at
+        web_cikar(url)
+        kayitlar = web_listesi()
+    kayitlar[url] = {"dosya": yol, "baslik": baslik, "alinma": datetime.now().isoformat(timespec="seconds")}
+    _json_yaz(WEB_DOSYASI, kayitlar)
+    if bildir: bildir("⏳ Sayfa indeksleniyor (yerel model)...")
+    sonuc = dosyalari_indeksle([yol])
+    if sonuc["hatali"]:
+        raise ValueError(f"Sayfa okunamadı: {sonuc['hatali'][0][1]}")
+    return {"url": url, "baslik": baslik, "dosya": yol, "parca": indeks_durumu().get(yol, {}).get("parca", 0)}
+
+
+def _indir(url):
+    """(içerik_baytları, content_type). MAX_DOSYA_MB'tan büyük sayfaları reddeder."""
+    import requests
+    sinir = MAX_DOSYA_MB * 1024 * 1024
+    with requests.get(url, timeout=25, stream=True, allow_redirects=True,
+                      headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Dodi/1.0",
+                               "Accept-Language": "tr,en;q=0.8"}) as cevap:
+        cevap.raise_for_status()
+        tur = cevap.headers.get("Content-Type", "").lower()
+        icerik = b""
+        for parca in cevap.iter_content(65536):
+            icerik += parca
+            if len(icerik) > sinir:
+                raise ValueError(f"Sayfa {MAX_DOSYA_MB} MB'tan büyük.")
+    return icerik, tur
+
+
+def web_cikar(url):
+    kayitlar = web_listesi()
+    bilgi = kayitlar.pop(url, None)
+    _json_yaz(WEB_DOSYASI, kayitlar)
+    if bilgi:
+        try:
+            os.remove(bilgi["dosya"])
+        except FileNotFoundError:
+            pass
+        _indeksten_sil(lambda d: d == bilgi["dosya"])
+
+
 # ---------------------------------------------------------------- metin çıkarma
-def _metin_oku_txt(yol):
+OCR_SISTEM = ("Sen bir OCR motorusun. Görseldeki yazıyı harfi harfine, okuma sırasıyla çıkar. "
+              "Tabloları satır satır yaz. Başlık ekleme, giriş cümlesi yazma, yorum, açıklama veya özet YAZMA. "
+              "Görselde okunabilir yazı yoksa sadece YAZI_YOK yaz.")
+_OCR_GIRIS = re.compile(r"^\s*(görseldeki|resimdeki|bu görselde|here is|the text)[^\n]*:\s*\n", re.I)
+_OCR_YORUM = re.compile(r"\n\s*(---+|\*\*\s*(yorum|açıklama|not|görselde ne)|(yorum|açıklama)\s*:)", re.I)
+
+
+def _png(goruntu):
+    goruntu = goruntu.convert("RGB")
+    goruntu.thumbnail((1600, 1600))                 # büyük taramalar modeli boğmasın
+    tampon = io.BytesIO()
+    goruntu.save(tampon, "PNG")
+    return tampon.getvalue()
+
+
+def _gorsel_sor(png_bytes, sistem, istek, en_fazla=2048):
+    cevap = _ollama_istemci().chat(
+        model=OCR_MODEL, keep_alive=KEEP_ALIVE,
+        messages=[{"role": "system", "content": sistem},
+                  {"role": "user", "content": istek, "images": [png_bytes]}],
+        options={"temperature": 0, "num_ctx": BAGLAM, "num_predict": en_fazla})
+    return cevap["message"]["content"].strip()
+
+
+def _ocr(png_bytes, yazi_yoksa_anlat=False):
+    """Görseldeki yazıyı çıkarır; modelin eklediği giriş cümlesini ve yorumları atar."""
+    metin = _gorsel_sor(png_bytes, OCR_SISTEM, "Yazıyı çıkar.")
+    metin = _OCR_GIRIS.sub("", metin)
+    yorum = _OCR_YORUM.search(metin)
+    if yorum:
+        metin = metin[:yorum.start()]
+    metin = metin.strip()
+    if "YAZI_YOK" in metin or len(metin) < 3:
+        if not yazi_yoksa_anlat:
+            return ""
+        # Fotoğraf vb.: aranabilsin diye kısa bir tarif
+        return "[Görsel] " + _gorsel_sor(png_bytes, "Kısa ve doğru ol.", "Bu görselde ne var? Tek cümleyle Türkçe anlat.", 120)
+    return metin
+
+
+def _metin_oku_gorsel(yol, bildir=None):
+    from PIL import Image
+    with Image.open(yol) as g:
+        if min(g.size) < OCR_MIN_PIKSEL:
+            return []
+        if bildir: bildir("OCR")
+        return [(_ocr(_png(g), yazi_yoksa_anlat=True), "görsel, OCR")]
+
+
+def _metin_oku_txt(yol, bildir=None):
     for kodlama in ("utf-8", "cp1254", "latin-1"):   # cp1254 = Windows Türkçe
         try:
             with open(yol, "r", encoding=kodlama) as f:
@@ -141,13 +388,34 @@ def _metin_oku_txt(yol):
     return []
 
 
-def _metin_oku_pdf(yol):
+def _metin_oku_pdf(yol, bildir=None):
     from pypdf import PdfReader
     okuyucu = PdfReader(yol)
-    return [(sayfa.extract_text() or "", f"s.{i}") for i, sayfa in enumerate(okuyucu.pages, 1)]
+    sayfalar = []
+    for i, sayfa in enumerate(okuyucu.pages, 1):
+        try:
+            metin = sayfa.extract_text() or ""
+        except Exception:
+            metin = ""
+        sayfalar.append([metin, f"s.{i}"])
+
+    # Metni olmayan sayfalar taranmış/görsel: OCR ile oku
+    bos = [i for i, (m, _) in enumerate(sayfalar) if len(m.strip()) < 30]
+    if OCR_ACIK and bos:
+        import pypdfium2 as pdfium
+        pdf = pdfium.PdfDocument(yol)
+        try:
+            for n, i in enumerate(bos[:OCR_MAX_SAYFA], 1):
+                if bildir: bildir(f"OCR s.{i + 1} ({n}/{min(len(bos), OCR_MAX_SAYFA)})")
+                sayfa = pdf[i]
+                olcek = min(2.0, 1600 / max(sayfa.get_width(), sayfa.get_height(), 1))
+                sayfalar[i] = [_ocr(_png(sayfa.render(scale=olcek).to_pil())), f"s.{i + 1}, OCR"]
+        finally:
+            pdf.close()
+    return [tuple(s) for s in sayfalar]
 
 
-def _metin_oku_docx(yol):
+def _metin_oku_docx(yol, bildir=None):
     import docx
     belge = docx.Document(yol)
     satirlar = [p.text for p in belge.paragraphs]
@@ -157,7 +425,7 @@ def _metin_oku_docx(yol):
     return [("\n".join(satirlar), "")]
 
 
-def _metin_oku_pptx(yol):
+def _metin_oku_pptx(yol, bildir=None):
     from pptx import Presentation
     sunum = Presentation(yol)
     parcalar = []
@@ -172,7 +440,7 @@ def _metin_oku_pptx(yol):
     return parcalar
 
 
-def _metin_oku_xlsx(yol):
+def _metin_oku_xlsx(yol, bildir=None):
     from openpyxl import load_workbook
     kitap = load_workbook(yol, read_only=True, data_only=True)
     parcalar = []
@@ -192,6 +460,7 @@ def _metin_oku_xlsx(yol):
 OKUYUCULAR = {
     ".pdf": _metin_oku_pdf, ".docx": _metin_oku_docx, ".pptx": _metin_oku_pptx,
     ".xlsx": _metin_oku_xlsx, ".txt": _metin_oku_txt, ".md": _metin_oku_txt,
+    **{uzanti: _metin_oku_gorsel for uzanti in GORSELLER},
 }
 
 
@@ -220,15 +489,82 @@ def _gom(metinler):
     """Metinleri bge-m3 ile vektöre çevirir (32'lik gruplar halinde)."""
     vektorler = []
     for i in range(0, len(metinler), 32):
-        cevap = _ollama_istemci().embed(model=EMBED_MODEL, input=metinler[i:i + 32])
+        cevap = _ollama_istemci().embed(model=EMBED_MODEL, input=metinler[i:i + 32], keep_alive=KEEP_ALIVE)
         vektorler.extend(cevap["embeddings"])
     return vektorler
+
+
+# ---------------------------------------------------------------- anahtar kelime araması (BM25)
+def _kokler(metin):
+    """Kelimeleri köke yakın hale getirir. Türkçe ekler için ilk 5 harf yeterince iyi
+    ('raporları', 'raporda' -> 'rapor'). Rakam içerenler (tarih, fatura no) olduğu gibi kalır."""
+    return [t if any(c.isdigit() for c in t) else t[:5]
+            for t in re.findall(r"\w+", _kucuk(metin)) if len(t) > 1]
+
+
+# Soru kalıpları: aranan bilgiyi taşımaz, sadece kapsama oranını düşürür ("Depozito ne kadar?" -> depozito)
+SORU_KELIMELERI = set(_kokler(
+    "ne neler nedir nerede nereye nereden nasıl niye neden niçin kim kime kimin kimdir hangi hangisi kaç kaçta "
+    "kadar zaman mı mi mu mü mıyım miyim muyum müyüm mısın misin musun müsün bir bu şu o da de ve ile için "
+    "ya peki acaba var yok bana beni benim bizim söyle söyler anlat göster belgelerimde belgelerde "
+    "what who whom which where when why how is are the a an of in on to do does my me tell"))
+
+
+class _BM25:
+    K1, B = 1.5, 0.75
+
+    def __init__(self, kimlikler, metinler, metadatalar):
+        self.kimlikler = kimlikler
+        self.ters = defaultdict(list)                  # kök -> [(belge_no, tekrar)]
+        self.uzunluk = []
+        for no, (metin, md) in enumerate(zip(metinler, metadatalar)):
+            kokler = _kokler(md.get("dosya", "") + " " + metin)   # dosya adı da aranabilsin
+            self.uzunluk.append(len(kokler) or 1)
+            sayac = defaultdict(int)
+            for k in kokler:
+                sayac[k] += 1
+            for k, tf in sayac.items():
+                self.ters[k].append((no, tf))
+        self.n = len(self.uzunluk)
+        self.ort = sum(self.uzunluk) / max(self.n, 1)
+
+    def idf(self, kok):
+        df = len(self.ters.get(kok, ()))
+        return math.log(1 + (self.n - df + 0.5) / (df + 0.5))
+
+    def ara(self, sorgu, n=20):
+        """[(kimlik, skor, kapsama)]: kapsama = sorgu kelimelerinin (idf ağırlıklı) ne kadarı bu parçada var."""
+        sorgu_kokleri = set(_kokler(sorgu))
+        sorgu_kokleri = (sorgu_kokleri - SORU_KELIMELERI) or sorgu_kokleri
+        toplam_idf = sum(self.idf(k) for k in sorgu_kokleri) or 1
+        skorlar, eslesen = defaultdict(float), defaultdict(float)
+        for k in sorgu_kokleri:
+            idf = self.idf(k)
+            for no, tf in self.ters.get(k, ()):
+                skorlar[no] += idf * tf * (self.K1 + 1) / (
+                    tf + self.K1 * (1 - self.B + self.B * self.uzunluk[no] / self.ort))
+                eslesen[no] += idf
+        en_iyi = sorted(skorlar.items(), key=lambda x: -x[1])[:n]
+        return [(self.kimlikler[no], s, eslesen[no] / toplam_idf) for no, s in en_iyi]
+
+
+def _bm25_sifirla():
+    global _bm25
+    _bm25 = None
+
+
+def _bm25_al():
+    global _bm25
+    if _bm25 is None:
+        veri = _koleksiyon_al().get(include=["documents", "metadatas"])
+        _bm25 = _BM25(veri["ids"], veri["documents"], veri["metadatas"])
+    return _bm25
 
 
 # ---------------------------------------------------------------- indeksleme
 def _dosyalari_tara():
     bulunan = {}
-    for klasor in klasorleri_getir():
+    for klasor in klasorleri_getir() + [NOT_DIR, WEB_DIR]:
         if not os.path.isdir(klasor):
             continue
         for kok, alt_klasorler, dosyalar in os.walk(klasor):
@@ -269,49 +605,118 @@ def indeksle(ilerleme=None):
         for sira, yol in enumerate(yapilacak, 1):
             if ilerleme:
                 ilerleme(sira, len(yapilacak), os.path.basename(yol))
-            try:
-                bolumler = OKUYUCULAR[os.path.splitext(yol)[1].lower()](yol)
-                metinler, konumlar = [], []
-                for metin, konum in bolumler:
-                    for parca in _parcala(metin):
-                        metinler.append(parca); konumlar.append(konum)
-                kol.delete(where={"yol": yol})
-                if metinler:
-                    vektorler = _gom(metinler)
-                    kimlik = hashlib.sha1(yol.encode("utf-8")).hexdigest()[:16]
-                    kol.add(
-                        ids=[f"{kimlik}_{i}" for i in range(len(metinler))],
-                        embeddings=vektorler,
-                        documents=metinler,
-                        metadatas=[{"yol": yol, "dosya": os.path.basename(yol), "konum": k, "sira": i}
-                                   for i, k in enumerate(konumlar)],
-                    )
-                durum[yol] = {**bulunan[yol], "parca": len(metinler)}
-                sonuc["eklenen"] += 1
-                if sira % 10 == 0:
-                    _json_yaz(DURUM_DOSYASI, durum)               # ara kayıt
-            except OllamaYok:
-                raise
-            except Exception as e:
-                sonuc["hatali"].append((os.path.basename(yol), str(e)[:120]))
+            bildir = (lambda ek, s=sira, a=os.path.basename(yol): ilerleme(s, len(yapilacak), f"{a} – {ek}")) \
+                if ilerleme else None
+            _dosya_isle(kol, durum, yol, bulunan[yol], sonuc, bildir)
+            if sira % 10 == 0:
+                _json_yaz(DURUM_DOSYASI, durum)                   # ara kayıt
 
         _json_yaz(DURUM_DOSYASI, durum)
+        if sonuc["eklenen"] or sonuc["silinen"]:
+            _bm25_sifirla()
         sonuc["parca"] = kol.count()
         return sonuc
 
 
+def dosyalari_indeksle(yollar):
+    """Sadece verilen dosyaları (yeni not, yeni web sayfası) indeksler; tüm klasörleri taramaz."""
+    _ollama_kontrol()
+    with _kilit:
+        kol = _koleksiyon_al()
+        durum = _json_oku(DURUM_DOSYASI, {})
+        sonuc = {"eklenen": 0, "silinen": 0, "degismeyen": 0, "hatali": [], "parca": 0}
+        for yol in yollar:
+            st = os.stat(yol)
+            _dosya_isle(kol, durum, yol, {"mtime": st.st_mtime, "boyut": st.st_size}, sonuc)
+        _json_yaz(DURUM_DOSYASI, durum)
+        _bm25_sifirla()
+        sonuc["parca"] = kol.count()
+        return sonuc
+
+
+def _dosya_isle(kol, durum, yol, bilgi, sonuc, bildir=None):
+    """Tek dosyayı okur, parçalar, gömer ve veritabanına yazar (çağıran _kilit'i tutar)."""
+    ad = os.path.basename(yol)
+    try:
+        bolumler = OKUYUCULAR[os.path.splitext(yol)[1].lower()](yol, bildir)
+        metinler, konumlar = [], []
+        for metin, konum in bolumler:
+            for parca in _parcala(metin):
+                metinler.append(parca); konumlar.append(konum)
+        kol.delete(where={"yol": yol})
+        if metinler:
+            vektorler = _gom(metinler)
+            kimlik = hashlib.sha1(yol.encode("utf-8")).hexdigest()[:16]
+            gorunen = kaynak_adi(yol)
+            kol.add(
+                ids=[f"{kimlik}_{i}" for i in range(len(metinler))],
+                embeddings=vektorler,
+                documents=metinler,
+                metadatas=[{"yol": yol, "dosya": gorunen, "konum": k, "sira": i}
+                           for i, k in enumerate(konumlar)],
+            )
+        durum[yol] = {**bilgi, "parca": len(metinler)}
+        sonuc["eklenen"] += 1
+    except OllamaYok:
+        _json_yaz(DURUM_DOSYASI, durum)
+        raise
+    except Exception as e:
+        if not _ollama_calisiyor():
+            _json_yaz(DURUM_DOSYASI, durum)
+            raise OllamaYok("Ollama indeksleme sırasında kapandı.")
+        sonuc["hatali"].append((ad, str(e)[:120]))
+        # Bozuk dosyayı kaydet ki değişmedikçe her seferinde tekrar denenmesin
+        durum[yol] = {**bilgi, "parca": 0, "hata": str(e)[:120]}
+
+
 # ---------------------------------------------------------------- arama ve cevap
-def ara(soru, k=6):
-    """En alakalı parçaları döndürür: [{"metin", "dosya", "yol", "konum", "skor"}]"""
+def _kosinus(a, b):
+    ab = sum(x * y for x, y in zip(a, b))
+    return ab / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)) or 1)
+
+
+def ara(soru, k=6, aday=20):
+    """
+    Karma arama: anlam (bge-m3) + anahtar kelime (BM25), Reciprocal Rank Fusion ile birleştirilir.
+    Sonuç: [{"metin", "dosya", "yol", "konum", "skor", "kapsama"}]
+      skor    = anlam benzerliği (kosinüs, 0-1)
+      kapsama = sorgunun anahtar kelimelerinin ne kadarı parçada geçiyor (0-1)
+    """
     if not indeks_durumu():
         return []
     kol = _koleksiyon_al()
-    if kol.count() == 0:
+    toplam = kol.count()
+    if toplam == 0:
         return []
     vektor = _gom([soru])[0]
-    s = kol.query(query_embeddings=[vektor], n_results=min(k, kol.count()))
-    return [{"metin": m, "dosya": md["dosya"], "yol": md["yol"], "konum": md.get("konum", ""), "skor": 1 - d}
-            for m, md, d in zip(s["documents"][0], s["metadatas"][0], s["distances"][0])]
+    s = kol.query(query_embeddings=[vektor], n_results=min(aday, toplam))
+    parcalar = {}
+    rrf = defaultdict(float)
+    for sira, (kid, m, md, d) in enumerate(zip(s["ids"][0], s["documents"][0], s["metadatas"][0], s["distances"][0])):
+        parcalar[kid] = {"metin": m, "dosya": md["dosya"], "yol": md["yol"], "konum": md.get("konum", ""),
+                         "skor": 1 - d, "kapsama": 0.0}
+        rrf[kid] += 1 / (60 + sira)
+
+    bm = _bm25_al().ara(soru, aday)
+    for sira, (kid, _, kapsama) in enumerate(bm):
+        rrf[kid] += 1 / (60 + sira)
+    eksik = [kid for kid, _, _ in bm if kid not in parcalar]
+    if eksik:                                             # sadece kelimeyle bulunanların bilgisini getir
+        e = kol.get(ids=eksik, include=["documents", "metadatas", "embeddings"])
+        for kid, m, md, v in zip(e["ids"], e["documents"], e["metadatas"], e["embeddings"]):
+            parcalar[kid] = {"metin": m, "dosya": md["dosya"], "yol": md["yol"], "konum": md.get("konum", ""),
+                             "skor": _kosinus(vektor, v), "kapsama": 0.0}
+    for kid, _, kapsama in bm:
+        if kid in parcalar:
+            parcalar[kid]["kapsama"] = kapsama
+
+    sirali = sorted(parcalar, key=lambda kid: -rrf[kid])[:k]
+    return [parcalar[kid] for kid in sirali]
+
+
+def alakali_mi(sonuc):
+    """Bir parça soruyla gerçekten ilgili mi? Anlamca yakınsa ya da soru kelimelerinin çoğunu içeriyorsa."""
+    return sonuc["skor"] >= BENZERLIK_ESIGI * 0.8 or sonuc["kapsama"] >= 0.75
 
 
 SISTEM_TALIMATI = """Sen Dodi'sin: kullanıcının kişisel belge asistanı.
@@ -321,10 +726,40 @@ Kullandığın bilginin yanına kaynak numarasını [1], [2] şeklinde yaz.
 Soru hangi dildeyse o dilde, kısa ve net cevap ver."""
 
 
-def _sohbet(mesajlar, num_ctx=8192):
-    cevap = _ollama_istemci().chat(model=LLM_MODEL, messages=mesajlar,
-                                   options={"temperature": 0.2, "num_ctx": num_ctx})
+def _sohbet(mesajlar, num_ctx=BAGLAM, en_fazla=-1):
+    cevap = _ollama_istemci().chat(model=LLM_MODEL, messages=mesajlar, keep_alive=KEEP_ALIVE,
+                                   options={"temperature": 0.2, "num_ctx": num_ctx, "num_predict": en_fazla})
     return cevap["message"]["content"].strip()
+
+
+def _sohbet_akis(mesajlar, num_ctx=BAGLAM, en_fazla=1500, sicaklik=0.2):
+    """Cevabı yazıldıkça parça parça verir.
+    Küçük yerel modeller bazen aynı maddeleri sonsuza dek tekrar eder: en_fazla token sınırı konur,
+    aynı (uzunca) satır üçüncü kez gelirse cevap kesilir."""
+    gorulen, satir = defaultdict(int), ""
+    for parca in _ollama_istemci().chat(model=LLM_MODEL, messages=mesajlar, keep_alive=KEEP_ALIVE, stream=True,
+                                        options={"temperature": sicaklik, "num_ctx": num_ctx,
+                                                 "num_predict": en_fazla, "repeat_penalty": 1.1}):
+        metin = parca["message"]["content"]
+        satir += metin
+        if "\n" in satir:
+            *tamamlanan, satir = satir.split("\n")
+            for t in tamamlanan:
+                anahtar = re.sub(r"\W+", " ", _kucuk(t)).strip()
+                if len(anahtar) > 15:
+                    gorulen[anahtar] += 1
+                    if gorulen[anahtar] >= 3:
+                        return
+        yield metin
+
+
+def isit():
+    """Modeli arka planda belleğe yükler; ilk soru beklemesin."""
+    try:
+        _ollama_istemci().generate(model=LLM_MODEL, prompt="", keep_alive=KEEP_ALIVE, options={"num_ctx": BAGLAM})
+        _ollama_istemci().embed(model=EMBED_MODEL, input=["isit"], keep_alive=KEEP_ALIVE)
+    except Exception:
+        pass
 
 
 def _kaynak_listesi(sonuclar):
@@ -336,29 +771,102 @@ def _kaynak_listesi(sonuclar):
     return "\n".join(satirlar)
 
 
-def belgelerden_cevapla(soru, sonuclar=None):
+# ---------------------------------------------------------------- sohbet hafızası (sadece yerel)
+GECMIS_TUR = 3            # son kaç belge sorusu/cevabı hatırlansın
+GECMIS_SURE = 15 * 60     # bundan eski sohbet "devam" sayılmaz (saniye)
+_gecmis = []              # [(soru, cevap, zaman)]
+
+
+def gecmis_ekle(soru, cevap):
+    import time
+    cevap = cevap.split("\n\n📚 Kaynak")[0].strip()      # kaynak listesini hafızaya alma
+    _gecmis.append((soru, cevap[:800], time.time()))
+    del _gecmis[:-GECMIS_TUR]
+
+
+def gecmis_getir():
+    """Son GECMIS_SURE içindeki [(soru, cevap)]; daha eskiyse boş."""
+    import time
+    if not _gecmis or time.time() - _gecmis[-1][2] > GECMIS_SURE:
+        return []
+    return [(s, c) for s, c, _ in _gecmis]
+
+
+def gecmisi_temizle():
+    _gecmis.clear()
+
+
+def bagimsiz_soru(soru, gecmis=None):
+    """
+    "Peki depozito?" gibi devam sorularını önceki belge sohbetine bakarak tek başına anlaşılır
+    bir soruya çevirir (yerel model). Geçmiş yoksa soruyu olduğu gibi döner.
+    """
+    gecmis = gecmis_getir() if gecmis is None else gecmis
+    if not gecmis:
+        return soru
+    sohbet = "\n".join(f"Kullanıcı: {s}\nDodi: {c[:300]}" for s, c in gecmis)
+    try:
+        yeni = _sohbet([
+            {"role": "system", "content":
+                "Görevin soruyu yeniden yazmak, cevaplamak DEĞİL. Kullanıcının son mesajı önceki sohbete "
+                "atıf yapıyorsa (o, bu, peki, ya ..., aynı şey, orada gibi), onu sohbet bilinmeden anlaşılacak "
+                "tek bir soru olarak yeniden yaz. Mesaj zaten tek başına anlaşılıyorsa ya da sohbetle ilgisizse "
+                "AYNEN geri yaz. Sadece soruyu yaz, açıklama ekleme."},
+            {"role": "user", "content": f"ÖNCEKİ SOHBET:\n{sohbet}\n\nSON MESAJ: {soru}\n\nYENİDEN YAZILMIŞ SORU:"}],
+            en_fazla=120)
+    except Exception:
+        return soru
+    yeni = yeni.strip().strip('"“”').split("\n")[0].strip()
+    return yeni if 3 <= len(yeni) <= max(300, 3 * len(soru)) else soru
+
+
+def belgelerden_cevapla_akis(soru, sonuclar=None, gecmis=None):
+    """Belgelere dayanan cevabı parça parça verir; sonda kaynakları ekler.
+    gecmis: [(soru, cevap)] önceki belge sohbeti; devam sorularında model bağlamı bilsin diye."""
     _ollama_kontrol()
     if sonuclar is None:
         sonuclar = ara(soru)
-    sonuclar = [s for s in sonuclar if s["skor"] >= BENZERLIK_ESIGI * 0.8]
+    sonuclar = [s for s in sonuclar if alakali_mi(s)]
     if not sonuclar:
-        return "Belgelerinde bununla ilgili bir bilgi bulamadım. (Belgeler sekmesinden klasör ekleyip indeksleyebilirsin.)"
+        yield "Belgelerinde bununla ilgili bir bilgi bulamadım. (Belgeler sekmesinden klasör ekleyip indeksleyebilirsin.)"
+        return
     baglam = "\n\n".join(
         f"[{i}] ({s['dosya']}{', ' + s['konum'] if s['konum'] else ''})\n{s['metin']}"
         for i, s in enumerate(sonuclar, 1))
-    cevap = _sohbet([
-        {"role": "system", "content": SISTEM_TALIMATI},
-        {"role": "user", "content": f"BELGE PARÇALARI:\n{baglam}\n\nSORU: {soru}"},
-    ])
-    return f"{cevap}\n\n📚 Kaynaklar:\n{_kaynak_listesi(sonuclar)}"
+    onceki = []
+    for s, c in (gecmis or []):
+        onceki += [{"role": "user", "content": s}, {"role": "assistant", "content": c}]
+    cevap = ""
+    for parca in _sohbet_akis([
+            {"role": "system", "content": SISTEM_TALIMATI},
+            *onceki,
+            {"role": "user", "content": f"BELGE PARÇALARI:\n{baglam}\n\nSORU: {soru}"}]):
+        cevap += parca
+        yield parca
+    if "bulamadım" in cevap and not re.search(r"\[\d+\]", cevap):
+        return                                           # cevap yoksa kaynak da gösterme
+    # Sadece modelin gerçekten atıf yaptığı parçaları kaynak olarak göster
+    atiflar = sorted({int(n) for n in re.findall(r"\[(\d+)\]", cevap) if 1 <= int(n) <= len(sonuclar)})
+    kullanilan = [sonuclar[n - 1] for n in atiflar] or sonuclar[:1]
+    yield f"\n\n📚 Kaynaklar:\n{_kaynak_listesi(kullanilan)}"
+
+
+def belgelerden_cevapla(soru, sonuclar=None, gecmis=None):
+    return "".join(belgelerden_cevapla_akis(soru, sonuclar, gecmis)).strip()
 
 
 def dosya_bul(soru):
-    """Soruda adı geçen indekslenmiş dosyayı bulur (ör. 'dreamer_v3.pdf'yi özetle -> dreamer_v3)."""
+    """Soruda adı geçen indekslenmiş dosyayı bulur (ör. 'dreamer_v3.pdf'yi özetle -> dreamer_v3).
+    Notlar atlanır; web sayfaları başlıklarıyla bulunur."""
     soru_k = _kucuk(soru)
     en_iyi, en_uzun = None, 0
     for yol in indeks_durumu():
-        ad = _kucuk(os.path.splitext(os.path.basename(yol))[0])
+        if yol.startswith(NOT_DIR + os.sep):
+            continue
+        if yol.startswith(WEB_DIR + os.sep):
+            ad = _kucuk(kaynak_adi(yol).removeprefix("🌐 "))
+        else:
+            ad = _kucuk(os.path.splitext(os.path.basename(yol))[0])
         adaylar = {ad, ad.replace("_", " "), ad.replace("-", " ")}
         for a in adaylar:
             if len(a) >= 3 and a in soru_k and len(a) > en_uzun:
@@ -366,34 +874,175 @@ def dosya_bul(soru):
     return en_iyi
 
 
-def dosyayi_ozetle(yol, istek="Bu belgeyi özetle."):
-    """Tüm belgeyi özetler. Uzun belgelerde önce bölüm bölüm, sonra genel özet (map-reduce)."""
+def dosyayi_ozetle_akis(yol, istek="Bu belgeyi özetle.", durum=None):
+    """
+    Tüm belgeyi özetler, cevabı parça parça verir.
+    Uzun belgelerde önce bölüm bölüm özetler (map), sonra birleştirir (reduce).
+    Bölüm özetleri dosya değişmedikçe saklanır; aynı belge ikinci kez çok daha hızlı özetlenir.
+    durum(metin): "bölüm 2/5 okunuyor" gibi ara bilgiler için.
+    """
     _ollama_kontrol()
     kol = _koleksiyon_al()
     veri = kol.get(where={"yol": yol}, include=["documents", "metadatas"])
     parcalar = [m for _, m in sorted(zip([md["sira"] for md in veri["metadatas"]], veri["documents"]))]
     if not parcalar:
-        return "Bu dosyadan metin çıkarılamadı (taranmış/görsel PDF olabilir)."
-    ad = os.path.basename(yol)
+        yield "Bu dosyadan metin çıkarılamadı."
+        return
+    ad = kaynak_adi(yol)
     talimat = ("Sen Dodi'sin. Sadece verilen metne dayanarak, kullanıcının isteğine göre Türkçe özet yaz. "
-               "Önemli noktaları madde madde ver (en fazla ~12 madde), aynı bilgiyi tekrar etme. "
-               "Metinde olmayan bilgi ekleme. Sonda ek öneri veya soru sorma.")
+               "Önemli noktaları madde madde ver, aynı bilgiyi tekrar etme. Madde sayısını metnin uzunluğuna göre "
+               "seç: kısa bir metinde 3-5 madde yeter, en fazla 12 madde. Maddeleri doldurmak için genel bilgi, "
+               "yorum ya da metinde olmayan bir şey EKLEME. 'Ek bilgi', 'İpucu', '💡' gibi ek bölümler yazma; "
+               "sonda öneri veya soru da yazma.")
 
     # Örtüşmeyi atıp metni birleştir
     tam_metin = parcalar[0] + "".join("\n" + p[ORTUSME:] for p in parcalar[1:])
+    # Kısa metinde az madde: model maddeleri doldurmak için bilgi uydurmasın
+    en_cok = max(3, min(12, len(tam_metin) // 250))
+    talimat += f" Bu belge için EN FAZLA {en_cok} madde yaz."
     if len(tam_metin) <= OZET_TEK_SEFERDE:
-        ozet = _sohbet([{"role": "system", "content": talimat},
-                        {"role": "user", "content": f"BELGE: {ad}\n\n{tam_metin}\n\nİSTEK: {istek}"}], num_ctx=12288)
+        yield from _ek_bolumleri_at(_sohbet_akis(
+            [{"role": "system", "content": talimat},
+             {"role": "user", "content": f"BELGE: {ad}\n\n{tam_metin}\n\nİSTEK: {istek}"}],
+            num_ctx=BAGLAM, sicaklik=0.1))
     else:
-        bolum_ozetleri = []
-        for i in range(0, len(tam_metin), OZET_TEK_SEFERDE):
-            bolum = tam_metin[i:i + OZET_TEK_SEFERDE]
-            bolum_ozetleri.append(_sohbet([
-                {"role": "system", "content": talimat},
-                {"role": "user", "content": f"BELGE: {ad} (bölüm {len(bolum_ozetleri) + 1})\n\n{bolum}\n\n"
-                                            "Bu bölümün önemli noktalarını kısaca maddele."}], num_ctx=12288))
-        ozet = _sohbet([
+        mtime = indeks_durumu().get(yol, {}).get("mtime")
+        onbellek = _json_oku(OZET_ONBELLEK, {})
+        kayit = onbellek.get(yol)
+        if kayit and kayit.get("mtime") == mtime:
+            bolum_ozetleri = kayit["bolumler"]
+        else:
+            bolumler = [tam_metin[i:i + OZET_TEK_SEFERDE] for i in range(0, len(tam_metin), OZET_TEK_SEFERDE)]
+            bolum_ozetleri = []
+            for n, bolum in enumerate(bolumler, 1):
+                if durum: durum(f"⏳ {ad}: bölüm {n}/{len(bolumler)} okunuyor...")
+                bolum_ozetleri.append(_sohbet([
+                    {"role": "system", "content": talimat},
+                    {"role": "user", "content": f"BELGE: {ad} (bölüm {n})\n\n{bolum}\n\n"
+                                                "Bu bölümün önemli noktalarını kısaca maddele."}], en_fazla=500))
+            onbellek = _json_oku(OZET_ONBELLEK, {})
+            onbellek[yol] = {"mtime": mtime, "bolumler": bolum_ozetleri}
+            _json_yaz(OZET_ONBELLEK, onbellek)
+        # Çok uzun belgelerde bölüm özetleri de sığmayabilir: gruplar halinde birleştir
+        while len("\n\n".join(bolum_ozetleri)) > OZET_TEK_SEFERDE and len(bolum_ozetleri) > 1:
+            if durum: durum(f"⏳ {ad}: bölüm özetleri birleştiriliyor...")
+            gruplar, grup = [], []
+            for o in bolum_ozetleri:
+                if grup and len("\n\n".join(grup + [o])) > OZET_TEK_SEFERDE:
+                    gruplar.append(grup); grup = []
+                grup.append(o)
+            gruplar.append(grup)
+            bolum_ozetleri = [_sohbet([{"role": "system", "content": talimat},
+                                       {"role": "user", "content": "\n\n".join(g) + "\n\nBu notları tekrarsız, kısa maddelerde birleştir."}],
+                                      en_fazla=600) for g in gruplar]
+        if durum: durum(f"⏳ {ad}: özet yazılıyor...")
+        yield from _ek_bolumleri_at(_sohbet_akis([
             {"role": "system", "content": talimat},
             {"role": "user", "content": f"BELGE: {ad}\nBölüm özetleri:\n\n" + "\n\n".join(bolum_ozetleri)
-                                        + f"\n\nİSTEK: {istek}\nBunları tekrarsız, kısa ve düzenli tek bir özette birleştir."}])
-    return f"{ozet}\n\n📚 Kaynak: {ad}"
+                                        + f"\n\nİSTEK: {istek}\nBunları tekrarsız, kısa ve düzenli tek bir özette birleştir."}]))
+    yield f"\n\n📚 Kaynak: {ad}"
+
+
+_EK_BOLUM = re.compile(r"^\s*(💡|\**\s*(ek bilgi|ipucu|not|öneri)\s*\**\s*:)", re.I)
+
+
+def _ek_bolumleri_at(akis):
+    """Modelin talimata rağmen eklediği "💡 Ek bilgi: ..." satırlarını (belgede olmayan bilgi) atar.
+    Satır satır çalışır: tamamlanan satırlar hemen gösterilir, akış hissi bozulmaz."""
+    tampon = ""
+    for parca in akis:
+        tampon += parca
+        while "\n" in tampon:
+            satir, tampon = tampon.split("\n", 1)
+            if not _EK_BOLUM.match(satir):
+                yield satir + "\n"
+    if tampon and not _EK_BOLUM.match(tampon):
+        yield tampon
+
+
+def dosyayi_ozetle(yol, istek="Bu belgeyi özetle."):
+    return "".join(dosyayi_ozetle_akis(yol, istek)).strip()
+
+
+# ---------------------------------------------------------------- otomatik indeksleme
+class Izleyici:
+    """
+    Belge klasörlerini izler; desteklenen bir dosya eklenince, değişince ya da silinince
+    birkaç saniye sessizlik bekleyip tetikle() fonksiyonunu çağırır.
+    İzleme kurulamazsa (ör. Linux'ta inotify sınırı) her YEDEK_ARALIK saniyede bir tetikler.
+    """
+    BEKLEME = 5
+    YEDEK_ARALIK = 600
+
+    def __init__(self, tetikle):
+        self.tetikle = tetikle
+        self._gozlemci = None
+        self._zamanlayici = None
+        self._yedek = None
+        self._kilit = threading.Lock()
+
+    def _ilgili_mi(self, olay):
+        if olay.is_directory:
+            return olay.event_type in ("deleted", "moved")
+        for yol in (olay.src_path, getattr(olay, "dest_path", "") or ""):
+            if not yol:
+                continue
+            parcalar = yol.split(os.sep)
+            if any(p in ATLANAN_KLASORLER or (p.startswith(".") and len(p) > 1) for p in parcalar[:-1]):
+                continue
+            ad = parcalar[-1]
+            if not ad.startswith("~$") and os.path.splitext(ad)[1].lower() in DESTEKLENEN:
+                return True
+        return False
+
+    def _planla(self):
+        with self._kilit:
+            if self._zamanlayici:
+                self._zamanlayici.cancel()
+            self._zamanlayici = threading.Timer(self.BEKLEME, self.tetikle)
+            self._zamanlayici.daemon = True
+            self._zamanlayici.start()
+
+    def baslat(self):
+        self.durdur()
+        klasorler = [k for k in klasorleri_getir() if os.path.isdir(k)]
+        if not klasorler:
+            return
+        try:
+            from watchdog.observers import Observer
+            from watchdog.events import FileSystemEventHandler
+            izleyici = self
+
+            class _Isleyici(FileSystemEventHandler):
+                def on_any_event(self, olay):
+                    if olay.event_type in ("opened", "closed_no_write"):
+                        return
+                    if izleyici._ilgili_mi(olay):
+                        izleyici._planla()
+
+            self._gozlemci = Observer()
+            self._gozlemci.daemon = True
+            for k in klasorler:
+                self._gozlemci.schedule(_Isleyici(), k, recursive=True)
+            self._gozlemci.start()
+        except Exception as e:
+            print(f"[Dodi] Klasör izleme kurulamadı ({e}); {self.YEDEK_ARALIK // 60} dakikada bir kontrol edilecek.")
+            self._gozlemci = None
+            self._yedek_dongu()
+
+    def _yedek_dongu(self):
+        self.tetikle()
+        self._yedek = threading.Timer(self.YEDEK_ARALIK, self._yedek_dongu)
+        self._yedek.daemon = True
+        self._yedek.start()
+
+    def durdur(self):
+        for z in (self._zamanlayici, self._yedek):
+            if z: z.cancel()
+        self._zamanlayici = self._yedek = None
+        if self._gozlemci:
+            try:
+                self._gozlemci.stop()
+            except Exception:
+                pass
+            self._gozlemci = None

@@ -104,36 +104,150 @@ MAIL_TAKVIM_KELIMELERI = ("mail", "e-posta", "eposta", "gelen kutu", "takvim", "
                           "calendar", "email", "inbox", "meeting", "event")
 OZET_KELIMELERI = ("özetle", "özet", "summarize", "summary", "anlat", "ne diyor")
 
+# Notlar: "not al: yarın 10'da dişçi", "şunu not et: ...", "anneme çiçek al diye not al"
+import re
+_NOT_BAS = re.compile(r"^\s*(lütfen\s+)?((şunu|bunu)\s+)?(not\s*(al|et|ekle)|aklında\s+tut|unutma)\b\s*[:,\-–]?\s*(?P<m>.+)$",
+                      re.I | re.S)
+_NOT_SON = re.compile(r"^(?P<m>.+?)[\s,.]*(diye\s+)?(not\s*(al|et)|aklında\s+tut)\s*[.!]?\s*$", re.I | re.S)
+_NOT_LISTE = re.compile(r"notlar[ıi]m[ıi]?\s*(göster|listele|oku|neler|nedir)|ne(ler)?\s+not\s+(aldım|ettim)"
+                        r"|tüm\s+notlar|my\s+notes")
+_NOT_SIL = re.compile(r"son\s+not(u|umu|unu)?\s+sil")
+_URL = re.compile(r"https?://\S+")
+_WEB_EKLE_KELIMELERI = re.compile(r"\b(ekle|kaydet|oku|öğren|indeksle|hafızana|belgelerime|add|save)\b")
+
+# Son belge sohbeti: devam soruları ("peki depozito?") ona göre tamamlanır. Sadece yerel modelde kalır.
+_son_yol = None
+
+
+def _not_metni(user_input: str):
+    for desen in (_NOT_BAS, _NOT_SON):
+        m = desen.match(user_input.strip())
+        metin = m.group("m").strip() if m else ""
+        if len(metin) >= 2 and dodi_rag._kucuk(metin).strip(" .,:") not in ("bunu", "şunu", "bunları", "şunları", "lütfen"):
+            return metin
+    return None
+
 
 def yonlendir(user_input: str):
-    """('ozet', yol) | ('belge', sonuclar) | ('ajan', None)"""
+    """('not_ekle', metin) | ('not_liste', None) | ('not_sil', None) | ('web', (url, ozet_mi))
+       | ('ozet', yol) | ('belge', (sonuclar, arama_sorusu)) | ('ajan', None)"""
     k = dodi_rag._kucuk(user_input)
+    mail_takvim = any(w in k for w in MAIL_TAKVIM_KELIMELERI)
+
+    # Notlar ve web sayfaları: Ollama gerekmeden karar verilir
+    if _NOT_SIL.search(k):
+        return "not_sil", None
+    if _NOT_LISTE.search(k):
+        return "not_liste", None
+    not_metni = _not_metni(user_input)
+    if not_metni and "takvim" not in k:
+        return "not_ekle", not_metni
+    url = _URL.search(user_input)
+    if url and not mail_takvim:
+        return "web", (url.group(0), any(w in k for w in OZET_KELIMELERI))
+
     try:
-        dosya = dodi_rag.dosya_bul(user_input)
-        if dosya and any(w in k for w in OZET_KELIMELERI):
+        # Devam sorusu mu? Önceki tur belge sohbetiyse soruyu tek başına anlaşılır hale getir.
+        # Yeniden yazılmış soru SADECE yerel aramada kullanılır; Groq'a hep kullanıcının kendi cümlesi gider.
+        arama = user_input
+        if _son_yol in ("belge", "ozet") and not mail_takvim and dodi_rag.gecmis_getir():
+            arama = dodi_rag.bagimsiz_soru(user_input)
+        ka = dodi_rag._kucuk(arama)
+        dosya = dodi_rag.dosya_bul(arama)
+        if dosya and any(w in ka for w in OZET_KELIMELERI):
             return "ozet", dosya
-        if dosya or any(w in k for w in BELGE_KELIMELERI):
-            return "belge", None
-        if any(w in k for w in MAIL_TAKVIM_KELIMELERI):
+        if dosya or any(w in ka for w in BELGE_KELIMELERI):
+            return "belge", (None, arama)
+        if mail_takvim:
             return "ajan", None
-        sonuclar = dodi_rag.ara(user_input)           # yerel arama, internete gitmez
-        if sonuclar and sonuclar[0]["skor"] >= dodi_rag.BENZERLIK_ESIGI:
-            return "belge", sonuclar
+        sonuclar = dodi_rag.ara(arama)                # yerel arama, internete gitmez
+        if sonuclar:
+            en_iyi = max(sonuclar, key=lambda s: s["skor"])
+            # Anlamca çok yakın bir parça var, ya da soru kelimelerinin neredeyse hepsi bir belgede geçiyor
+            if en_iyi["skor"] >= dodi_rag.BENZERLIK_ESIGI or any(
+                    s["kapsama"] >= 0.9 and s["skor"] >= dodi_rag.BENZERLIK_ESIGI * 0.8 for s in sonuclar):
+                return "belge", (sonuclar, arama)
     except Exception:
         traceback.print_exc()                          # Ollama kapalıysa normal ajana düş
     return "ajan", None
 
 
-def dodi_cevap_al(user_input: str) -> str:
+def _notlari_listele():
+    notlar = dodi_rag.notlari_getir()
+    if not notlar:
+        return "Henüz hiç notun yok. \"not al: ...\" diyerek ekleyebilirsin."
+    satirlar = [f"• {dodi_rag.kaynak_adi(y).removeprefix('📝 Not – ')}: {m}" for y, m in notlar[-20:]]
+    ek = f"\n(… toplam {len(notlar)} not, son 20'si gösterildi)" if len(notlar) > 20 else ""
+    return "📝 Notların:\n" + "\n".join(satirlar) + ek
+
+
+def dodi_cevap_akisi(user_input: str, durum=None):
+    """
+    Cevabı parça parça verir (belge cevapları yazıldıkça gelir).
+    durum(metin): uzun işlerde "bölüm 2/5 okunuyor" gibi ara bilgiler.
+    """
+    global _son_yol
+    if durum: durum("⏳ Dodi düşünüyor...")
     yol, veri = yonlendir(user_input)
+    _son_yol = yol
     try:
+        if yol == "not_ekle":
+            dodi_rag.not_ekle(veri)
+            yield f"📝 Not aldım: {veri}\n(Sadece bu bilgisayarda saklanıyor; sonra \"notlarımda ... var mı?\" diye sorabilirsin.)"
+            return
+        if yol == "not_liste":
+            yield _notlari_listele()
+            return
+        if yol == "not_sil":
+            notlar = dodi_rag.notlari_getir()
+            if not notlar:
+                yield "Silinecek not yok."
+                return
+            dodi_rag.not_sil(notlar[-1][0])
+            yield f"🗑 Son notu sildim: {notlar[-1][1]}"
+            return
+        if yol == "web":
+            url, ozet_mi = veri
+            sonuc = dodi_rag.web_ekle(url, durum)
+            if ozet_mi:
+                _son_yol = "ozet"
+                cevap = ""
+                for parca in dodi_rag.dosyayi_ozetle_akis(sonuc["dosya"], user_input, durum):
+                    cevap += parca
+                    yield parca
+                dodi_rag.gecmis_ekle(user_input, cevap)
+            else:
+                yield (f"🌐 Sayfayı ekledim: {sonuc['baslik']} ({sonuc['parca']} parça)\n"
+                       f"Artık bu sayfa hakkında soru sorabilirsin. Güncellemek için linki tekrar gönder.")
+            return
         if yol == "ozet":
-            return dodi_rag.dosyayi_ozetle(veri, user_input)
+            if durum: durum("⏳ Belge özetleniyor (yerel model)...")
+            cevap = ""
+            for parca in dodi_rag.dosyayi_ozetle_akis(veri, user_input, durum):
+                cevap += parca
+                yield parca
+            dodi_rag.gecmis_ekle(user_input, cevap)
+            return
         if yol == "belge":
-            return dodi_rag.belgelerden_cevapla(user_input, veri)
+            sonuclar, arama = veri
+            if durum: durum("⏳ Belgelerine bakıyorum (yerel model)...")
+            if sonuclar is None:
+                sonuclar = dodi_rag.ara(arama)
+            cevap = ""
+            for parca in dodi_rag.belgelerden_cevapla_akis(user_input, sonuclar, dodi_rag.gecmis_getir()):
+                cevap += parca
+                yield parca
+            dodi_rag.gecmis_ekle(user_input, cevap)
+            return
     except dodi_rag.OllamaYok as e:
-        return str(e)
+        yield str(e)
+        return
     except Exception as e:
         traceback.print_exc()
-        return f"Belgeleri okurken hata oluştu: {e}"
-    return _ajan_cevabi(user_input)
+        yield f"❌ {e}" if yol == "web" else f"\nBelgeleri okurken hata oluştu: {e}"
+        return
+    yield _ajan_cevabi(user_input)
+
+
+def dodi_cevap_al(user_input: str) -> str:
+    return "".join(dodi_cevap_akisi(user_input)).strip()

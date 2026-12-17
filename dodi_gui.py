@@ -1,6 +1,7 @@
 import os
 import sys
 import threading
+import time
 import calendar
 import random
 from datetime import datetime
@@ -18,7 +19,7 @@ load_dotenv(os.path.join(BASE_DIR, ".env"))
 from mail_tools import get_emails_by_filter, toggle_mail_star, mark_as_read, trash_email
 GMAIL_AVAILABLE = True
 # dodi_brain içerisindeki Google Calendar araçlarını bağlıyoruz
-from dodi_brain import dodi_cevap_al, get_events_on_date, create_event, delete_event, authenticate_google_calendar
+from dodi_brain import dodi_cevap_al, dodi_cevap_akisi, get_events_on_date, create_event, delete_event, authenticate_google_calendar
 from googleapiclient.discovery import build
 """
 try:
@@ -147,6 +148,13 @@ class DodiApp(ctk.CTk):
         self.setup_tabs()
         self.show_tab("Calendar") 
         threading.Thread(target=self.update_weather, daemon=True).start()
+
+        # Belgeler: modeli önceden yükle, klasörleri izle, kapalıyken değişenleri yakala
+        threading.Thread(target=dodi_rag.isit, daemon=True).start()
+        self.izleyici = dodi_rag.Izleyici(lambda: self.after(0, lambda: self.docs_indeksle(otomatik=True)))
+        self.izleyici.baslat()
+        if dodi_rag.klasorleri_getir():
+            self.after(4000, lambda: self.docs_indeksle(otomatik=True))
 
     def _linux_focus_fix(self, event):
         try:
@@ -602,26 +610,43 @@ class DodiApp(ctk.CTk):
         ctk.CTkButton(self.notes_frame, text="+   Yeni Not Oluştur", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color="#E0E0E0", border_width=1, corner_radius=10, height=40, hover_color="#F1F3F4", command=self.prompt_new_note).pack(fill="x", pady=(0, 15))
         self.notes_scroll = ctk.CTkScrollableFrame(self.notes_frame, fg_color="transparent")
         self.notes_scroll.pack(expand=True, fill="both")
-        self.create_note_card(self.notes_scroll, "Meeting Notes", "Discuss new feature requirements with the team", "16/06/2026", "#FCF5D3")
-        self.create_note_card(self.notes_scroll, "Ideas", "Implement dark mode toggle\nAdd keyboard shortcuts", "16/06/2026", "#E3EDFD")
+        ctk.CTkLabel(self.notes_frame, text="🔒 Notlar sadece bu bilgisayarda saklanır. Sohbette \"not al: ...\" de, sonra \"notlarımda ... var mı?\" diye sor.",
+                     font=("Arial", 10, "italic"), text_color=TEXT_LIGHT, anchor="w", wraplength=480, justify="left").pack(fill="x", pady=(5, 0))
+        self.notes_yenile()
+
+    def notes_yenile(self):
+        for w in self.notes_scroll.winfo_children(): w.destroy()
+        notlar = dodi_rag.notlari_getir()
+        if not notlar:
+            ctk.CTkLabel(self.notes_scroll, text="Henüz not yok.", font=("Arial", 12, "italic"),
+                         text_color=TEXT_LIGHT).pack(pady=20)
+            return
+        renkler = ["#FCF5D3", "#E3EDFD", "#E6F4EA", "#FCE8E6"]
+        for yol, metin in notlar[::-1]:
+            tarih = dodi_rag.kaynak_adi(yol).removeprefix("📝 Not – ")
+            self.create_note_card(self.notes_scroll, "Not", metin, tarih, renkler[sum(map(ord, yol)) % len(renkler)], yol)
 
     def prompt_new_note(self):
-        dialog = ctk.CTkInputDialog(text="Not içeriğini buraya girin:", title="Yeni Not Ekle")
-        note_text = dialog.get_input()
+        note_text = ctk.CTkInputDialog(text="Not içeriğini buraya girin:", title="Yeni Not Ekle").get_input()
         if note_text and note_text.strip():
-            now_str = datetime.now().strftime("%d/%m/%Y")
-            colors = ["#FCE8E6", "#E3EDFD", "#E6F4EA", "#FCF5D3"]
-            self.create_note_card(self.notes_scroll, "Not", note_text.strip(), now_str, random.choice(colors), at_top=True)
+            def calis():
+                try: dodi_rag.not_ekle(note_text)
+                except Exception as e: print(f"[Dodi] Not kaydedilemedi: {e}")
+                finally: self.after(0, self.notes_yenile)
+            threading.Thread(target=calis, daemon=True).start()
 
-    def create_note_card(self, parent, title, body, date_str, bg_color, at_top=False):
+    def create_note_card(self, parent, title, body, date_str, bg_color, yol):
         card = ctk.CTkFrame(parent, fg_color=bg_color, corner_radius=10)
-        card.pack(fill="x", pady=(0, 10), before=parent.winfo_children()[0] if at_top and parent.winfo_children() else None)
+        card.pack(fill="x", pady=(0, 10))
         header = ctk.CTkFrame(card, fg_color="transparent")
         header.pack(fill="x", padx=15, pady=(10, 0))
         ctk.CTkLabel(header, text=f"📄 {title}", font=("Arial", 13, "bold"), text_color=TEXT_COLOR).pack(side="left")
         delete_btn = ctk.CTkLabel(header, text="✕", font=("Arial", 13, "bold"), text_color=TEXT_LIGHT, cursor="hand2")
         delete_btn.pack(side="right")
-        delete_btn.bind("<Button-1>", lambda e, c=card: c.destroy())
+        def sil(e=None):
+            card.destroy()
+            threading.Thread(target=lambda: dodi_rag.not_sil(yol), daemon=True).start()
+        delete_btn.bind("<Button-1>", sil)
         ctk.CTkLabel(card, text=body, font=("Arial", 12), text_color=TEXT_COLOR, justify="left", anchor="w", wraplength=450).pack(fill="x", padx=15, pady=(5, 10))
         ctk.CTkLabel(card, text=date_str, font=("Arial", 10), text_color=TEXT_LIGHT, anchor="w").pack(fill="x", padx=15, pady=(0, 10))
 
@@ -629,6 +654,7 @@ class DodiApp(ctk.CTk):
     def init_docs_ui(self):
         self.docs_frame = ctk.CTkFrame(self.content_container, fg_color="transparent")
         self._indeksleniyor = False
+        self._tekrar_indeksle = False
 
         ust = ctk.CTkFrame(self.docs_frame, fg_color="transparent")
         ust.pack(fill="x", pady=(0, 8))
@@ -640,6 +666,9 @@ class DodiApp(ctk.CTk):
         ctk.CTkButton(butonlar, text="+  Klasör Ekle", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color="#E0E0E0",
                       border_width=1, corner_radius=10, height=36, hover_color=TAB_BG_INACTIVE,
                       command=self.docs_klasor_ekle).pack(side="left", expand=True, fill="x", padx=(0, 5))
+        ctk.CTkButton(butonlar, text="🌐  Web Sayfası", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color="#E0E0E0",
+                      border_width=1, corner_radius=10, height=36, hover_color=TAB_BG_INACTIVE,
+                      command=self.docs_web_ekle).pack(side="left", expand=True, fill="x", padx=5)
         self.docs_indeks_btn = ctk.CTkButton(butonlar, text="🔄  İndeksle", fg_color=ACCENT_COLOR, text_color="white",
                                              corner_radius=10, height=36, command=self.docs_indeksle)
         self.docs_indeks_btn.pack(side="left", expand=True, fill="x", padx=(5, 0))
@@ -651,7 +680,7 @@ class DodiApp(ctk.CTk):
         self.docs_scroll = ctk.CTkScrollableFrame(self.docs_frame, fg_color="transparent")
         self.docs_scroll.pack(expand=True, fill="both")
 
-        ctk.CTkLabel(self.docs_frame, text="💬 Sohbette sor: \"dreamer_v3 özetle\", \"belgelerimde X ne diyor?\"",
+        ctk.CTkLabel(self.docs_frame, text="💬 Sohbette: \"dreamer_v3 özetle\", \"belgelerimde X ne diyor?\", \"not al: ...\", bir link yapıştır  ·  🔁 klasörler izleniyor",
                      font=("Arial", 10, "italic"), text_color=TEXT_LIGHT, anchor="w").pack(fill="x", pady=(5, 0))
         self.docs_listeyi_yenile()
 
@@ -663,10 +692,23 @@ class DodiApp(ctk.CTk):
             toplam_parca = sum(d.get("parca", 0) for d in durum.values())
             self.docs_durum.configure(text=f"{len(durum)} dosya, {toplam_parca} parça indekste." if durum
                                       else "Henüz indeks yok. Klasör ekleyip 'İndeksle'ye bas.")
-        if not klasorler:
-            ctk.CTkLabel(self.docs_scroll, text="Klasör eklenmedi.", font=("Arial", 12, "italic"),
+        web = dodi_rag.web_listesi()
+        if not (klasorler or web):
+            ctk.CTkLabel(self.docs_scroll, text="Klasör ya da web sayfası eklenmedi.", font=("Arial", 12, "italic"),
                          text_color=TEXT_LIGHT).pack(pady=20)
             return
+        if web:
+            kart = self._docs_kart("🌐 Web sayfaları")
+            for url, bilgi in web.items():
+                satir = ctk.CTkFrame(kart, fg_color="transparent")
+                satir.pack(fill="x", padx=12, pady=(0, 2))
+                parca = durum.get(bilgi["dosya"], {}).get("parca", 0)
+                ctk.CTkLabel(satir, text=f"• {bilgi['baslik']}  ({parca} parça)\n   {url}", font=("Arial", 11),
+                             text_color=TEXT_LIGHT, anchor="w", justify="left", wraplength=420).pack(side="left", fill="x", expand=True)
+                sil = ctk.CTkLabel(satir, text="✕", font=("Arial", 12, "bold"), text_color=TEXT_LIGHT, cursor="hand2")
+                sil.pack(side="right")
+                sil.bind("<Button-1>", lambda e, u=url: self._docs_arkada(lambda: dodi_rag.web_cikar(u)))
+            ctk.CTkFrame(kart, fg_color="transparent", height=6).pack()
         for klasor in klasorler:
             dosyalar = sorted((os.path.relpath(y, klasor), d.get("parca", 0)) for y, d in durum.items()
                               if y.startswith(klasor + os.sep))
@@ -687,6 +729,47 @@ class DodiApp(ctk.CTk):
             ctk.CTkLabel(kart, text=gosterilen, font=("Arial", 11), text_color=TEXT_LIGHT, anchor="w",
                          justify="left", wraplength=450).pack(fill="x", padx=12, pady=(0, 8))
 
+    def _docs_kart(self, baslik):
+        kart = ctk.CTkFrame(self.docs_scroll, fg_color=TAB_BG_INACTIVE, corner_radius=10)
+        kart.pack(fill="x", pady=(0, 8))
+        ctk.CTkLabel(kart, text=baslik, font=("Arial", 12, "bold"), text_color=TEXT_COLOR,
+                     anchor="w").pack(fill="x", padx=12, pady=(8, 2))
+        return kart
+
+    def _docs_arkada(self, is_):
+        """Silme gibi işleri arka planda yapar, bitince listeyi yeniler."""
+        if self._indeksleniyor: return
+        def calis():
+            try: is_()
+            except Exception as e: self.after(0, lambda m=f"❌ {e}": self.docs_durum.configure(text=m))
+            finally: self.after(0, self.docs_listeyi_yenile)
+        threading.Thread(target=calis, daemon=True).start()
+
+    def docs_web_ekle(self):
+        if self._indeksleniyor: return
+        self.attributes("-topmost", False)
+        try:
+            url = ctk.CTkInputDialog(text="Web sayfasının adresi (https://...):", title="Dodi: web sayfası ekle").get_input()
+        finally:
+            self.attributes("-topmost", True)
+        if not url or not url.strip(): return
+        self._indeksleniyor = True
+        self.docs_indeks_btn.configure(state="disabled", text="⏳ Ekleniyor...")
+        def durum(m): self.after(0, lambda: self.docs_durum.configure(text=m))
+        def calis():
+            try:
+                s = dodi_rag.web_ekle(url.strip(), durum)
+                mesaj = f"✅ Eklendi: {s['baslik']} ({s['parca']} parça)"
+            except Exception as e:
+                mesaj = f"❌ Sayfa eklenemedi: {e}"
+            def bitti():
+                self._indeksleniyor = False
+                self.docs_indeks_btn.configure(state="normal", text="🔄  İndeksle")
+                self.docs_listeyi_yenile()
+                self.docs_durum.configure(text=mesaj)
+            self.after(0, bitti)
+        threading.Thread(target=calis, daemon=True).start()
+
     def docs_klasor_ekle(self):
         self.attributes("-topmost", False)          # seçim penceresi Dodi'nin arkasında kalmasın
         try:
@@ -696,6 +779,7 @@ class DodiApp(ctk.CTk):
             self.attributes("-topmost", True)
         if klasor:
             dodi_rag.klasor_ekle(klasor)
+            self.izleyici.baslat()
             self.docs_listeyi_yenile()
             self.docs_indeksle()
 
@@ -703,12 +787,18 @@ class DodiApp(ctk.CTk):
         if self._indeksleniyor: return
         def calis():
             try: dodi_rag.klasor_cikar(klasor)
-            finally: self.after(0, self.docs_listeyi_yenile)
+            finally:
+                self.after(0, self.docs_listeyi_yenile)
+                self.after(0, self.izleyici.baslat)
         threading.Thread(target=calis, daemon=True).start()
 
-    def docs_indeksle(self):
-        if self._indeksleniyor: return
+    def docs_indeksle(self, otomatik=False):
+        """otomatik=True: klasör izleyicisinden ya da açılıştan geldi; değişiklik yoksa sessiz kalır."""
+        if self._indeksleniyor:
+            if otomatik: self._tekrar_indeksle = True     # bitince bir tur daha
+            return
         self._indeksleniyor = True
+        self._tekrar_indeksle = False
         self.docs_indeks_btn.configure(state="disabled", text="⏳ İndeksleniyor...")
         def ilerleme(sira, toplam, ad):
             self.after(0, lambda: self.docs_durum.configure(text=f"⏳ {sira}/{toplam}: {ad}"))
@@ -719,13 +809,19 @@ class DodiApp(ctk.CTk):
                          f"{sonuc['degismeyen']} değişmedi. Toplam {sonuc['parca']} parça.")
                 if sonuc["hatali"]:
                     mesaj += f"\n⚠ Okunamayan: " + ", ".join(ad for ad, _ in sonuc["hatali"][:5])
+                if otomatik and not (sonuc["eklenen"] or sonuc["silinen"]):
+                    mesaj = None                                  # değişiklik yok: sessiz kal
+                elif otomatik:
+                    mesaj = "🔁 Otomatik: " + mesaj[2:]
             except Exception as e:
                 mesaj = f"❌ {e}"
             def bitti():
                 self._indeksleniyor = False
                 self.docs_indeks_btn.configure(state="normal", text="🔄  İndeksle")
                 self.docs_listeyi_yenile()
-                self.docs_durum.configure(text=mesaj)
+                if mesaj: self.docs_durum.configure(text=mesaj)
+                if self._tekrar_indeksle:
+                    self.after(1000, lambda: self.docs_indeksle(otomatik=True))
             self.after(0, bitti)
         threading.Thread(target=calis, daemon=True).start()
 
@@ -1349,19 +1445,36 @@ class DodiApp(ctk.CTk):
             threading.Thread(target=self.process_response, args=(text,)).start()
 
     def process_response(self, text):
+        """Cevabı geldikçe aynı balonda gösterir (akış). Ekranı en fazla ~12 kez/sn günceller."""
+        kutu = {"yukleniyor": self.loading_msg, "balon": None}
+        metin, son = "", 0.0
+        def durum(m):
+            self.after(0, lambda: kutu["yukleniyor"].winfo_exists() and kutu["yukleniyor"].configure(text=m))
         try:
-            cevap = dodi_cevap_al(text)
-            self.after(0, self._update_response, cevap)
-        except Exception as e: self.after(0, self._update_response, f"Hata: {str(e)}")
-            
-    def _update_response(self, text):
-        if hasattr(self, 'loading_msg') and self.loading_msg.winfo_exists(): self.loading_msg.destroy()
-        self.add_message(text, is_user=False)
+            for parca in dodi_cevap_akisi(text, durum):
+                metin += parca
+                if time.monotonic() - son > 0.08 and metin.strip():
+                    son = time.monotonic()
+                    self.after(0, self._akis_goster, kutu, metin)
+        except Exception as e:
+            metin += f"\nHata: {e}"
+        self.after(0, self._akis_goster, kutu, metin.strip() or "…")
+        self.after(0, self.docs_listeyi_yenile)      # sohbetten not/web sayfası eklenmiş olabilir
+        self.after(0, self.notes_yenile)
+
+    def _akis_goster(self, kutu, metin):
+        if kutu["balon"] is None:
+            if kutu["yukleniyor"].winfo_exists(): kutu["yukleniyor"].destroy()
+            kutu["balon"] = self.add_message(metin, is_user=False)
+        else:
+            kutu["balon"].configure(text=metin)
+            self.after(10, self.chat_area._parent_canvas.yview_moveto, 1.0)
 
     def add_message(self, text, is_user=False):
         msg = ctk.CTkLabel(self.chat_area, text=text, fg_color=USER_BUBBLE if is_user else TAB_BG_INACTIVE, text_color=TEXT_COLOR, corner_radius=10, wraplength=450, justify="left")
         msg.pack(anchor="e" if is_user else "w", pady=5, padx=10, ipadx=12, ipady=8)
         self.after(10, self.chat_area._parent_canvas.yview_moveto, 1.0)
+        return msg
 
 if __name__ == "__main__":
     # Ctrl + C kombinasyonunun çalışmasına izin ver

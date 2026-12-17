@@ -18,3 +18,6 @@ pypdf>=7.4.0
 python-docx>=1.2.0
 python-pptx>=1.0.2
 openpyxl>=3.1.5
+pypdfium2>=5.15.2   # taranmış PDF sayfalarını OCR için görsele çevirir
+watchdog>=7.1.1     # belge klasörlerini izler
+trafilatura>=2.4.0  # web sayfalarından okunabilir metin çıkarır
