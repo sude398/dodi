@@ -150,6 +150,8 @@ def yonlendir(user_input: str):
     not_metni = _not_metni(user_input)
     if not_metni and "takvim" not in k:
         return "not_ekle", not_metni
+    if re.search(r"(web\s+)?sayfalar[ıi]m?[ıi]?\s+(güncelle|yenile)|web\s+kaynaklar[ıi]n[ıi]?\s+(güncelle|yenile)", k):
+        return "web_guncelle", None
     url = _URL.search(user_input)
     if url and not mail_takvim:
         return "web", (url.group(0), any(w in k for w in OZET_KELIMELERI))
@@ -272,6 +274,17 @@ def dodi_cevap_akisi(user_input: str, durum=None):
                 return
             dodi_rag.not_sil(notlar[-1][0])
             yield f"🗑 Son notu sildim: {notlar[-1][1]}"
+            return
+        if yol == "web_guncelle":
+            if not dodi_rag.web_listesi():
+                yield "🌐 Eklenmiş web sayfası yok. Bir link yapıştırarak ekleyebilirsin."
+                return
+            s = dodi_rag.web_guncelle(0, durum)
+            cevap = f"🌐 {s['bakilan']} sayfaya baktım. "
+            cevap += ("Değişenler: " + ", ".join(s["degisen"])) if s["degisen"] else "Hiçbiri değişmemiş."
+            if s["hatali"]:
+                cevap += "\n⚠ Güncellenemeyen (eski kopya duruyor): " + ", ".join(b for b, _ in s["hatali"])
+            yield cevap
             return
         if yol == "web":
             url, ozet_mi = veri

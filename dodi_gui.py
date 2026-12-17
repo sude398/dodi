@@ -164,6 +164,9 @@ class DodiApp(ctk.CTk):
         self._acik_hatirlatmalar = set()
         self.after(3000, self.hatirlatma_kontrol)
 
+        # Web sayfaları: haftada bir yeniden indirilir (açılıştan 1 dk sonra, sonra 6 saatte bir bakılır)
+        self.after(60_000, self.web_guncelleme_dongusu)
+
     def _linux_focus_fix(self, event):
         try:
             if event.widget.winfo_class() in ("Entry", "Text"):
@@ -788,7 +791,10 @@ class DodiApp(ctk.CTk):
                 satir = ctk.CTkFrame(kart, fg_color="transparent")
                 satir.pack(fill="x", padx=12, pady=(0, 2))
                 parca = durum.get(bilgi["dosya"], {}).get("parca", 0)
-                ctk.CTkLabel(satir, text=f"• {bilgi['baslik']}  ({parca} parça)\n   {url}", font=("Arial", 11),
+                tarih = bilgi.get("alinma", "")[:10]
+                tarih = f"{tarih[8:10]}.{tarih[5:7]}" if tarih else "?"
+                uyari = f"\n   ⚠ son güncelleme başarısız: {bilgi['hata']}" if bilgi.get("hata") else ""
+                ctk.CTkLabel(satir, text=f"• {bilgi['baslik']}  ({parca} parça, {tarih})\n   {url}{uyari}", font=("Arial", 11),
                              text_color=TEXT_LIGHT, anchor="w", justify="left", wraplength=420).pack(side="left", fill="x", expand=True)
                 sil = ctk.CTkLabel(satir, text="✕", font=("Arial", 12, "bold"), text_color=TEXT_LIGHT, cursor="hand2")
                 sil.pack(side="right")
@@ -829,6 +835,20 @@ class DodiApp(ctk.CTk):
             except Exception as e: self.after(0, lambda m=f"❌ {e}": self.docs_durum.configure(text=m))
             finally: self.after(0, self.docs_listeyi_yenile)
         threading.Thread(target=calis, daemon=True).start()
+
+    def web_guncelleme_dongusu(self):
+        if dodi_rag.web_listesi() and not self._indeksleniyor:
+            def calis():
+                try:
+                    s = dodi_rag.web_guncelle()
+                    if s["degisen"] or s["hatali"]:
+                        mesaj = "🌐 Web sayfaları güncellendi" + (f": {', '.join(s['degisen'])}" if s["degisen"] else "")
+                        if s["hatali"]: mesaj += f"  ·  ⚠ {len(s['hatali'])} sayfaya ulaşılamadı"
+                        self.after(0, lambda: (self.docs_listeyi_yenile(), self.docs_durum.configure(text=mesaj)))
+                except Exception as e:
+                    print(f"[Dodi] Web güncelleme: {e}")
+            threading.Thread(target=calis, daemon=True).start()
+        self.after(6 * 3600_000, self.web_guncelleme_dongusu)
 
     def docs_web_ekle(self):
         if self._indeksleniyor: return

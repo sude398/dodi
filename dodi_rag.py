@@ -276,8 +276,7 @@ def web_ekle(url, bildir=None):
     os.makedirs(WEB_DIR, exist_ok=True)
     if "pdf" in tur or icerik[:5] == b"%PDF-":
         yol = os.path.join(WEB_DIR, kimlik + ".pdf")
-        with open(yol, "wb") as f:
-            f.write(icerik)
+        yeni = icerik
         baslik = os.path.basename(url.split("?")[0]) or url
     else:
         import trafilatura
@@ -289,21 +288,66 @@ def web_ekle(url, bildir=None):
         meta = trafilatura.extract_metadata(icerik)
         baslik = (meta.title if meta and meta.title else url).strip()[:120]
         yol = os.path.join(WEB_DIR, kimlik + ".md")
-        with open(yol, "w", encoding="utf-8") as f:
-            f.write(f"# {baslik}\nKaynak: {url}\n\n{metin}\n")
+        yeni = f"# {baslik}\nKaynak: {url}\n\n{metin}\n".encode("utf-8")
 
     kayitlar = web_listesi()
     eski = kayitlar.get(url, {}).get("dosya")
     if eski and eski != yol:                              # HTML iken PDF olduysa (ya da tersi) eskisini at
         web_cikar(url)
         kayitlar = web_listesi()
+    # İçerik aynıysa dosyaya dokunma: yeniden indekslemeye (gömme) gerek yok
+    try:
+        with open(yol, "rb") as f:
+            degisti = f.read() != yeni
+    except OSError:
+        degisti = True
+    if degisti:
+        with open(yol, "wb") as f:
+            f.write(yeni)
     kayitlar[url] = {"dosya": yol, "baslik": baslik, "alinma": datetime.now().isoformat(timespec="seconds")}
     _json_yaz(WEB_DOSYASI, kayitlar)
-    if bildir: bildir("⏳ Sayfa indeksleniyor (yerel model)...")
-    sonuc = dosyalari_indeksle([yol])
-    if sonuc["hatali"]:
-        raise ValueError(f"Sayfa okunamadı: {sonuc['hatali'][0][1]}")
-    return {"url": url, "baslik": baslik, "dosya": yol, "parca": indeks_durumu().get(yol, {}).get("parca", 0)}
+    if degisti or yol not in indeks_durumu():
+        if bildir: bildir("⏳ Sayfa indeksleniyor (yerel model)...")
+        sonuc = dosyalari_indeksle([yol])
+        if sonuc["hatali"]:
+            raise ValueError(f"Sayfa okunamadı: {sonuc['hatali'][0][1]}")
+    return {"url": url, "baslik": baslik, "dosya": yol, "degisti": degisti,
+            "parca": indeks_durumu().get(yol, {}).get("parca", 0)}
+
+
+WEB_YENILEME_GUN = 7     # eklenen web sayfaları bu kadar günde bir yeniden indirilir
+
+
+def web_guncelle(gun=WEB_YENILEME_GUN, bildir=None):
+    """
+    Son indirilişi `gun` günden eski web sayfalarını yeniden indirir; değişenleri yeniden indeksler.
+    İndirme başarısız olursa eski kopya kalır, hata kayda yazılır. gun=0: hepsini şimdi güncelle.
+    Sonuç: {"bakilan", "degisen": [baslik], "hatali": [(baslik, hata)]}
+    """
+    from datetime import datetime, timedelta
+    sinir = (datetime.now() - timedelta(days=gun)).isoformat(timespec="seconds")
+    sonuc = {"bakilan": 0, "degisen": [], "hatali": []}
+    eskiler = [(u, b) for u, b in web_listesi().items() if gun == 0 or b.get("alinma", "") <= sinir]
+    for sira, (url, bilgi) in enumerate(eskiler, 1):
+        if bildir: bildir(f"⏳ Web sayfası güncelleniyor {sira}/{len(eskiler)}: {bilgi.get('baslik', url)}")
+        sonuc["bakilan"] += 1
+        try:
+            s = web_ekle(url)
+            if s["degisti"]:
+                sonuc["degisen"].append(s["baslik"])
+            kayitlar = web_listesi()
+            kayitlar.get(url, {}).pop("hata", None)
+            _json_yaz(WEB_DOSYASI, kayitlar)
+        except OllamaYok:
+            raise
+        except Exception as e:
+            sonuc["hatali"].append((bilgi.get("baslik", url), str(e)[:120]))
+            kayitlar = web_listesi()
+            if url in kayitlar:                      # eski kopya kalsın; tekrar denemek için alinma'yı ilerlet
+                kayitlar[url]["hata"] = str(e)[:120]
+                kayitlar[url]["alinma"] = datetime.now().isoformat(timespec="seconds")
+                _json_yaz(WEB_DOSYASI, kayitlar)
+    return sonuc
 
 
 def _indir(url):
