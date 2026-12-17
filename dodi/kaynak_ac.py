@@ -65,6 +65,7 @@ def ac(yol, konum=""):
     Kaynağı açar. Sonuç: ne yapıldığını anlatan kısa metin.
     Notlar için 'not' döner (arayüz Notlar sekmesine geçer).
     """
+    yol = os.path.normpath(yol)                     # "/" ve "\\" karışık gelse de (Windows) doğru eşleşsin
     if yol.startswith(rag.NOT_DIR + os.sep):
         return "not"
     if yol.startswith(rag.WEB_DIR + os.sep):

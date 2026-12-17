@@ -1,4 +1,5 @@
 """Hızlı testler: Ollama, internet, Groq ya da Gmail gerekmez."""
+import os
 import io
 import re
 import wave
@@ -141,6 +142,24 @@ def test_notlar_yazilma_sirasinda(veri, monkeypatch):
     assert [m for _, m in rag.notlari_getir()] == ["spor salonu şifresi", "anneme çiçek al"]
 
 
+def test_ayni_saniyedeki_notlar_dosya_saatinden_bagimsiz_siralanir(veri, monkeypatch):
+    """Windows'ta dosya saati ~15 ms çözünürlüklü: iki not aynı mtime'ı alabilir. Sıra yine doğru olmalı."""
+    monkeypatch.setattr(rag, "dosyalari_indeksle", lambda yollar: None)
+    yollar = [rag.not_ekle(m) for m in ("zeytin al", "bilet al", "anahtar yaptır")]
+    for y in yollar:
+        os.utime(y, ns=(1_000_000_000, 1_000_000_000))           # hepsi aynı dosya saati
+    assert [m for _, m in rag.notlari_getir()] == ["zeytin al", "bilet al", "anahtar yaptır"]
+    assert rag.kaynak_adi(yollar[0]).startswith("📝 Not – ")
+
+
+def test_eski_bicimli_not_adlari_okunur(veri):
+    os.makedirs(rag.NOT_DIR, exist_ok=True)
+    for ad, metin in [("2026-12-10_090000_eski.md", "eski not"), ("2026-12-11_090000_01_yeni.md", "yeni not")]:
+        with open(os.path.join(rag.NOT_DIR, ad), "w", encoding="utf-8") as f:
+            f.write(f"Not:\n{metin}\n")
+    assert [m for _, m in rag.notlari_getir()] == ["eski not", "yeni not"]
+
+
 # ---------------------------------------------------------------- mail ekleri
 def test_mail_sorgusu():
     assert mail_ekleri.sorgu_olustur("Ahmet'ten gelen maildeki eki belgelerime ekle") == "from:ahmet has:attachment"
@@ -170,7 +189,7 @@ def test_pdf_sayfada_acilir(veri, tmp_path, monkeypatch):
     monkeypatch.setattr(kaynak_ac, "IS_MAC", False)
     kaynak_ac.ac(str(pdf), "s.3")
     assert acilan == [["goruntuleyici", "--sayfa=3", str(pdf)]]
-    assert kaynak_ac.ac(rag.NOT_DIR + "/x.md") == "not"
+    assert kaynak_ac.ac(rag.NOT_DIR + "/x.md")                  # karışık ayırıcı (Windows) da tanınmalı == "not"
     with pytest.raises(FileNotFoundError):
         kaynak_ac.ac(str(tmp_path / "yok.docx"))
 

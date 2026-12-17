@@ -236,10 +236,14 @@ def not_ekle(metin):
     simdi = datetime.now()
     kisa = re.sub(r"\W+", "-", _kucuk(metin))[:40].strip("-") or "not"
     os.makedirs(NOT_DIR, exist_ok=True)
-    yol = os.path.join(NOT_DIR, f"{simdi:%Y-%m-%d_%H%M%S}_{kisa}.md")
-    n = 2
-    while os.path.exists(yol):                            # aynı saniyede aynı not: üzerine yazma
-        yol = os.path.join(NOT_DIR, f"{simdi:%Y-%m-%d_%H%M%S}_{kisa}-{n}.md"); n += 1
+    damga = f"{simdi:%Y-%m-%d_%H%M%S}"
+    # Aynı saniyedeki notlara sıra numarası: sıralama dosya saatine dayanmasın (Windows'ta ~15 ms çözünürlük,
+    # iki not aynı saati alıp alfabetik sıralanıyordu; "son notumu sil" yanlış notu silebilirdi).
+    sira = 1 + max((_not_sirasi(a)[1] for a in os.listdir(NOT_DIR) if a.startswith(damga)), default=0)
+    yol = os.path.join(NOT_DIR, f"{damga}_{sira:02d}_{kisa}.md")
+    while os.path.exists(yol):                            # (aynı anda iki iş parçacığı) üzerine yazma
+        sira += 1
+        yol = os.path.join(NOT_DIR, f"{damga}_{sira:02d}_{kisa}.md")
     with open(yol, "w", encoding="utf-8") as f:
         f.write(f"Not ({simdi:%d.%m.%Y %H:%M}):\n{metin}\n")
     try:
@@ -249,14 +253,23 @@ def not_ekle(metin):
     return yol
 
 
+_NOT_ADI = re.compile(r"^(\d{4}-\d\d-\d\d_\d{6})(?:_(\d{2,})(?=_))?")
+
+
+def _not_sirasi(ad):
+    """Dosya adından (zaman damgası, aynı saniyedeki sıra). Eski adlarda sıra 0."""
+    m = _NOT_ADI.match(ad)
+    return (m.group(1), int(m.group(2) or 0)) if m else ("", 0)
+
+
 def notlari_getir():
     """[(yol, metin)], en yeni en sonda."""
     if not os.path.isdir(NOT_DIR):
         return []
     notlar = []
     adlar = [a for a in os.listdir(NOT_DIR) if a.endswith(".md")]
-    # Yazılma sırasına göre (aynı saniyedeki notlarda dosya adı sırası yanıltır)
-    for ad in sorted(adlar, key=lambda a: (os.stat(os.path.join(NOT_DIR, a)).st_mtime_ns, a)):
+    # Yazılma sırası: dosya adındaki zaman damgası + aynı saniyedeki sıra numarası
+    for ad in sorted(adlar, key=lambda a: (*_not_sirasi(a), os.stat(os.path.join(NOT_DIR, a)).st_mtime_ns, a)):
         yol = os.path.join(NOT_DIR, ad)
         with open(yol, encoding="utf-8") as f:
             satirlar = f.read().split("\n", 1)
