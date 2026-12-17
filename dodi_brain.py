@@ -106,6 +106,7 @@ OZET_KELIMELERI = ("özetle", "özet", "summarize", "summary", "anlat", "ne diyo
 
 import dodi_hatirlatma
 import dodi_mail_ekleri
+import dodi_brifing
 
 # Notlar: "not al: yarın 10'da dişçi", "şunu not et: ...", "anneme çiçek al diye not al"
 import re
@@ -138,6 +139,8 @@ def yonlendir(user_input: str):
     mail_takvim = any(w in k for w in MAIL_TAKVIM_KELIMELERI)
 
     # Hatırlatmalar, notlar ve web sayfaları: Ollama gerekmeden, yerelde karar verilir
+    if dodi_brifing.komut_mu(user_input):
+        return "brifing", None
     hk = dodi_hatirlatma.komut_mu(user_input)
     if hk:
         return "hatirlatma_" + hk, None
@@ -242,6 +245,10 @@ def dodi_cevap_akisi(user_input: str, durum=None):
     yol, veri = yonlendir(user_input)
     _son_yol = yol
     try:
+        if yol == "brifing":
+            if durum: durum("⏳ Takvim, mail ve hava durumuna bakıyorum...")
+            yield dodi_brifing.brifing()
+            return
         if yol.startswith("hatirlatma_"):
             yield _hatirlatma_cevabi(yol, user_input)
             return

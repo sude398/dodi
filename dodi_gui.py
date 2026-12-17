@@ -16,6 +16,7 @@ import dodi_hatirlatma
 import dodi_mail_ekleri
 import dodi_kaynak_ac
 import dodi_ses
+import dodi_brifing
 import subprocess
 import signal
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -164,6 +165,9 @@ class DodiApp(ctk.CTk):
         # Hatırlatmalar: açılışta kaçırılanları, sonra her 20 sn'de zamanı geleni göster
         self._acik_hatirlatmalar = set()
         self.after(3000, self.hatirlatma_kontrol)
+
+        # Günlük brifing: bugünün ilk açılışında sohbete düşer
+        self.after(5000, self.brifing_goster)
 
         # Web sayfaları: haftada bir yeniden indirilir (açılıştan 1 dk sonra, sonra 6 saatte bir bakılır)
         self.after(60_000, self.web_guncelleme_dongusu)
@@ -847,6 +851,24 @@ class DodiApp(ctk.CTk):
             try: is_()
             except Exception as e: self.after(0, lambda m=f"❌ {e}": self.docs_durum.configure(text=m))
             finally: self.after(0, self.docs_listeyi_yenile)
+        threading.Thread(target=calis, daemon=True).start()
+
+    def brifing_goster(self):
+        if not dodi_brifing.gunun_ilki_mi():
+            return
+        def calis():
+            try:
+                metin = dodi_brifing.brifing()
+                dodi_brifing.gosterildi()
+            except Exception as e:
+                print(f"[Dodi] Brifing: {e}")
+                return
+            def goster():
+                self.show_tab("Chat")
+                self.add_message(metin)
+                if self.sesli_cevap:
+                    threading.Thread(target=dodi_ses.oku, args=(metin,), daemon=True).start()
+            self.after(0, goster)
         threading.Thread(target=calis, daemon=True).start()
 
     def web_guncelleme_dongusu(self):

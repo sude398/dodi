@@ -52,6 +52,9 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
   Piper ile Türkçe okunur. İlk kullanımda modeller iner (Whisper small ≈ 480 MB, ses ≈ 60 MB).
   `.env`: `DODI_WHISPER=medium` (daha doğru, daha yavaş), `DODI_SES=tr_TR-fahrettin-medium`.
 
+- **Günlük brifing:** günün ilk açılışında (05:00 sonrası) takvim, okunmamış önemli mailler, hava ve
+  bugünkü hatırlatmalar sohbete düşer; istersen `brifing` / `günün özeti`. `.env`: `DODI_BRIFING=0`, `DODI_SEHIR=Ankara`.
+
 ## İş akışı
 Ubuntu'da geliştir → `git commit` + `git push` → Windows'ta `git pull`.
 
