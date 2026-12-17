@@ -16,6 +16,7 @@ from calendar_tools import (
     bugunku_islemleri_getir, gecmisi_ozetle, son_eklenen_etkinlik
 )
 from mail_tools import get_emails_by_filter, toggle_mail_star, mark_as_read, trash_email
+import dodi_guvenlik
 
 # .env dosyasındaki API Key'i yükler (hangi klasörden çalıştırılırsa çalıştırılsın)
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
@@ -24,9 +25,11 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 sohbet_gecmisi = []
 
 # 1. LLM Kurulumu
+# llama-3.3-70b-versatile Groq'tan kaldırıldı (Aralık 2026). .env ile değiştirilebilir: DODI_GROQ_MODEL=...
+GROQ_MODEL = os.getenv("DODI_GROQ_MODEL", "openai/gpt-oss-120b")
 llm = ChatGroq(
     groq_api_key=os.getenv("GROQ_API_KEY"),
-    model_name="llama-3.3-70b-versatile"  
+    model_name=GROQ_MODEL,
 )
 # 2. Araçları (Tools) Tanımlama
 tools = [
@@ -58,16 +61,18 @@ asla o tarihi veya ona yakın bir tarihi kullanma.
 5. Kullanıcı sana teşekkür ederse veya selam verirse samimi ve doğal bir şekilde yanıt ver.
 6. Bir takvim işlemini geri almak istediğinde delete_event'i kendi uydurduğun bir event_id ile ASLA çağırma.
    Bunun yerine mutlaka son_islemi_geri_al aracını kullan; o araç doğru event_id'yi kendisi bulur.
-"""
+""" + dodi_guvenlik.SISTEM_KURALI
 
-# 4. LangGraph Ajanını Oluşturma (state_modifier parametresini sildik)
-agent_executor = create_react_agent(llm, tools)
+# 4. LangGraph ajanı. Araçlar güvenlik katmanıyla sarılır: silme her zaman, mail okunduktan sonraki
+#    yazma işlemleri de kullanıcı onayı ister; mail içerikleri "güvenilmeyen veri" olarak işaretlenir.
+agent_executor = create_react_agent(llm, [dodi_guvenlik.koru(t) for t in tools])
 
 # 5. Groq ajanı (mail + takvim). Belgelerin içeriği buraya hiç gelmez.
 def _ajan_cevabi(user_input: str) -> str:
     global sohbet_gecmisi
     
     try:
+        dodi_guvenlik.istek_baslat()                  # her istekte "mail okundu" bayrağı sıfırlanır
         # Kullanıcının mesajını hafızaya ekle
         sohbet_gecmisi.append(("user", user_input))
         

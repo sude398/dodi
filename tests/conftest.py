@@ -23,6 +23,7 @@ import dodi_rag  # noqa: E402
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "ollama: yerel Ollama modelleri gerekir (kapalıysa atlanır)")
+    config.addinivalue_line("markers", "groq: gerçek Groq API'sini çağırır; sadece DODI_GROQ_TEST=1 ile çalışır")
 
 
 def _ollama_acik():
@@ -33,12 +34,13 @@ def _ollama_acik():
 
 
 def pytest_collection_modifyitems(config, items):
-    if _ollama_acik():
-        return
-    atla = pytest.mark.skip(reason="Ollama çalışmıyor")
+    groq_atla = pytest.mark.skip(reason="Groq testleri için DODI_GROQ_TEST=1 (API kullanır)")
+    ollama_atla = None if _ollama_acik() else pytest.mark.skip(reason="Ollama çalışmıyor")
     for item in items:
-        if "ollama" in item.keywords:
-            item.add_marker(atla)
+        if "groq" in item.keywords and os.getenv("DODI_GROQ_TEST") != "1":
+            item.add_marker(groq_atla)
+        if "ollama" in item.keywords and ollama_atla:
+            item.add_marker(ollama_atla)
 
 
 @pytest.fixture
