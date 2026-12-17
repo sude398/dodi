@@ -1,0 +1,54 @@
+# Her push ve pull request'te hızlı testler: Linux + Windows.
+# Ollama, Groq ve arayüz testleri burada çalışmaz (model / API anahtarı / ekran gerekir); onlar yerelde:
+#   python -m pytest                          (Ollama testleri dahil)
+#   DODI_GROQ_TEST=1 python -m pytest -m groq
+#   DODI_ARAYUZ_TEST=1 python -m pytest -m arayuz
+name: Testler
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testler:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Bağımlılıklar
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Statik kontrol (tanımsız ad, gölgelenen import)
+        if: runner.os == 'Linux'
+        run: |
+          python -m pyflakes dodi tests > pyflakes.txt || true
+          cat pyflakes.txt
+          ! grep -E "undefined name|referenced before assignment|syntax|invalid" pyflakes.txt
+
+      - name: Hızlı testler
+        run: python -m pytest -m "not ollama and not groq and not arayuz" -v

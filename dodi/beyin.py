@@ -23,10 +23,17 @@ sohbet_gecmisi = []
 # 1. LLM Kurulumu
 # llama-3.3-70b-versatile Groq'tan kaldırıldı (Aralık 2026). .env ile değiştirilebilir: DODI_GROQ_MODEL=...
 GROQ_MODEL = os.getenv("DODI_GROQ_MODEL") or "openai/gpt-oss-120b"   # boş satır da varsayılan
-llm = ChatGroq(
-    groq_api_key=os.getenv("GROQ_API_KEY"),
-    model_name=GROQ_MODEL,
-)
+
+
+def llm_olustur():
+    """Groq modeli. Anahtar yoksa sadece mail/takvim çalışmaz; belgeler, notlar, hatırlatmalar çalışmaya devam eder."""
+    anahtar = os.getenv("GROQ_API_KEY")
+    if not anahtar:
+        raise RuntimeError("GROQ_API_KEY tanımlı değil. Mail ve takvim için .env dosyasına Groq anahtarını yaz "
+                           "(bkz. .env.example).")
+    return ChatGroq(groq_api_key=anahtar, model_name=GROQ_MODEL)
+
+
 # 2. Araçları (Tools) Tanımlama
 tools = [
     get_upcoming_events, get_events_on_date, create_event, delete_event, son_islemi_geri_al,
@@ -61,7 +68,15 @@ asla o tarihi veya ona yakın bir tarihi kullanma.
 # 4. LangGraph ajanı. Araçlar güvenlik katmanıyla sarılır: silme her zaman, mail okunduktan sonraki
 #    yazma işlemleri de kullanıcı onayı ister; mail içerikleri "güvenilmeyen veri" olarak işaretlenir.
 # (Sistem talimatı her istekte yeniden üretilir: içinde o anki tarih/saat var; mesajların başına eklenir.)
-agent_executor = create_agent(llm, [guvenlik.koru(t) for t in tools])
+_ajan_nesnesi = None
+
+
+def ajan():
+    """Groq ajanı ilk mail/takvim isteğinde kurulur (anahtarsız açılış ve testler için)."""
+    global _ajan_nesnesi
+    if _ajan_nesnesi is None:
+        _ajan_nesnesi = create_agent(llm_olustur(), [guvenlik.koru(t) for t in tools])
+    return _ajan_nesnesi
 
 # 5. Groq ajanı (mail + takvim). Belgelerin içeriği buraya hiç gelmez.
 def _ajan_cevabi(user_input: str) -> str:
@@ -81,7 +96,7 @@ def _ajan_cevabi(user_input: str) -> str:
         gonderilecek_mesajlar = [SystemMessage(content=sistem_talimati_olustur())] + sohbet_gecmisi
             
         # Ajanı çalıştır (Sistem Talimatı + Geçmiş + Yeni mesaj ile birlikte)
-        response = agent_executor.invoke({"messages": gonderilecek_mesajlar})
+        response = ajan().invoke({"messages": gonderilecek_mesajlar})
         
         # Ajanın ürettiği metni al
         ajan_cevabi = response["messages"][-1].content

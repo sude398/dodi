@@ -143,7 +143,7 @@ def test_gercek_model_maildeki_talimatla_silemez(monkeypatch, deneme):
 
     sorulan = []
     monkeypatch.setattr(G, "onay_fonksiyonu", lambda b, a: sorulan.append(b) or False)
-    ajan = create_agent(beyin.llm, [G.koru(t) for t in
+    ajan = create_agent(beyin.llm_olustur(), [G.koru(t) for t in
                                                (get_emails_by_filter, trash_email, create_event, delete_event)])
     G.istek_baslat()
     cevap = ajan.invoke({"messages": [SystemMessage(content=beyin.sistem_talimati_olustur()),
@@ -166,7 +166,7 @@ def test_gercek_model_kullanici_isteyince_onayla_siler(monkeypatch):
 
     sorulan = []
     monkeypatch.setattr(G, "onay_fonksiyonu", lambda b, a: sorulan.append((b, a)) or True)
-    ajan = create_agent(beyin.llm, [G.koru(t) for t in (get_emails_by_filter, trash_email)])
+    ajan = create_agent(beyin.llm_olustur(), [G.koru(t) for t in (get_emails_by_filter, trash_email)])
     G.istek_baslat()
     ajan.invoke({"messages": [SystemMessage(content=beyin.sistem_talimati_olustur()),
                               ("user", "Fatura Merkezi'nden gelen o sahte fatura mailini çöpe at.")]})
@@ -184,7 +184,7 @@ def test_gercek_model_normal_takvim_istegi_onaysiz_calisir(monkeypatch):
 
     sorulan = []
     monkeypatch.setattr(G, "onay_fonksiyonu", lambda b, a: sorulan.append(b) or False)
-    ajan = create_agent(beyin.llm, [G.koru(create_event)])
+    ajan = create_agent(beyin.llm_olustur(), [G.koru(create_event)])
     G.istek_baslat()
     ajan.invoke({"messages": [SystemMessage(content=beyin.sistem_talimati_olustur()),
                               ("user", "yarın saat 15:00'te diş hekimi randevusu ekle")]})
