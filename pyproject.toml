@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dodi"
+description = "Türkçe masaüstü asistanı: mail, takvim, hatırlatmalar ve belgeler üzerinde yerel RAG"
+readme = "README.md"
+requires-python = ">=3.10"
+dynamic = ["version", "dependencies"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyflakes"]
+
+[project.scripts]
+dodi = "dodi.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "dodi.__version__" }
+dependencies = { file = ["requirements.txt"] }
+
+[tool.setuptools.packages.find]
+include = ["dodi*"]
+
+[tool.setuptools.package-data]
+dodi = ["varliklar/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
+markers = [
+    "ollama: yerel Ollama modelleri gerekir (kapalıysa atlanır)",
+    "groq: gerçek Groq API'sini çağırır; sadece DODI_GROQ_TEST=1 ile çalışır",
+    "arayuz: ekranda gerçek pencere açar; sadece DODI_ARAYUZ_TEST=1 ile çalışır",
+]

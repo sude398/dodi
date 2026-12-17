@@ -12,7 +12,7 @@ import sys
 import secrets
 from urllib.parse import unquote, urlparse
 
-import dodi_rag
+from dodi import rag
 
 IS_WINDOWS = sys.platform.startswith("win")
 WAYLAND = bool(os.getenv("WAYLAND_DISPLAY")) or os.getenv("XDG_SESSION_TYPE") == "wayland"
@@ -76,12 +76,12 @@ EKRAN_SISTEM = ("Sen Dodi'sin. Kullanıcı ekranının bir bölümünü gösteri
 
 def sor_akis(png_bayt, soru=""):
     """Görüntü hakkında yerel görsel modelden parça parça cevap."""
-    dodi_rag._ollama_kontrol()
+    rag._ollama_kontrol()
     soru = soru.strip() or "Bu ne diyor? Önemli noktaları kısaca açıkla."
-    goruntu_modeli = dodi_rag.OCR_MODEL
-    for parca in dodi_rag._ollama_istemci().chat(
-            model=goruntu_modeli, keep_alive=dodi_rag.KEEP_ALIVE, stream=True,
+    goruntu_modeli = rag.OCR_MODEL
+    for parca in rag._ollama_istemci().chat(
+            model=goruntu_modeli, keep_alive=rag.KEEP_ALIVE, stream=True,
             messages=[{"role": "system", "content": EKRAN_SISTEM},
-                      {"role": "user", "content": soru, "images": [dodi_rag._png_kucult(png_bayt)]}],
-            options={"temperature": 0.2, "num_ctx": dodi_rag.BAGLAM, "num_predict": 1200}):
+                      {"role": "user", "content": soru, "images": [rag._png_kucult(png_bayt)]}],
+            options={"temperature": 0.2, "num_ctx": rag.BAGLAM, "num_predict": 1200}):
         yield parca["message"]["content"]

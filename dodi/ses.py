@@ -18,7 +18,11 @@ import tempfile
 import threading
 import subprocess
 
-import dodi_rag
+import logging
+
+from dodi import rag
+
+log = logging.getLogger(__name__)
 
 IS_WINDOWS = sys.platform.startswith("win")
 WHISPER_MODEL = os.getenv("DODI_WHISPER", "small")
@@ -110,7 +114,7 @@ def isit():
         _whisper_al()
         _ses_al()
     except Exception as e:
-        print(f"[Dodi] Ses modelleri yüklenemedi: {e}")
+        log.warning("Ses modelleri yüklenemedi: %s", e)
 
 
 def wav_oku(yol):
@@ -148,7 +152,7 @@ def yaziya_cevir(wav_yolu, dil="tr"):
 
 # ---------------------------------------------------------------- seslendirme
 def _ses_dosyalari():
-    klasor = os.path.join(dodi_rag.DATA_DIR, "sesler")
+    klasor = os.path.join(rag.DATA_DIR, "sesler")
     return klasor, os.path.join(klasor, SES_ADI + ".onnx")
 
 

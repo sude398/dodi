@@ -13,7 +13,7 @@ import uuid
 import threading
 from datetime import datetime, timedelta
 
-import dodi_rag
+from dodi import rag
 
 _kilit = threading.Lock()
 
@@ -30,7 +30,7 @@ _EK = r"(?:['’]?\s?(?:d[ae]|t[ae]|y[ae]|e|a|ten|tan|den|dan))?"
 
 
 def _dosya():
-    return os.path.join(dodi_rag.DATA_DIR, "hatirlatmalar.json")
+    return os.path.join(rag.DATA_DIR, "hatirlatmalar.json")
 
 
 def _sayi(s):
@@ -45,7 +45,7 @@ def zamani_coz(metin, simdi=None):
     kalan_metin: zaman ifadeleri çıkarılmış metin (hatırlatmanın kendisi).
     """
     simdi = simdi or datetime.now()
-    kutu = [dodi_rag._kucuk(metin)]                 # bulunan ifadeler boşlukla silinir: "28.12" saat sanılmasın
+    kutu = [rag._kucuk(metin)]                 # bulunan ifadeler boşlukla silinir: "28.12" saat sanılmasın
     silinecek = []                                   # (başlangıç, bitiş) aralıkları
 
     def bul(desen):
@@ -65,7 +65,7 @@ def zamani_coz(metin, simdi=None):
                          days=_sayi(m.group(4)) if m.group(4) else 0)
         return simdi.replace(second=0, microsecond=0) + fark, _temizle(metin, silinecek)
     silinecek.clear()
-    kutu[0] = dodi_rag._kucuk(metin)
+    kutu[0] = rag._kucuk(metin)
 
     # 2) Gün
     gun = None
@@ -195,7 +195,7 @@ def ekle(metin, zaman, not_olarak_kaydet=True):
         _yaz(liste)
     if not_olarak_kaydet:
         try:
-            dodi_rag.not_ekle(f"⏰ Hatırlatma ({zaman:%d.%m.%Y %H:%M}): {kayit['metin']}")
+            rag.not_ekle(f"⏰ Hatırlatma ({zaman:%d.%m.%Y %H:%M}): {kayit['metin']}")
         except Exception:
             pass                                      # not kaydedilemese de hatırlatma çalışır
     return kayit
@@ -262,7 +262,7 @@ _IPTAL = re.compile(r"hatırlatma\w*\s+(iptal|sil|kaldır)|(iptal|sil)\w*\s+.*ha
 
 def komut_mu(metin):
     """'ekle' | 'liste' | 'iptal' | None"""
-    k = dodi_rag._kucuk(metin)
+    k = rag._kucuk(metin)
     if _IPTAL.search(k):
         return "iptal"
     if _LISTE.search(k) and not re.search(r"\bhatırlat(?!ma)", k):

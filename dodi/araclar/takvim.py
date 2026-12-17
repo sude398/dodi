@@ -11,7 +11,7 @@ from langchain_core.tools import tool
 
 # API Ayarları
 SCOPES = ['https://www.googleapis.com/auth/calendar']
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+from dodi.yollar import KOK as BASE_DIR   # token'lar ve işlem kaydı proje kökünde
 LOG_DOSYASI = os.path.join(BASE_DIR, "dodi_islem_gecmisi.json")
 TOKEN_PATH = os.path.join(BASE_DIR, 'token.json')
 CREDENTIALS_PATH = os.path.join(BASE_DIR, 'credentials.json')

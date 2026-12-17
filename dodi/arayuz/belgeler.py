@@ -1,0 +1,233 @@
+"""Belgeler sekmesi: klasörler, web sayfaları, mail ekleri, indeksleme."""
+import logging
+import os
+import threading
+
+from tkinter import filedialog
+import customtkinter as ctk
+
+from dodi import mail_ekleri
+from dodi import pano
+from dodi import rag
+from dodi.arayuz.tema import ACCENT_COLOR, TAB_BG_INACTIVE, TEXT_COLOR, TEXT_LIGHT, WHITE_CARD
+
+log = logging.getLogger(__name__)
+
+
+class BelgelerMixin:
+    def init_docs_ui(self):
+        self.docs_frame = ctk.CTkFrame(self.content_container, fg_color="transparent")
+        self._indeksleniyor = False
+        self._tekrar_indeksle = False
+
+        ust = ctk.CTkFrame(self.docs_frame, fg_color="transparent")
+        ust.pack(fill="x", pady=(0, 8))
+        ctk.CTkLabel(ust, text="📚 Belgelerim", font=("Arial", 16, "bold"), text_color=TEXT_COLOR).pack(side="left")
+        ctk.CTkLabel(ust, text=f"🔒 yerel: {rag.LLM_MODEL}", font=("Arial", 10), text_color=TEXT_LIGHT).pack(side="right")
+
+        butonlar = ctk.CTkFrame(self.docs_frame, fg_color="transparent")
+        butonlar.pack(fill="x", pady=(0, 8))
+        ctk.CTkButton(butonlar, text="+  Klasör Ekle", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color="#E0E0E0",
+                      border_width=1, corner_radius=10, height=36, hover_color=TAB_BG_INACTIVE,
+                      command=self.docs_klasor_ekle).pack(side="left", expand=True, fill="x", padx=(0, 5))
+        ctk.CTkButton(butonlar, text="🌐  Web Sayfası", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color="#E0E0E0",
+                      border_width=1, corner_radius=10, height=36, hover_color=TAB_BG_INACTIVE,
+                      command=self.docs_web_ekle).pack(side="left", expand=True, fill="x", padx=5)
+        self.docs_indeks_btn = ctk.CTkButton(butonlar, text="🔄  İndeksle", fg_color=ACCENT_COLOR, text_color="white",
+                                             corner_radius=10, height=36, command=self.docs_indeksle)
+        self.docs_indeks_btn.pack(side="left", expand=True, fill="x", padx=(5, 0))
+
+        self.docs_durum = ctk.CTkLabel(self.docs_frame, text="", font=("Arial", 11), text_color=TEXT_LIGHT,
+                                       anchor="w", justify="left", wraplength=480)
+        self.docs_durum.pack(fill="x", pady=(0, 5))
+
+        self.docs_scroll = ctk.CTkScrollableFrame(self.docs_frame, fg_color="transparent")
+        self.docs_scroll.pack(expand=True, fill="both")
+
+        ctk.CTkLabel(self.docs_frame, text="💬 Sohbette: \"dreamer_v3 özetle\", \"belgelerimde X ne diyor?\", \"not al: ...\", bir link yapıştır  ·  🔁 klasörler izleniyor",
+                     font=("Arial", 10, "italic"), text_color=TEXT_LIGHT, anchor="w").pack(fill="x", pady=(5, 0))
+        self.docs_listeyi_yenile()
+
+    def docs_listeyi_yenile(self):
+        for w in self.docs_scroll.winfo_children(): w.destroy()
+        klasorler = rag.klasorleri_getir()
+        durum = rag.indeks_durumu()
+        if not self._indeksleniyor:
+            toplam_parca = sum(d.get("parca", 0) for d in durum.values())
+            self.docs_durum.configure(text=f"{len(durum)} dosya, {toplam_parca} parça indekste." if durum
+                                      else "Henüz indeks yok. Klasör ekleyip 'İndeksle'ye bas.")
+        web = rag.web_listesi()
+        kayitlar = pano.kaydedilenler()
+        if kayitlar:
+            kart = self._docs_kart(f"📋 Panodan kaydedilenler ({len(kayitlar)})")
+            for yol, ilk in kayitlar[:10]:
+                satir = ctk.CTkFrame(kart, fg_color="transparent")
+                satir.pack(fill="x", padx=12, pady=(0, 2))
+                ctk.CTkLabel(satir, text=f"• {ilk if len(ilk) <= 80 else ilk[:77] + '…'}", font=("Arial", 11),
+                             text_color=TEXT_LIGHT, anchor="w", justify="left", wraplength=420).pack(side="left", fill="x", expand=True)
+                sil = ctk.CTkLabel(satir, text="✕", font=("Arial", 12, "bold"), text_color=TEXT_LIGHT, cursor="hand2")
+                sil.pack(side="right")
+                sil.bind("<Button-1>", lambda e, y=yol: self._docs_arkada(lambda: pano.kaydedileni_sil(y)))
+            ctk.CTkFrame(kart, fg_color="transparent", height=6).pack()
+        mailler = mail_ekleri.eklenen_mailler()
+        if mailler:
+            kart = self._docs_kart(f"✉️ Maillerden eklenenler ({len(mailler)})")
+            for klasor, bilgi in mailler[:10]:
+                satir = ctk.CTkFrame(kart, fg_color="transparent")
+                satir.pack(fill="x", padx=12, pady=(0, 2))
+                ekler = [d for d in bilgi.get("dosyalar", []) if d != "mail.md"]
+                ctk.CTkLabel(satir, text=f"• {bilgi['konu']}" + (f"\n   📎 {', '.join(ekler)}" if ekler else ""),
+                             font=("Arial", 11), text_color=TEXT_LIGHT, anchor="w", justify="left",
+                             wraplength=420).pack(side="left", fill="x", expand=True)
+                sil = ctk.CTkLabel(satir, text="✕", font=("Arial", 12, "bold"), text_color=TEXT_LIGHT, cursor="hand2")
+                sil.pack(side="right")
+                sil.bind("<Button-1>", lambda e, k=klasor: self._docs_arkada(lambda: mail_ekleri.mail_cikar(k)))
+            ctk.CTkFrame(kart, fg_color="transparent", height=6).pack()
+        if not (klasorler or web or mailler or kayitlar):
+            ctk.CTkLabel(self.docs_scroll, text="Klasör ya da web sayfası eklenmedi.", font=("Arial", 12, "italic"),
+                         text_color=TEXT_LIGHT).pack(pady=20)
+            return
+        if web:
+            kart = self._docs_kart("🌐 Web sayfaları")
+            for url, bilgi in web.items():
+                satir = ctk.CTkFrame(kart, fg_color="transparent")
+                satir.pack(fill="x", padx=12, pady=(0, 2))
+                parca = durum.get(bilgi["dosya"], {}).get("parca", 0)
+                tarih = bilgi.get("alinma", "")[:10]
+                tarih = f"{tarih[8:10]}.{tarih[5:7]}" if tarih else "?"
+                uyari = f"\n   ⚠ son güncelleme başarısız: {bilgi['hata']}" if bilgi.get("hata") else ""
+                ctk.CTkLabel(satir, text=f"• {bilgi['baslik']}  ({parca} parça, {tarih})\n   {url}{uyari}", font=("Arial", 11),
+                             text_color=TEXT_LIGHT, anchor="w", justify="left", wraplength=420).pack(side="left", fill="x", expand=True)
+                sil = ctk.CTkLabel(satir, text="✕", font=("Arial", 12, "bold"), text_color=TEXT_LIGHT, cursor="hand2")
+                sil.pack(side="right")
+                sil.bind("<Button-1>", lambda e, u=url: self._docs_arkada(lambda: rag.web_cikar(u)))
+            ctk.CTkFrame(kart, fg_color="transparent", height=6).pack()
+        for klasor in klasorler:
+            dosyalar = sorted((os.path.relpath(y, klasor), d.get("parca", 0)) for y, d in durum.items()
+                              if y.startswith(klasor + os.sep))
+            kart = ctk.CTkFrame(self.docs_scroll, fg_color=TAB_BG_INACTIVE, corner_radius=10)
+            kart.pack(fill="x", pady=(0, 8))
+            baslik = ctk.CTkFrame(kart, fg_color="transparent")
+            baslik.pack(fill="x", padx=12, pady=(8, 2))
+            ctk.CTkLabel(baslik, text=f"📁 {klasor}", font=("Arial", 12, "bold"), text_color=TEXT_COLOR,
+                         anchor="w", wraplength=400, justify="left").pack(side="left", fill="x", expand=True)
+            sil = ctk.CTkLabel(baslik, text="✕", font=("Arial", 13, "bold"), text_color=TEXT_LIGHT, cursor="hand2")
+            sil.pack(side="right")
+            sil.bind("<Button-1>", lambda e, k=klasor: self.docs_klasor_cikar(k))
+            if dosyalar:
+                gosterilen = "\n".join(f"• {ad}  ({p} parça)" for ad, p in dosyalar[:8])
+                if len(dosyalar) > 8: gosterilen += f"\n… ve {len(dosyalar) - 8} dosya daha"
+            else:
+                gosterilen = "Henüz indekslenmedi." if os.path.isdir(klasor) else "⚠ Klasör bu bilgisayarda yok."
+            ctk.CTkLabel(kart, text=gosterilen, font=("Arial", 11), text_color=TEXT_LIGHT, anchor="w",
+                         justify="left", wraplength=450).pack(fill="x", padx=12, pady=(0, 8))
+
+    def _docs_kart(self, baslik):
+        kart = ctk.CTkFrame(self.docs_scroll, fg_color=TAB_BG_INACTIVE, corner_radius=10)
+        kart.pack(fill="x", pady=(0, 8))
+        ctk.CTkLabel(kart, text=baslik, font=("Arial", 12, "bold"), text_color=TEXT_COLOR,
+                     anchor="w").pack(fill="x", padx=12, pady=(8, 2))
+        return kart
+
+    def _docs_arkada(self, is_):
+        """Silme gibi işleri arka planda yapar, bitince listeyi yeniler."""
+        if self._indeksleniyor: return
+        def calis():
+            try: is_()
+            except Exception as e: self.after(0, lambda m=f"❌ {e}": self.docs_durum.configure(text=m))
+            finally: self.after(0, self.docs_listeyi_yenile)
+        threading.Thread(target=calis, daemon=True).start()
+
+    def web_guncelleme_dongusu(self):
+        if rag.web_listesi() and not self._indeksleniyor:
+            def calis():
+                try:
+                    s = rag.web_guncelle()
+                    if s["degisen"] or s["hatali"]:
+                        mesaj = "🌐 Web sayfaları güncellendi" + (f": {', '.join(s['degisen'])}" if s["degisen"] else "")
+                        if s["hatali"]: mesaj += f"  ·  ⚠ {len(s['hatali'])} sayfaya ulaşılamadı"
+                        self.after(0, lambda: (self.docs_listeyi_yenile(), self.docs_durum.configure(text=mesaj)))
+                except Exception as e:
+                    log.warning(f"Web güncelleme: {e}")
+            threading.Thread(target=calis, daemon=True).start()
+        self.after(6 * 3600_000, self.web_guncelleme_dongusu)
+
+    def docs_web_ekle(self):
+        if self._indeksleniyor: return
+        self.attributes("-topmost", False)
+        try:
+            url = ctk.CTkInputDialog(text="Web sayfasının adresi (https://...):", title="Dodi: web sayfası ekle").get_input()
+        finally:
+            self.attributes("-topmost", True)
+        if not url or not url.strip(): return
+        self._indeksleniyor = True
+        self.docs_indeks_btn.configure(state="disabled", text="⏳ Ekleniyor...")
+        def durum(m): self.after(0, lambda: self.docs_durum.configure(text=m))
+        def calis():
+            try:
+                s = rag.web_ekle(url.strip(), durum)
+                mesaj = f"✅ Eklendi: {s['baslik']} ({s['parca']} parça)"
+            except Exception as e:
+                mesaj = f"❌ Sayfa eklenemedi: {e}"
+            def bitti():
+                self._indeksleniyor = False
+                self.docs_indeks_btn.configure(state="normal", text="🔄  İndeksle")
+                self.docs_listeyi_yenile()
+                self.docs_durum.configure(text=mesaj)
+            self.after(0, bitti)
+        threading.Thread(target=calis, daemon=True).start()
+
+    def docs_klasor_ekle(self):
+        self.attributes("-topmost", False)          # seçim penceresi Dodi'nin arkasında kalmasın
+        try:
+            klasor = filedialog.askdirectory(parent=self, title="Dodi hangi klasörü okusun?",
+                                             initialdir=os.path.expanduser("~"))
+        finally:
+            self.attributes("-topmost", True)
+        if klasor:
+            rag.klasor_ekle(klasor)
+            self.izleyici.baslat()
+            self.docs_listeyi_yenile()
+            self.docs_indeksle()
+
+    def docs_klasor_cikar(self, klasor):
+        if self._indeksleniyor: return
+        def calis():
+            try: rag.klasor_cikar(klasor)
+            finally:
+                self.after(0, self.docs_listeyi_yenile)
+                self.after(0, self.izleyici.baslat)
+        threading.Thread(target=calis, daemon=True).start()
+
+    def docs_indeksle(self, otomatik=False):
+        """otomatik=True: klasör izleyicisinden ya da açılıştan geldi; değişiklik yoksa sessiz kalır."""
+        if self._indeksleniyor:
+            if otomatik: self._tekrar_indeksle = True     # bitince bir tur daha
+            return
+        self._indeksleniyor = True
+        self._tekrar_indeksle = False
+        self.docs_indeks_btn.configure(state="disabled", text="⏳ İndeksleniyor...")
+        def ilerleme(sira, toplam, ad):
+            self.after(0, lambda: self.docs_durum.configure(text=f"⏳ {sira}/{toplam}: {ad}"))
+        def calis():
+            try:
+                sonuc = rag.indeksle(ilerleme)
+                mesaj = (f"✅ {sonuc['eklenen']} dosya eklendi/güncellendi, {sonuc['silinen']} silindi, "
+                         f"{sonuc['degismeyen']} değişmedi. Toplam {sonuc['parca']} parça.")
+                if sonuc["hatali"]:
+                    mesaj += f"\n⚠ Okunamayan: " + ", ".join(ad for ad, _ in sonuc["hatali"][:5])
+                if otomatik and not (sonuc["eklenen"] or sonuc["silinen"]):
+                    mesaj = None                                  # değişiklik yok: sessiz kal
+                elif otomatik:
+                    mesaj = "🔁 Otomatik: " + mesaj[2:]
+            except Exception as e:
+                mesaj = f"❌ {e}"
+            def bitti():
+                self._indeksleniyor = False
+                self.docs_indeks_btn.configure(state="normal", text="🔄  İndeksle")
+                self.docs_listeyi_yenile()
+                if mesaj: self.docs_durum.configure(text=mesaj)
+                if self._tekrar_indeksle:
+                    self.after(1000, lambda: self.docs_indeksle(otomatik=True))
+            self.after(0, bitti)
+        threading.Thread(target=calis, daemon=True).start()

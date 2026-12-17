@@ -9,7 +9,7 @@ import subprocess
 import webbrowser
 from pathlib import Path
 
-import dodi_rag
+from dodi import rag
 
 IS_WINDOWS = sys.platform.startswith("win")
 IS_MAC = sys.platform == "darwin"
@@ -65,10 +65,10 @@ def ac(yol, konum=""):
     Kaynağı açar. Sonuç: ne yapıldığını anlatan kısa metin.
     Notlar için 'not' döner (arayüz Notlar sekmesine geçer).
     """
-    if yol.startswith(dodi_rag.NOT_DIR + os.sep):
+    if yol.startswith(rag.NOT_DIR + os.sep):
         return "not"
-    if yol.startswith(dodi_rag.WEB_DIR + os.sep):
-        w = dodi_rag._web_yoldan(yol)
+    if yol.startswith(rag.WEB_DIR + os.sep):
+        w = rag._web_yoldan(yol)
         if w:
             webbrowser.open(w["url"])
             return f"Tarayıcıda açıldı: {w['url']}"

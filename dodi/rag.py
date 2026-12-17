@@ -23,10 +23,11 @@ import hashlib
 import threading
 from collections import defaultdict
 
-from dotenv import load_dotenv
+import logging
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-load_dotenv(os.path.join(BASE_DIR, ".env"))
+from dodi.yollar import KOK as BASE_DIR
+
+log = logging.getLogger(__name__)
 
 DATA_DIR = os.path.join(BASE_DIR, "dodi_data")          # her bilgisayara özel, git'e gitmez
 KLASOR_DOSYASI = os.path.join(DATA_DIR, "belge_klasorleri.json")
@@ -1155,7 +1156,7 @@ class Izleyici:
                 self._gozlemci.schedule(_Isleyici(), k, recursive=True)
             self._gozlemci.start()
         except Exception as e:
-            print(f"[Dodi] Klasör izleme kurulamadı ({e}); {self.YEDEK_ARALIK // 60} dakikada bir kontrol edilecek.")
+            log.warning("Klasör izleme kurulamadı (%s); %d dakikada bir kontrol edilecek.", e, self.YEDEK_ARALIK // 60)
             self._gozlemci = None
             self._yedek_dongu()
 

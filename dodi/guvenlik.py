@@ -18,7 +18,7 @@ import json
 import threading
 from datetime import datetime
 
-import dodi_rag
+from dodi import rag
 
 YIKICI = {"trash_email", "delete_event", "son_islemi_geri_al", "send_email"}
 YAZMA = {"create_event", "toggle_mail_star", "mark_as_read"}
@@ -75,8 +75,8 @@ def onay_gerekir_mi(arac_adi):
 # ---------------------------------------------------------------- onay
 def _kaydet(arac, ayrinti, karar, neden):
     try:
-        os.makedirs(dodi_rag.DATA_DIR, exist_ok=True)
-        with open(os.path.join(dodi_rag.DATA_DIR, "guvenlik_kaydi.jsonl"), "a", encoding="utf-8") as f:
+        os.makedirs(rag.DATA_DIR, exist_ok=True)
+        with open(os.path.join(rag.DATA_DIR, "guvenlik_kaydi.jsonl"), "a", encoding="utf-8") as f:
             f.write(json.dumps({"zaman": datetime.now().isoformat(timespec="seconds"), "arac": arac,
                                 "ayrinti": ayrinti, "karar": karar, "neden": neden}, ensure_ascii=False) + "\n")
     except OSError:
@@ -104,7 +104,7 @@ def onay_al(arac_adi, ayrinti):
 def _mail_ozeti(mail_id):
     try:
         from googleapiclient.discovery import build
-        from mail_tools import authenticate_gmail
+        from dodi.araclar.gmail import authenticate_gmail
         servis = build("gmail", "v1", credentials=authenticate_gmail(), cache_discovery=False)
         m = servis.users().messages().get(userId="me", id=mail_id, format="metadata",
                                           metadataHeaders=["From", "Subject", "Date"]).execute()
@@ -117,7 +117,7 @@ def _mail_ozeti(mail_id):
 def _etkinlik_ozeti(event_id):
     try:
         from googleapiclient.discovery import build
-        from calendar_tools import authenticate_google_calendar
+        from dodi.araclar.takvim import authenticate_google_calendar
         servis = build("calendar", "v3", credentials=authenticate_google_calendar(), cache_discovery=False)
         e = servis.events().get(calendarId="primary", eventId=event_id).execute()
         bas = e.get("start", {}).get("dateTime", e.get("start", {}).get("date", "?"))
@@ -128,7 +128,7 @@ def _etkinlik_ozeti(event_id):
 
 def _son_eklenen_ozeti():
     try:
-        from calendar_tools import islem_gecmisini_oku
+        from dodi.araclar.takvim import islem_gecmisini_oku
         for kayit in reversed(islem_gecmisini_oku() or []):
             if kayit.get("islem") == "eklendi":
                 return f"Etkinlik: {kayit.get('etkinlik', '?')}"

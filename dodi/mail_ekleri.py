@@ -13,16 +13,16 @@ import base64
 import shutil
 import email.utils
 
-import dodi_rag
+from dodi import rag
 
 
 def mail_dir():
-    return dodi_rag.MAIL_DIR
+    return rag.MAIL_DIR
 
 
 def _servis():
     from googleapiclient.discovery import build
-    from mail_tools import authenticate_gmail
+    from dodi.araclar.gmail import authenticate_gmail
     return build("gmail", "v1", credentials=authenticate_gmail(), cache_discovery=False)
 
 
@@ -97,7 +97,7 @@ def maili_belgelere_ekle(mail_id, servis=None):
         tarih = None
     gun = tarih.strftime("%Y-%m-%d") if tarih else "tarihsiz"
 
-    kisa = re.sub(r"\W+", "-", dodi_rag._kucuk(konu))[:40].strip("-") or "mail"
+    kisa = re.sub(r"\W+", "-", rag._kucuk(konu))[:40].strip("-") or "mail"
     klasor = os.path.join(mail_dir(), f"{gun}_{kisa}_{mail_id[:8]}")
     os.makedirs(klasor, exist_ok=True)
 
@@ -110,7 +110,7 @@ def maili_belgelere_ekle(mail_id, servis=None):
 
     for ad, ek_id, satir_ici in _ekler(payload):
         guvenli = _guvenli_ad(ad)
-        if os.path.splitext(guvenli)[1].lower() not in dodi_rag.DESTEKLENEN or guvenli == "mail.md":
+        if os.path.splitext(guvenli)[1].lower() not in rag.DESTEKLENEN or guvenli == "mail.md":
             atlanan.append(ad)
             continue
         if ek_id:
@@ -118,7 +118,7 @@ def maili_belgelere_ekle(mail_id, servis=None):
         else:
             veri = satir_ici
         icerik = base64.urlsafe_b64decode(veri or "")
-        if len(icerik) > dodi_rag.MAX_DOSYA_MB * 1024 * 1024:
+        if len(icerik) > rag.MAX_DOSYA_MB * 1024 * 1024:
             atlanan.append(ad)
             continue
         yol = os.path.join(klasor, guvenli)
@@ -131,7 +131,7 @@ def maili_belgelere_ekle(mail_id, servis=None):
     with open(os.path.join(klasor, "mail.json"), "w", encoding="utf-8") as f:
         json.dump(bilgi, f, ensure_ascii=False, indent=2)
 
-    sonuc = dodi_rag.dosyalari_indeksle(yazilan)
+    sonuc = rag.dosyalari_indeksle(yazilan)
     hatali = {ad for ad, _ in sonuc["hatali"]}
     return {**bilgi, "klasor": klasor, "dosyalar": [os.path.basename(y) for y in yazilan if os.path.basename(y) not in hatali],
             "atlanan": atlanan + sorted(hatali)}
@@ -161,7 +161,7 @@ def eklenen_mailler():
 def mail_cikar(klasor):
     if not os.path.abspath(klasor).startswith(os.path.abspath(mail_dir()) + os.sep):
         raise ValueError("Bu klasör Dodi'nin mail klasörü değil.")
-    dodi_rag._indeksten_sil(lambda d: d.startswith(klasor + os.sep))
+    rag._indeksten_sil(lambda d: d.startswith(klasor + os.sep))
     shutil.rmtree(klasor, ignore_errors=True)
 
 
@@ -172,12 +172,12 @@ _KIMDEN = re.compile(r"(\w[\w.@-]*)['’]?(?:den|dan|ten|tan|nden|ndan)\s+gelen"
 
 
 def komut_mu(metin):
-    return bool(_KOMUT.search(dodi_rag._kucuk(metin)))
+    return bool(_KOMUT.search(rag._kucuk(metin)))
 
 
 def sorgu_olustur(metin):
     """'Ahmet'ten gelen maildeki eki belgelerime ekle' -> 'from:ahmet has:attachment'"""
-    k = dodi_rag._kucuk(metin)
+    k = rag._kucuk(metin)
     parcalar = []
     m = _KIMDEN.search(k)
     if m and m.group(1) not in ("son", "en", "bu", "şu"):

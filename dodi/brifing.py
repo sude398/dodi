@@ -13,24 +13,32 @@ import datetime
 import email.utils
 from concurrent.futures import ThreadPoolExecutor
 
-import dodi_rag
-import dodi_hatirlatma
+import logging
 
-SEHIR = os.getenv("DODI_SEHIR", "İstanbul")
-ACIK = os.getenv("DODI_BRIFING", "1") != "0"
+from dodi import rag
+
+log = logging.getLogger(__name__)
+from dodi import hatirlatma
+
+def sehir():
+    return os.getenv("DODI_SEHIR") or "İstanbul"
+
+
+def acik():
+    return os.getenv("DODI_BRIFING", "1") != "0"
 GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
 AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim",
          "Kasım", "Aralık"]
 
 
 def _durum_dosyasi():
-    return os.path.join(dodi_rag.DATA_DIR, "brifing.json")
+    return os.path.join(rag.DATA_DIR, "brifing.json")
 
 
 def gunun_ilki_mi(simdi=None):
     """Bugün brifing henüz gösterilmediyse ve saat 05:00'i geçtiyse True."""
     simdi = simdi or datetime.datetime.now()
-    if not ACIK or simdi.hour < 5:
+    if not acik() or simdi.hour < 5:
         return False
     try:
         with open(_durum_dosyasi(), encoding="utf-8") as f:
@@ -48,7 +56,7 @@ def gosterildi(simdi=None):
 
 # ---------------------------------------------------------------- kaynaklar
 def _takvim():
-    from calendar_tools import get_events_on_date
+    from dodi.araclar.takvim import get_events_on_date
     etkinlikler = get_events_on_date.invoke({"tarih": "bugün"})
     satirlar = []
     for e in etkinlikler:
@@ -61,7 +69,7 @@ def _takvim():
 def _mailler():
     """(okunmamış sayısı, [önemli okunmamışların 'kimden: konu' satırları])"""
     from googleapiclient.discovery import build
-    from mail_tools import authenticate_gmail
+    from dodi.araclar.gmail import authenticate_gmail
     servis = build("gmail", "v1", credentials=authenticate_gmail(), cache_discovery=False)
     okunmamis = servis.users().messages().list(userId="me", q="is:unread in:inbox", maxResults=100).execute()
     sayi = len(okunmamis.get("messages", []))
@@ -81,11 +89,11 @@ def _mailler():
 
 
 def _hava():
-    import weather_tools
+    from dodi.araclar import hava
     anahtar = os.getenv("WEATHER_API_KEY")
     if not anahtar:
         raise RuntimeError("WEATHER_API_KEY yok")
-    s = weather_tools.havayi_getir(SEHIR, anahtar)
+    s = hava.havayi_getir(sehir(), anahtar)
     if not s.get("basarili"):
         raise RuntimeError(s.get("hata", "hava alınamadı"))
     return f"{s['sehir']}: {round(s['sicaklik'])}°C (hissedilen {round(s['hissedilen'])}°C), {s['durum']}"
@@ -93,7 +101,7 @@ def _hava():
 
 def _hatirlatmalar(simdi):
     bugun = simdi.date().isoformat()
-    return [f"• {h['zaman'][11:16]}  {h['metin']}" for h in dodi_hatirlatma.listele() if h["zaman"][:10] == bugun]
+    return [f"• {h['zaman'][11:16]}  {h['metin']}" for h in hatirlatma.listele() if h["zaman"][:10] == bugun]
 
 
 # ---------------------------------------------------------------- brifing
@@ -111,7 +119,7 @@ def brifing(simdi=None, kaynaklar=None):
             sonuc[ad] = is_.result(timeout=30)
         except Exception as e:
             hatalar.append(ad)
-            print(f"[Dodi] Brifing – {ad}: {e}")
+            log.warning("Brifing – %s: %s", ad, e)
 
     selam = "Günaydın" if simdi.hour < 12 else "İyi günler" if simdi.hour < 18 else "İyi akşamlar"
     parcalar = [f"☀️ {selam}! {simdi.day} {AYLAR[simdi.month - 1]} {GUNLER[simdi.weekday()]}"]
@@ -144,4 +152,4 @@ _KOMUT = re.compile(r"\b(brifing|briefing|günün\s+özeti|günü\s+özetle|gün
 
 
 def komut_mu(metin):
-    return bool(_KOMUT.search(dodi_rag._kucuk(metin)))
+    return bool(_KOMUT.search(rag._kucuk(metin)))

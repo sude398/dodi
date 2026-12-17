@@ -13,7 +13,7 @@ from langchain_core.tools import tool
 # API Ayarları (Sadece Gmail okuma ve gönderme yetkisi)
 SCOPES = ['https://www.googleapis.com/auth/gmail.modify']
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+from dodi.yollar import KOK as BASE_DIR   # token'lar proje kökünde
 # Takvim token'ı ile karışmaması için maile özel token dosyası:
 MAIL_TOKEN_PATH = os.path.join(BASE_DIR, 'mail_token.json')
 CREDENTIALS_PATH = os.path.join(BASE_DIR, 'credentials.json')
@@ -56,10 +56,7 @@ def get_emails_by_filter(filter_type: str = "Tümü", max_results: int = 25, sea
     """
     Gmail e-postalarını filtre tipine ve arama kelimesine göre listeler.
     """
-    import base64
     import re
-    from googleapiclient.discovery import build
-    from mail_tools import authenticate_gmail # Kendi yetkilendirme fonksiyonunuz
 
     creds = authenticate_gmail()
     service = build('gmail', 'v1', credentials=creds)
@@ -150,7 +147,6 @@ def get_emails_by_filter(filter_type: str = "Tümü", max_results: int = 25, sea
             zaman_damgasi = 0
             if tarih_ham:
                 try:
-                    import email.utils
                     dt = email.utils.parsedate_to_datetime(tarih_ham)
                     tarih_str = dt.strftime("%d/%m %H:%M")
                     zaman_damgasi = dt.timestamp()

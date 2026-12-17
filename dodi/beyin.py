@@ -1,25 +1,21 @@
+"""Dodi'nin beyni: her mesajı yerel bir yola (not, hatırlatma, belge, özet, web...) ya da Groq ajanına
+(mail/takvim) yönlendirir. Belge içeriği hiçbir zaman Groq'a gitmez."""
 import os
+import re
 import datetime
-import traceback
-from dotenv import load_dotenv
-import datetime
+import logging
 
 from langchain_core.messages import SystemMessage
 from langchain_groq import ChatGroq
-#from langchain_openai import ChatOpenAI
-from langgraph.prebuilt import create_react_agent
+from langchain.agents import create_agent
 
-# calendar_tools.py ve mail_tools.py dosyalarından fonksiyonları içeri aktarıyoruz
-from calendar_tools import (
-    authenticate_google_calendar, get_upcoming_events, get_events_on_date, create_event, delete_event,
-    tarih_ve_saati_coz, son_islemi_geri_al, son_islemi_getir, 
-    bugunku_islemleri_getir, gecmisi_ozetle, son_eklenen_etkinlik
-)
-from mail_tools import get_emails_by_filter, toggle_mail_star, mark_as_read, trash_email
-import dodi_guvenlik
+from dodi import yollar  # noqa: F401  (.env'i yükler)
+from dodi import rag, hatirlatma, mail_ekleri, brifing, guvenlik
+from dodi.araclar.takvim import (get_upcoming_events, get_events_on_date, create_event, delete_event,
+                                  son_islemi_geri_al)
+from dodi.araclar.gmail import get_emails_by_filter, toggle_mail_star, mark_as_read, trash_email
 
-# .env dosyasındaki API Key'i yükler (hangi klasörden çalıştırılırsa çalıştırılsın)
-load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+log = logging.getLogger(__name__)
 
 # Ajanın hafızasını tutacağımız liste
 sohbet_gecmisi = []
@@ -37,7 +33,6 @@ tools = [
     get_emails_by_filter, toggle_mail_star, mark_as_read, trash_email
 ]
 
-import datetime
 
 def sistem_talimati_olustur():
     simdi = datetime.datetime.now()
@@ -61,18 +56,19 @@ asla o tarihi veya ona yakın bir tarihi kullanma.
 5. Kullanıcı sana teşekkür ederse veya selam verirse samimi ve doğal bir şekilde yanıt ver.
 6. Bir takvim işlemini geri almak istediğinde delete_event'i kendi uydurduğun bir event_id ile ASLA çağırma.
    Bunun yerine mutlaka son_islemi_geri_al aracını kullan; o araç doğru event_id'yi kendisi bulur.
-""" + dodi_guvenlik.SISTEM_KURALI
+""" + guvenlik.SISTEM_KURALI
 
 # 4. LangGraph ajanı. Araçlar güvenlik katmanıyla sarılır: silme her zaman, mail okunduktan sonraki
 #    yazma işlemleri de kullanıcı onayı ister; mail içerikleri "güvenilmeyen veri" olarak işaretlenir.
-agent_executor = create_react_agent(llm, [dodi_guvenlik.koru(t) for t in tools])
+# (Sistem talimatı her istekte yeniden üretilir: içinde o anki tarih/saat var; mesajların başına eklenir.)
+agent_executor = create_agent(llm, [guvenlik.koru(t) for t in tools])
 
 # 5. Groq ajanı (mail + takvim). Belgelerin içeriği buraya hiç gelmez.
 def _ajan_cevabi(user_input: str) -> str:
     global sohbet_gecmisi
     
     try:
-        dodi_guvenlik.istek_baslat()                  # her istekte "mail okundu" bayrağı sıfırlanır
+        guvenlik.istek_baslat()                  # her istekte "mail okundu" bayrağı sıfırlanır
         # Kullanıcının mesajını hafızaya ekle
         sohbet_gecmisi.append(("user", user_input))
         
@@ -96,11 +92,10 @@ def _ajan_cevabi(user_input: str) -> str:
         return ajan_cevabi
         
     except Exception as e:
-        traceback.print_exc()
+        log.exception("Groq ajanı hata verdi")
         return f"Ajan işlem yaparken bir hata oluştu: {str(e)}"
 
 # 6. YÖNLENDİRİCİ: Soru belgelerle mi ilgili (yerel model) yoksa mail/takvim mi (Groq)?
-import dodi_rag
 
 BELGE_KELIMELERI = ("belge", "doküman", "döküman", "dosya", "pdf", "makale", "slayt", "sunum",
                     "rapor", "notlarım", "notlarımda", "ders not", "document", "my docs", "my files")
@@ -109,12 +104,7 @@ MAIL_TAKVIM_KELIMELERI = ("mail", "e-posta", "eposta", "gelen kutu", "takvim", "
                           "calendar", "email", "inbox", "meeting", "event")
 OZET_KELIMELERI = ("özetle", "özet", "summarize", "summary", "anlat", "ne diyor")
 
-import dodi_hatirlatma
-import dodi_mail_ekleri
-import dodi_brifing
-
 # Notlar: "not al: yarın 10'da dişçi", "şunu not et: ...", "anneme çiçek al diye not al"
-import re
 _NOT_BAS = re.compile(r"^\s*(lütfen\s+)?((şunu|bunu)\s+)?(not\s*(al|et|ekle)|aklında\s+tut|unutma)\b\s*[:,\-–]?\s*(?P<m>.+)$",
                       re.I | re.S)
 _NOT_SON = re.compile(r"^(?P<m>.+?)[\s,.]*(diye\s+)?(not\s*(al|et)|aklında\s+tut)\s*[.!]?\s*$", re.I | re.S)
@@ -132,7 +122,7 @@ def _not_metni(user_input: str):
     for desen in (_NOT_BAS, _NOT_SON):
         m = desen.match(user_input.strip())
         metin = m.group("m").strip() if m else ""
-        if len(metin) >= 2 and dodi_rag._kucuk(metin).strip(" .,:") not in ("bunu", "şunu", "bunları", "şunları", "lütfen"):
+        if len(metin) >= 2 and rag._kucuk(metin).strip(" .,:") not in ("bunu", "şunu", "bunları", "şunları", "lütfen"):
             return metin
     return None
 
@@ -140,17 +130,17 @@ def _not_metni(user_input: str):
 def yonlendir(user_input: str):
     """('not_ekle', metin) | ('not_liste', None) | ('not_sil', None) | ('web', (url, ozet_mi))
        | ('ozet', yol) | ('belge', (sonuclar, arama_sorusu)) | ('ajan', None)"""
-    k = dodi_rag._kucuk(user_input)
+    k = rag._kucuk(user_input)
     mail_takvim = any(w in k for w in MAIL_TAKVIM_KELIMELERI)
 
     # Hatırlatmalar, notlar ve web sayfaları: Ollama gerekmeden, yerelde karar verilir
-    if dodi_brifing.komut_mu(user_input):
+    if brifing.komut_mu(user_input):
         return "brifing", None
-    hk = dodi_hatirlatma.komut_mu(user_input)
+    hk = hatirlatma.komut_mu(user_input)
     if hk:
         return "hatirlatma_" + hk, None
-    if dodi_mail_ekleri.komut_mu(user_input):         # "Ahmet'ten gelen maildeki eki belgelerime ekle"
-        return "mail_ekle", dodi_mail_ekleri.sorgu_olustur(user_input)
+    if mail_ekleri.komut_mu(user_input):         # "Ahmet'ten gelen maildeki eki belgelerime ekle"
+        return "mail_ekle", mail_ekleri.sorgu_olustur(user_input)
     if _NOT_SIL.search(k):
         return "not_sil", None
     if _NOT_LISTE.search(k):
@@ -168,10 +158,10 @@ def yonlendir(user_input: str):
         # Devam sorusu mu? Önceki tur belge sohbetiyse soruyu tek başına anlaşılır hale getir.
         # Yeniden yazılmış soru SADECE yerel aramada kullanılır; Groq'a hep kullanıcının kendi cümlesi gider.
         arama = user_input
-        if _son_yol in ("belge", "ozet") and not mail_takvim and dodi_rag.gecmis_getir():
-            arama = dodi_rag.bagimsiz_soru(user_input)
-        ka = dodi_rag._kucuk(arama)
-        dosya = dodi_rag.dosya_bul(user_input) or dodi_rag.dosya_bul(arama)   # dosya adı çeviride bozulabilir
+        if _son_yol in ("belge", "ozet") and not mail_takvim and rag.gecmis_getir():
+            arama = rag.bagimsiz_soru(user_input)
+        ka = rag._kucuk(arama)
+        dosya = rag.dosya_bul(user_input) or rag.dosya_bul(arama)   # dosya adı çeviride bozulabilir
         if dosya and any(w in ka or w in k for w in OZET_KELIMELERI):
             return "ozet", dosya
         if dosya or any(w in ka for w in BELGE_KELIMELERI):
@@ -180,27 +170,27 @@ def yonlendir(user_input: str):
             return "ajan", None
         # Yerel arama, internete gitmez. Yeniden yazılmış soru tutmazsa kullanıcının kendi cümlesi de denenir.
         for sorgu in dict.fromkeys([arama, user_input]):
-            sonuclar = dodi_rag.ara(sorgu)
+            sonuclar = rag.ara(sorgu)
             # Anlamca çok yakın bir parça var, ya da soru kelimelerinin neredeyse hepsi bir belgede geçiyor
-            if sonuclar and (max(s["skor"] for s in sonuclar) >= dodi_rag.BENZERLIK_ESIGI or any(
-                    s["kapsama"] >= 0.9 and s["skor"] >= dodi_rag.BENZERLIK_ESIGI * 0.8 for s in sonuclar)):
+            if sonuclar and (max(s["skor"] for s in sonuclar) >= rag.BENZERLIK_ESIGI or any(
+                    s["kapsama"] >= 0.9 and s["skor"] >= rag.BENZERLIK_ESIGI * 0.8 for s in sonuclar)):
                 return "belge", (sonuclar, sorgu)
     except Exception:
-        traceback.print_exc()                          # Ollama kapalıysa normal ajana düş
+        log.exception("Yerel arama başarısız; istek ajana gidiyor")   # ör. Ollama kapalı
     return "ajan", None
 
 
 def _notlari_listele():
-    notlar = dodi_rag.notlari_getir()
+    notlar = rag.notlari_getir()
     if not notlar:
         return "Henüz hiç notun yok. \"not al: ...\" diyerek ekleyebilirsin."
-    satirlar = [f"• {dodi_rag.kaynak_adi(y).removeprefix('📝 Not – ')}: {m}" for y, m in notlar[-20:]]
+    satirlar = [f"• {rag.kaynak_adi(y).removeprefix('📝 Not – ')}: {m}" for y, m in notlar[-20:]]
     ek = f"\n(… toplam {len(notlar)} not, son 20'si gösterildi)" if len(notlar) > 20 else ""
     return "📝 Notların:\n" + "\n".join(satirlar) + ek
 
 
 def _hatirlatma_cevabi(yol, user_input):
-    H = dodi_hatirlatma
+    H = hatirlatma
     if yol == "hatirlatma_ekle":
         sonuc = H.zamani_coz(user_input)
         if not sonuc:
@@ -220,14 +210,14 @@ def _hatirlatma_cevabi(yol, user_input):
     # iptal: sözü geçen kelimelerle eşleşeni bul
     if not bekleyen:
         return "⏰ İptal edilecek hatırlatma yok."
-    k = dodi_rag._kucuk(user_input)
+    k = rag._kucuk(user_input)
     if re.search(r"\b(hepsi|hepsini|tüm|bütün)", k):
         for h in bekleyen: H.sil(h["id"])
         return f"🗑 {len(bekleyen)} hatırlatmanın hepsini iptal ettim."
     kelimeler = {w for w in re.findall(r"\w+", k) if len(w) > 2 and not re.match(
         r"hatırla|iptal|sil|kaldır|edin|lütfen|şunu|bunu|olan|benim", w)}
     def eslesir(h):                                    # "çay" ~ "çayı", "dişçi" ~ "dişçiyi"
-        sozler = re.findall(r"\w+", dodi_rag._kucuk(h["metin"]))
+        sozler = re.findall(r"\w+", rag._kucuk(h["metin"]))
         return any(min(len(a), len(b)) >= 3 and (a.startswith(b) or b.startswith(a)) for a in kelimeler for b in sozler)
     eslesen = [h for h in bekleyen if eslesir(h)]
     if len(eslesen) == 1 or (not eslesen and len(bekleyen) == 1 and not kelimeler):
@@ -245,26 +235,26 @@ def dodi_cevap_akisi(user_input: str, durum=None):
     durum(metin): uzun işlerde "bölüm 2/5 okunuyor" gibi ara bilgiler.
     """
     global _son_yol
-    dodi_rag.son_kaynaklar.clear()
+    rag.son_kaynaklar.clear()
     if durum: durum("⏳ Dodi düşünüyor...")
     yol, veri = yonlendir(user_input)
     _son_yol = yol
     try:
         if yol == "brifing":
             if durum: durum("⏳ Takvim, mail ve hava durumuna bakıyorum...")
-            yield dodi_brifing.brifing()
+            yield brifing.brifing()
             return
         if yol.startswith("hatirlatma_"):
             yield _hatirlatma_cevabi(yol, user_input)
             return
         if yol == "mail_ekle":
             if durum: durum("⏳ Mail aranıyor...")
-            bulunan = dodi_mail_ekleri.mail_bul(veri)
+            bulunan = mail_ekleri.mail_bul(veri)
             if not bulunan:
                 yield f"✉️ Bu tarife uyan mail bulamadım (Gmail araması: {veri})."
                 return
             if durum: durum("⏳ Mail ve ekleri indiriliyor, indeksleniyor (yerel)...")
-            s = dodi_mail_ekleri.maili_belgelere_ekle(bulunan[0])
+            s = mail_ekleri.maili_belgelere_ekle(bulunan[0])
             ekler = [d for d in s["dosyalar"] if d != "mail.md"]
             cevap = f"✉️ Belgelerine ekledim: \"{s['konu']}\" ({s['kimden']})\n"
             cevap += ("📎 Ekler: " + ", ".join(ekler)) if ekler else "Ekinde okunabilir dosya yoktu, mail metnini ekledim."
@@ -273,25 +263,25 @@ def dodi_cevap_akisi(user_input: str, durum=None):
             yield cevap + "\nArtık bu mail ve ekleri hakkında soru sorabilirsin."
             return
         if yol == "not_ekle":
-            dodi_rag.not_ekle(veri)
+            rag.not_ekle(veri)
             yield f"📝 Not aldım: {veri}\n(Sadece bu bilgisayarda saklanıyor; sonra \"notlarımda ... var mı?\" diye sorabilirsin.)"
             return
         if yol == "not_liste":
             yield _notlari_listele()
             return
         if yol == "not_sil":
-            notlar = dodi_rag.notlari_getir()
+            notlar = rag.notlari_getir()
             if not notlar:
                 yield "Silinecek not yok."
                 return
-            dodi_rag.not_sil(notlar[-1][0])
+            rag.not_sil(notlar[-1][0])
             yield f"🗑 Son notu sildim: {notlar[-1][1]}"
             return
         if yol == "web_guncelle":
-            if not dodi_rag.web_listesi():
+            if not rag.web_listesi():
                 yield "🌐 Eklenmiş web sayfası yok. Bir link yapıştırarak ekleyebilirsin."
                 return
-            s = dodi_rag.web_guncelle(0, durum)
+            s = rag.web_guncelle(0, durum)
             cevap = f"🌐 {s['bakilan']} sayfaya baktım. "
             cevap += ("Değişenler: " + ", ".join(s["degisen"])) if s["degisen"] else "Hiçbiri değişmemiş."
             if s["hatali"]:
@@ -300,14 +290,14 @@ def dodi_cevap_akisi(user_input: str, durum=None):
             return
         if yol == "web":
             url, ozet_mi = veri
-            sonuc = dodi_rag.web_ekle(url, durum)
+            sonuc = rag.web_ekle(url, durum)
             if ozet_mi:
                 _son_yol = "ozet"
                 cevap = ""
-                for parca in dodi_rag.dosyayi_ozetle_akis(sonuc["dosya"], user_input, durum):
+                for parca in rag.dosyayi_ozetle_akis(sonuc["dosya"], user_input, durum):
                     cevap += parca
                     yield parca
-                dodi_rag.gecmis_ekle(user_input, cevap)
+                rag.gecmis_ekle(user_input, cevap)
             else:
                 yield (f"🌐 Sayfayı ekledim: {sonuc['baslik']} ({sonuc['parca']} parça)\n"
                        f"Artık bu sayfa hakkında soru sorabilirsin. Güncellemek için linki tekrar gönder.")
@@ -315,27 +305,27 @@ def dodi_cevap_akisi(user_input: str, durum=None):
         if yol == "ozet":
             if durum: durum("⏳ Belge özetleniyor (yerel model)...")
             cevap = ""
-            for parca in dodi_rag.dosyayi_ozetle_akis(veri, user_input, durum):
+            for parca in rag.dosyayi_ozetle_akis(veri, user_input, durum):
                 cevap += parca
                 yield parca
-            dodi_rag.gecmis_ekle(user_input, cevap)
+            rag.gecmis_ekle(user_input, cevap)
             return
         if yol == "belge":
             sonuclar, arama = veri
             if durum: durum("⏳ Belgelerine bakıyorum (yerel model)...")
             if sonuclar is None:
-                sonuclar = dodi_rag.ara(arama)
+                sonuclar = rag.ara(arama)
             cevap = ""
-            for parca in dodi_rag.belgelerden_cevapla_akis(user_input, sonuclar, dodi_rag.gecmis_getir()):
+            for parca in rag.belgelerden_cevapla_akis(user_input, sonuclar, rag.gecmis_getir()):
                 cevap += parca
                 yield parca
-            dodi_rag.gecmis_ekle(user_input, cevap)
+            rag.gecmis_ekle(user_input, cevap)
             return
-    except dodi_rag.OllamaYok as e:
+    except rag.OllamaYok as e:
         yield str(e)
         return
     except Exception as e:
-        traceback.print_exc()
+        log.exception("Yerel yol '%s' hata verdi", yol)
         yield f"❌ {e}" if yol == "web" else f"\nBelgeleri okurken hata oluştu: {e}"
         return
     yield _ajan_cevabi(user_input)

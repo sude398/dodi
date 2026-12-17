@@ -18,7 +18,7 @@ import pytest
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, KOK)
 
-import dodi_rag  # noqa: E402
+from dodi import rag  # noqa: E402
 
 
 def pytest_configure(config):
@@ -28,7 +28,7 @@ def pytest_configure(config):
 
 def _ollama_acik():
     try:
-        return dodi_rag._ollama_calisiyor()
+        return rag._ollama_calisiyor()
     except Exception:
         return False
 
@@ -41,25 +41,27 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(groq_atla)
         if "ollama" in item.keywords and ollama_atla:
             item.add_marker(ollama_atla)
+        if "arayuz" in item.keywords and os.getenv("DODI_ARAYUZ_TEST") != "1":
+            item.add_marker(pytest.mark.skip(reason="Arayüz testi ekranda pencere açar: DODI_ARAYUZ_TEST=1"))
 
 
 @pytest.fixture
 def veri(tmp_path):
     """Her test kendi boş dodi_data klasörünü kullanır."""
-    dodi_rag.veri_dizinini_ayarla(tmp_path / "dodi_data")
+    rag.veri_dizinini_ayarla(tmp_path / "dodi_data")
     yield tmp_path / "dodi_data"
-    dodi_rag.veri_dizinini_ayarla(os.path.join(KOK, "dodi_data"))
+    rag.veri_dizinini_ayarla(os.path.join(KOK, "dodi_data"))
 
 
 @pytest.fixture
 def beyin(monkeypatch):
-    """dodi_brain; Groq ajanı yerine sahte cevap (testler Groq'a gitmez)."""
-    import dodi_brain
+    """beyin; Groq ajanı yerine sahte cevap (testler Groq'a gitmez)."""
+    from dodi import beyin
     giden = []
-    monkeypatch.setattr(dodi_brain, "_ajan_cevabi", lambda q: giden.append(q) or "(GROQ)")
-    monkeypatch.setattr(dodi_brain, "_son_yol", None)
-    dodi_brain.groqa_giden = giden
-    return dodi_brain
+    monkeypatch.setattr(beyin, "_ajan_cevabi", lambda q: giden.append(q) or "(GROQ)")
+    monkeypatch.setattr(beyin, "_son_yol", None)
+    beyin.groqa_giden = giden
+    return beyin
 
 
 @pytest.fixture

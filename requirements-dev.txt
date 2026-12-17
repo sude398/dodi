@@ -1,3 +1,4 @@
-# Geliştirme: testler.  Çalıştır: .venv/bin/python -m pytest
+# Geliştirme: testler ve statik kontrol.  Çalıştır: python -m pytest
 -r requirements.txt
 pytest>=8
+pyflakes

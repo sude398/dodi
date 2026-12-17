@@ -1,3 +1,4 @@
+"""OpenWeatherMap hava durumu."""
 import requests
 
 def havayi_getir(sehir_adi, api_key, dil="tr", birim="metric"):
@@ -10,7 +11,7 @@ def havayi_getir(sehir_adi, api_key, dil="tr", birim="metric"):
     if not sehir_adi.strip():
         return {"basarili": False, "hata": "Lütfen bir şehir adı girin."}
         
-    url = "http://api.openweathermap.org/data/2.5/weather"
+    url = "https://api.openweathermap.org/data/2.5/weather"
     parametreler = {
         "q": sehir_adi,
         "appid": api_key,
@@ -19,7 +20,7 @@ def havayi_getir(sehir_adi, api_key, dil="tr", birim="metric"):
     }
     
     try:
-        response = requests.get(url, params=parametreler)
+        response = requests.get(url, params=parametreler, timeout=10)
         veri = response.json()
         
         # API'den olumlu (200 OK) cevap geldiyse
