@@ -21,3 +21,7 @@ openpyxl>=3.1.5
 pypdfium2>=5.15.2   # taranmış PDF sayfalarını OCR için görsele çevirir
 watchdog>=7.1.1     # belge klasörlerini izler
 trafilatura>=2.4.0  # web sayfalarından okunabilir metin çıkarır
+# Ses (yerel): konuşmayı yazıya çevirme + cevabı seslendirme
+faster-whisper>=1.2.1
+piper-tts>=1.9.2
+sounddevice>=0.5.6; sys_platform == "win32"   # Windows'ta mikrofon; Linux pw-record/arecord kullanır

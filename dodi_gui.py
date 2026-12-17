@@ -15,6 +15,7 @@ import dodi_rag
 import dodi_hatirlatma
 import dodi_mail_ekleri
 import dodi_kaynak_ac
+import dodi_ses
 import subprocess
 import signal
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -394,6 +395,18 @@ class DodiApp(ctk.CTk):
 
         self.send_btn = ctk.CTkButton(self.bottom_frame, text="➤", width=40, height=40, hover_color="#5F6368", corner_radius=10, fg_color="#80868B", text_color="white", command=self.send_message)
         self.send_btn.pack(side="right")
+
+        # Ses: 🎤 bas-konuş-bas (yerel Whisper), 🔊 cevapları sesli oku (yerel Piper)
+        self.sesli_cevap = False
+        self.kaydedici = None
+        self.ses_btn = ctk.CTkButton(self.bottom_frame, text="🔇", width=40, height=40, corner_radius=10,
+                                     fg_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR, hover_color="#E0E0E0",
+                                     command=self.sesli_cevap_degistir)
+        self.ses_btn.pack(side="right", padx=(0, 6))
+        self.mikrofon_btn = ctk.CTkButton(self.bottom_frame, text="🎤", width=40, height=40, corner_radius=10,
+                                          fg_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR, hover_color="#E0E0E0",
+                                          command=self.mikrofon_tikla)
+        self.mikrofon_btn.pack(side="right", padx=(0, 6))
 
     # ==================== INTERAKTİF CALENDAR PANELİ ====================
     def init_calendar_ui(self):
@@ -1565,6 +1578,63 @@ class DodiApp(ctk.CTk):
             cursor_pos = self.chat_entry.index(ctk.INSERT)
             self.chat_entry.delete(0, 'end'); self.chat_entry.insert(0, metin); self.chat_entry.icursor(cursor_pos)
 
+    # ==================== SES ====================
+    def sesli_cevap_degistir(self):
+        self.sesli_cevap = not self.sesli_cevap
+        self.ses_btn.configure(text="🔊" if self.sesli_cevap else "🔇")
+        if self.sesli_cevap:
+            threading.Thread(target=dodi_ses.isit, daemon=True).start()   # ses modelini önceden yükle
+        else:
+            dodi_ses.sustur()
+
+    def mikrofon_tikla(self):
+        if self.kaydedici is None:
+            dodi_ses.sustur()
+            try:
+                self.kaydedici = dodi_ses.Kaydedici()
+                self.kaydedici.baslat()
+            except Exception as e:
+                self.kaydedici = None
+                self.add_message(f"❌ Mikrofon açılamadı: {e}")
+                return
+            self.mikrofon_btn.configure(text="⏹", fg_color="#E53935", text_color="white")
+            self.chat_entry.delete(0, "end")
+            self.chat_entry.configure(placeholder_text="🎙 Dinliyorum... bitince tekrar bas")
+            threading.Thread(target=dodi_ses._whisper_al, daemon=True).start()   # konuşurken model yüklensin
+            kayit = self.kaydedici
+            self.after(dodi_ses.EN_UZUN_KAYIT * 1000, lambda: self.kaydedici is kayit and self.mikrofon_tikla())
+            return
+        kaydedici, self.kaydedici = self.kaydedici, None
+        self.mikrofon_btn.configure(text="⏳", fg_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR, state="disabled")
+        self.chat_entry.configure(placeholder_text="⏳ Yazıya çevriliyor (yerel)...")
+        def calis():
+            metin, hata = "", None
+            try:
+                yol = kaydedici.bitir()
+                try:
+                    if dodi_ses.gurultu_mu(yol):
+                        hata = ("Mikrofondan sadece gürültü geliyor. Ayarlar > Ses > Giriş'ten doğru mikrofonu "
+                                "seçip seviyesini kontrol et.")
+                    else:
+                        metin = dodi_ses.yaziya_cevir(yol)
+                finally:
+                    os.remove(yol)
+            except Exception as e:
+                hata = f"Ses yazıya çevrilemedi: {e}"
+            def bitti():
+                self.mikrofon_btn.configure(text="🎤", state="normal")
+                self.chat_entry.configure(placeholder_text="e.g. dentist Friday at 2pm...")
+                if hata:
+                    self.add_message(f"❌ {hata}")
+                elif not metin:
+                    self.add_message("🎤 Bir şey duyamadım, tekrar dener misin?")
+                else:
+                    self.chat_entry.delete(0, "end")
+                    self.chat_entry.insert(0, metin)
+                    self.send_message()
+            self.after(0, bitti)
+        threading.Thread(target=calis, daemon=True).start()
+
     def send_message(self):
         text = self.chat_entry.get().strip()
         if text:
@@ -1591,6 +1661,11 @@ class DodiApp(ctk.CTk):
         kaynaklar = list(dodi_rag.son_kaynaklar)
         if kaynaklar:
             self.after(0, self._kaynak_butonlari, kaynaklar)
+        if self.sesli_cevap and metin.strip():
+            try:
+                dodi_ses.oku(metin)
+            except Exception as e:
+                print(f"[Dodi] Sesli okuma: {e}")
         self.after(0, self.docs_listeyi_yenile)      # sohbetten not/web sayfası eklenmiş olabilir
         self.after(0, self.notes_yenile)
 

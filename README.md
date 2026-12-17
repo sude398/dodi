@@ -41,6 +41,17 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
 - İndeks ve klasör listesi `dodi_data/` içinde, her bilgisayarda ayrı (git'e gitmez).
 - Modeli değiştirmek için `.env`: `DODI_LLM=...`, `DODI_EMBED=...`
 
+## Hatırlatmalar, mailler, ses
+- **Hatırlatma:** `yarın 10'da dişçiyi hatırlat`, `20 dakika sonra çayı hatırlat`, `hatırlatmalarımı göster`,
+  `dişçi hatırlatmasını iptal et`. Zamanı gelince açılır pencere (10 dk ertele), Linux'ta masaüstü bildirimi.
+- **Mail → belgeler:** eki olan mail kartında 📎, ya da `Ahmet'ten gelen maildeki eki belgelerime ekle`.
+  Mail metni ve ekleri `dodi_data/mail/` altına iner, sonra "faturanın tutarı neydi?" diye sorulabilir.
+- **Kaynaklar tıklanabilir:** cevabın altındaki ↗ butonları PDF'i ilgili sayfada, web sayfasını tarayıcıda açar.
+- **Web sayfaları** haftada bir kendiliğinden güncellenir; hemen güncellemek için `web sayfalarımı güncelle`.
+- **Ses (yerel):** 🎤 bas, konuş, tekrar bas → Whisper yazıya çevirir ve gönderir. 🔊 açıkken cevaplar
+  Piper ile Türkçe okunur. İlk kullanımda modeller iner (Whisper small ≈ 480 MB, ses ≈ 60 MB).
+  `.env`: `DODI_WHISPER=medium` (daha doğru, daha yavaş), `DODI_SES=tr_TR-fahrettin-medium`.
+
 ## İş akışı
 Ubuntu'da geliştir → `git commit` + `git push` → Windows'ta `git pull`.
 

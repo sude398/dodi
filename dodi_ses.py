@@ -1,0 +1,237 @@
+"""
+Dodi'nin sesi: konuşmayı yazıya çevirme (Whisper) ve cevabı seslendirme (Piper). İkisi de yerel çalışır.
+
+- Kayıt: Linux'ta pw-record / arecord (PortAudio gerekmez), Windows'ta sounddevice.
+- Yazıya çevirme: faster-whisper, işlemcide (int8); ekran kartı Ollama'ya kalsın.
+  Model ilk kullanımda indirilir (small ≈ 480 MB). .env: DODI_WHISPER=base|small|medium
+- Seslendirme: Piper, Türkçe ses (tr_TR-dfki-medium ≈ 60 MB, ilk kullanımda dodi_data/sesler'e indirilir).
+  .env: DODI_SES=tr_TR-fahrettin-medium gibi başka bir Piper sesi.
+- Çalma: Linux'ta pw-play / aplay, Windows'ta winsound (Python ile gelir).
+"""
+import os
+import re
+import sys
+import time
+import wave
+import shutil
+import tempfile
+import threading
+import subprocess
+
+import dodi_rag
+
+IS_WINDOWS = sys.platform.startswith("win")
+WHISPER_MODEL = os.getenv("DODI_WHISPER", "small")
+SES_ADI = os.getenv("DODI_SES", "tr_TR-dfki-medium")
+ORNEKLEME = 16000          # Whisper 16 kHz mono ister
+EN_UZUN_KAYIT = 60         # saniye
+
+_whisper = None
+_ses = None
+_yukleme_kilidi = threading.Lock()
+_calan = None              # Linux'ta çalan pw-play süreci
+
+
+# ---------------------------------------------------------------- kayıt
+class Kaydedici:
+    """baslat() ile kayda başlar, bitir() ile durdurup wav dosyasının yolunu döner."""
+
+    def __init__(self):
+        self.yol = None
+        self._surec = None
+        self._akis = None
+        self._kareler = []
+        self._baslangic = 0
+
+    @staticmethod
+    def linux_komutu(yol):
+        if shutil.which("pw-record"):
+            return ["pw-record", "--rate", str(ORNEKLEME), "--channels", "1", "--format", "s16", yol]
+        if shutil.which("parecord"):
+            return ["parecord", "--rate", str(ORNEKLEME), "--channels", "1", "--format", "s16le",
+                    "--file-format=wav", yol]
+        if shutil.which("arecord"):
+            return ["arecord", "-q", "-f", "S16_LE", "-r", str(ORNEKLEME), "-c", "1", yol]
+        return None
+
+    def baslat(self):
+        fd, self.yol = tempfile.mkstemp(prefix="dodi_kayit_", suffix=".wav")
+        os.close(fd)
+        self._baslangic = time.monotonic()
+        if IS_WINDOWS:
+            import sounddevice as sd
+            self._kareler = []
+            self._akis = sd.InputStream(samplerate=ORNEKLEME, channels=1, dtype="int16",
+                                        callback=lambda veri, *_: self._kareler.append(veri.copy()))
+            self._akis.start()
+        else:
+            komut = self.linux_komutu(self.yol)
+            if not komut:
+                raise RuntimeError("Ses kaydı için pw-record ya da arecord bulunamadı (sudo apt install pipewire-bin).")
+            self._surec = subprocess.Popen(komut, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+
+    def sure(self):
+        return time.monotonic() - self._baslangic
+
+    def bitir(self):
+        if IS_WINDOWS and self._akis:
+            self._akis.stop(); self._akis.close()
+            import numpy as np
+            veri = np.concatenate(self._kareler) if self._kareler else np.zeros((0, 1), dtype="int16")
+            with wave.open(self.yol, "wb") as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(ORNEKLEME)
+                w.writeframes(veri.tobytes())
+        elif self._surec:
+            self._surec.terminate()
+            try:
+                self._surec.wait(3)
+            except subprocess.TimeoutExpired:
+                self._surec.kill()
+            if self._surec.returncode not in (0, -15, 1) and not os.path.getsize(self.yol):
+                hata = self._surec.stderr.read().decode(errors="replace")[:200]
+                raise RuntimeError(f"Kayıt başarısız: {hata}")
+        return self.yol
+
+
+# ---------------------------------------------------------------- yazıya çevirme
+def _whisper_al():
+    global _whisper
+    with _yukleme_kilidi:
+        if _whisper is None:
+            from faster_whisper import WhisperModel
+            _whisper = WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8",
+                                    cpu_threads=max(2, (os.cpu_count() or 4) // 2))
+    return _whisper
+
+
+def isit():
+    """Modelleri arka planda yükler (ilk kullanımda indirir); ilk konuşma beklemesin."""
+    try:
+        _whisper_al()
+        _ses_al()
+    except Exception as e:
+        print(f"[Dodi] Ses modelleri yüklenemedi: {e}")
+
+
+def wav_oku(yol):
+    """WAV'ı 16 kHz mono float32 diziye çevirir (faster-whisper'ın av bağımlılığına gerek kalmaz)."""
+    import numpy as np
+    with wave.open(yol, "rb") as w:
+        kanal, genislik, hiz = w.getnchannels(), w.getsampwidth(), w.getframerate()
+        ham = w.readframes(w.getnframes())
+    if genislik != 2:
+        raise ValueError("Sadece 16 bit WAV destekleniyor.")
+    veri = np.frombuffer(ham, dtype="<i2").astype(np.float32) / 32768.0
+    if kanal > 1:
+        veri = veri.reshape(-1, kanal).mean(axis=1)
+    if hiz != ORNEKLEME and len(veri):
+        hedef = int(len(veri) * ORNEKLEME / hiz)
+        veri = np.interp(np.linspace(0, len(veri) - 1, hedef), np.arange(len(veri)), veri).astype(np.float32)
+    return veri
+
+
+def gurultu_mu(wav_yolu):
+    """Kayıt baştan sona tam ölçekli gürültüyse (yanlış ya da arızalı mikrofon girişi) True."""
+    import numpy as np
+    veri = wav_oku(wav_yolu)
+    return len(veri) > ORNEKLEME // 2 and float(np.abs(veri).mean()) > 0.3
+
+
+def yaziya_cevir(wav_yolu, dil="tr"):
+    """Kaydı yazıya çevirir. Konuşma yoksa boş metin döner."""
+    segmentler, _ = _whisper_al().transcribe(
+        wav_oku(wav_yolu), language=dil, beam_size=5, vad_filter=True,
+        vad_parameters={"min_silence_duration_ms": 500},
+        initial_prompt="Dodi, belgelerim, takvim, mail, hatırlat, not al, özetle.")
+    return " ".join(s.text.strip() for s in segmentler).strip()
+
+
+# ---------------------------------------------------------------- seslendirme
+def _ses_dosyalari():
+    klasor = os.path.join(dodi_rag.DATA_DIR, "sesler")
+    return klasor, os.path.join(klasor, SES_ADI + ".onnx")
+
+
+def _ses_indir():
+    """Piper sesini Hugging Face'teki resmi rhasspy/piper-voices deposundan indirir."""
+    import requests
+    klasor, onnx = _ses_dosyalari()
+    os.makedirs(klasor, exist_ok=True)
+    dil, isim, kalite = re.match(r"([a-z]{2}_[A-Z]{2})-(.+)-(\w+)$", SES_ADI).groups()
+    taban = (f"https://huggingface.co/rhasspy/piper-voices/resolve/main/"
+             f"{dil.split('_')[0]}/{dil}/{isim}/{kalite}/{SES_ADI}")
+    for uzanti in (".onnx.json", ".onnx"):
+        hedef = os.path.join(klasor, SES_ADI + uzanti)
+        if os.path.exists(hedef):
+            continue
+        with requests.get(taban + uzanti, stream=True, timeout=60) as c:
+            c.raise_for_status()
+            with open(hedef + ".part", "wb") as f:
+                for parca in c.iter_content(1 << 16):
+                    f.write(parca)
+        os.replace(hedef + ".part", hedef)
+    return onnx
+
+
+def _ses_al():
+    global _ses
+    with _yukleme_kilidi:
+        if _ses is None:
+            _, onnx = _ses_dosyalari()
+            if not (os.path.exists(onnx) and os.path.exists(onnx + ".json")):
+                onnx = _ses_indir()
+            from piper import PiperVoice
+            _ses = PiperVoice.load(onnx)
+    return _ses
+
+
+_EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F]")
+
+
+def okunacak_metin(metin):
+    """Cevabı sesli okumaya hazırlar: kaynak listesi, [1] atıfları, emoji ve markdown işaretleri atılır."""
+    metin = re.split(r"\n\s*📚 Kaynak", metin)[0]
+    metin = re.sub(r"\[\d+(?:,\s*\d+)*\]", "", metin)
+    metin = re.sub(r"https?://\S+", "bağlantı", metin)
+    metin = _EMOJI.sub("", metin)
+    metin = re.sub(r"[*_`#>]+", "", metin)
+    metin = re.sub(r"^\s*[-•]\s*", "", metin, flags=re.M)
+    metin = re.sub(r"\n{2,}", ".\n", metin)
+    return re.sub(r"[ \t]+", " ", metin).strip()
+
+
+def seslendir_dosyaya(metin, yol):
+    with wave.open(yol, "wb") as w:
+        _ses_al().synthesize_wav(metin, w)
+    return yol
+
+
+def sustur():
+    """Çalan sesi durdurur."""
+    global _calan
+    if IS_WINDOWS:
+        import winsound
+        winsound.PlaySound(None, winsound.SND_PURGE)
+    elif _calan and _calan.poll() is None:
+        _calan.terminate()
+    _calan = None
+
+
+def oku(metin):
+    """Metni seslendirip çalar (arka planda çağrılmalı). Önceki okumayı keser."""
+    global _calan
+    metin = okunacak_metin(metin)
+    if not metin:
+        return
+    fd, yol = tempfile.mkstemp(prefix="dodi_ses_", suffix=".wav")
+    os.close(fd)
+    seslendir_dosyaya(metin[:1500], yol)               # çok uzun cevaplarda sadece başı okunur
+    sustur()
+    if IS_WINDOWS:
+        import winsound
+        winsound.PlaySound(yol, winsound.SND_FILENAME | winsound.SND_ASYNC)
+    else:
+        calici = shutil.which("pw-play") or shutil.which("paplay") or shutil.which("aplay")
+        if not calici:
+            raise RuntimeError("Ses çalmak için pw-play ya da aplay bulunamadı.")
+        _calan = subprocess.Popen([calici, yol], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
