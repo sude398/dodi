@@ -184,7 +184,7 @@ def _ikon(uzanti):
 
 
 def linux_desktop_icerigi(kok, ikon):
-    calistir_yolu = os.path.join(kok, "dodi.sh")
+    calistir_yolu = kok.rstrip("/") + "/dodi.sh"            # yalnızca Linux içindir: her zaman /
     return ("[Desktop Entry]\nType=Application\nName=Dodi\nGenericName=Kişisel asistan\n"
             "Comment=Türkçe/İngilizce masaüstü asistanı: belgeler, notlar, takvim, mail\n"
             f"Exec=\"{calistir_yolu}\"\nPath={kok}\n" + (f"Icon={ikon}\n" if ikon else "") +
