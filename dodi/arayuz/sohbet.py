@@ -125,7 +125,7 @@ class SohbetMixin:
                 log.warning(f"Sesli okuma: {e}")
         self.after(0, self.docs_listeyi_yenile)      # sohbetten not/web sayfası eklenmiş olabilir
         self.after(0, self.notes_yenile)
-        if beyin._son_yol in ("takvim_onay", "takvim_geri_al"):
+        if beyin.oturum.son_yol in ("takvim_onay", "takvim_geri_al"):
             self.after(0, self.update_events_list)    # belgeden takvime eklenenler takvim sekmesinde görünsün
 
     def _kaynak_butonlari(self, kaynaklar):

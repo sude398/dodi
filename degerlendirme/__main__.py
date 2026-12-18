@@ -87,7 +87,7 @@ def calistir(sorular, beyin, rag):
     beyin._ajan_cevabi = lambda q: groqa_giden.append(q) or "(Groq cevabı – değerlendirmede kapalı)"
     for i, soru in enumerate(sorular, 1):
         rag.gecmisi_temizle()
-        beyin._son_yol = None
+        beyin.oturum.son_yol = None
         for onceki in soru.get("once", []):
             "".join(beyin.dodi_cevap_akisi(onceki))
         groq_once = len(groqa_giden)
@@ -95,7 +95,7 @@ def calistir(sorular, beyin, rag):
         t = time.time()
         cevap = "".join(beyin.dodi_cevap_akisi(soru["soru"]))
         sure = time.time() - t
-        yol = "ajan" if len(groqa_giden) > groq_once else (beyin._son_yol or "?")
+        yol = "ajan" if len(groqa_giden) > groq_once else (beyin.oturum.son_yol or "?")
         p = puanla(soru, cevap, yol, list(rag.son_kaynaklar))
         sonuclar.append({**{k: soru[k] for k in ("id", "tur", "soru")}, **p, "yol": yol, "sure": round(sure, 2),
                          "cevap": cevap.split("📚")[0].strip()[:400],

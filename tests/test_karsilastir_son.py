@@ -214,12 +214,12 @@ def test_akis_ollama_kapaliyken_ayrintilari_verir(surumler, monkeypatch):
 def test_beyin_karsilastirma_ve_son_dosyalar(surumler, beyin, monkeypatch):
     monkeypatch.setattr(rag, "_ollama_kontrol", lambda: (_ for _ in ()).throw(rag.OllamaYok("kapalı")))
     sor = lambda q: "".join(beyin.dodi_cevap_akisi(q))  # noqa: E731
-    assert "18.500 → 21.000" in sor("eski kira sözleşmemle yenisini karşılaştır") and beyin._son_yol == "karsilastir"
+    assert "18.500 → 21.000" in sor("eski kira sözleşmemle yenisini karşılaştır") and beyin.oturum.son_yol == "karsilastir"
     assert "Hangi iki dosyayı" in sor("raporları karşılaştır")
-    assert "Karşılaştırma" in sor("1 ile 2") and beyin._son_yol == "karsilastir"
+    assert "Karşılaştırma" in sor("1 ile 2") and beyin.oturum.son_yol == "karsilastir"
     assert sor("1 ile 2") == "(GROQ)"                                      # liste tek cevaplık
     assert "üzerinde çalıştığın dosyalar" in sor("son 30 günde çalıştığım dosyalar")
-    assert beyin._son_yol == "son_liste"
+    assert beyin.oturum.son_yol == "son_liste"
     sor("makine öğrenmesi ile derin öğrenme arasındaki fark ne")
     assert beyin.groqa_giden[-1] == "makine öğrenmesi ile derin öğrenme arasındaki fark ne"
 

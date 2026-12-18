@@ -38,7 +38,7 @@ Belge cevapları gerçek yerel modelden gelir; takvim, mail ve kişiler sahtedir
 
 ```mermaid
 flowchart LR
-    K([Kullanıcı<br/>yazı · 🎤 · Hey Dodi]) --> Y{"beyin.yonlendir<br/>(kurallar + arama skoru)"}
+    K([Kullanıcı<br/>yazı · 🎤 · Hey Dodi]) --> Y{"niyetler.py<br/>sıralı yol kaydı + arama skoru"}
 
     subgraph Yerel["💻 Bilgisayarında"]
         direction TB
@@ -64,9 +64,12 @@ flowchart LR
     BT -->|onaylanan etkinlikler| T
 ```
 
-- **Yönlendirme** (`dodi/beyin.py`): önce açık komutlar (not, hatırlatma, dosya, belgeden takvime), sonra
-  belge araması. Arama skoru ve sorgu kelimelerinin kapsaması eşiği geçerse soru yerel modele gider; geçmezse
-  Groq'a. Yerel model "bulamadım" derse soru Groq'a devredilir, belge içeriği eklenmeden.
+- **Yönlendirme** (`dodi/niyetler.py`): her özellik bir "yol" olarak kayıtlı: eşleştirici, işleyici ve örnek
+  cümleler. Yollar tanım sırasıyla denenir (`python -m dodi.niyetler` tabloyu yazar): önce açık komutlar (not,
+  hatırlatma, karşılaştırma, dosya...), sonra belge araması. Arama skoru ve sorgu kelimelerinin kapsaması eşiği
+  geçerse soru yerel modele gider; geçmezse Groq'a. Yerel model "bulamadım" derse soru Groq'a devredilir, belge
+  içeriği eklenmeden. `tests/test_yonlendirme.py` her yolun örneklerini dener: yeni bir yol eski bir yolun
+  cümlesini çalarsa test, cümleyi ve onu eşleyen bütün yolları yazar.
 - **Güvenlik** (`dodi/guvenlik.py`): ajanın araçları onay katmanıyla sarılır. Mail içerikleri modele
   "güvenilmeyen veri" olarak verilir. Her karar `dodi_data/guvenlik_kaydi.jsonl` dosyasına yazılır.
 - **Ses** (`dodi/uyandirma.py`): sessizlikte işlem yok. Ses yükselince Silero VAD bakar, sadece ilk ~2,5 sn
@@ -139,7 +142,9 @@ sentezlenen konuşmayı Whisper'a verir ("Hey Dolly" uyandırmamalı); modeller 
 ## Proje yapısı
 ```
 dodi/
-  beyin.py            yönlendirici: her mesaj yerel bir yola ya da Groq ajanına
+  beyin.py            Groq ajanı ve mesajları yollara dağıtan döngü
+  niyetler.py         yol kaydı: hangi mesaj nereye gider (sıra = öncelik), işleyiciler, örnek cümleler
+  oturum.py           sohbetin kısa süreli hafızası: son yol, "bu belge", onay bekleyen listeler
   rag.py              indeksleme, hibrit arama, cevap, özet, notlar, web sayfaları
   guvenlik.py         ajan araçlarına onay katmanı
   dosya_bulucu.py     ad ve içerikle dosya arama
@@ -165,4 +170,9 @@ docs/                 ayrıntılı özellikler, demo betiği ve görseller
 ## Geliştirme akışı
 Ubuntu'da geliştir → `python -m pytest` (arama ya da cevap değiştiyse `python -m degerlendirme`) →
 `git push` → GitHub Actions Linux ve Windows'ta testleri çalıştırır → Windows'ta `git pull`.
+
+Yeni bir özellik = `dodi/niyetler.py`'de bir `@yol` (eşleştirici + örnek cümleler) ve bir `@isleyici`.
+Onay bekleyen bir soru gerekiyorsa `istek.oturum.beklet("ad", veri)` / `oturum.bekleyen("ad")`.
+`python -m pytest tests/test_yonlendirme.py` yeni yolun eski cümleleri çalıp çalmadığını söyler.
+
 README görsellerini yenilemek için: `python docs/demo/cek.py` (Ollama ve `xwd` gerekir).

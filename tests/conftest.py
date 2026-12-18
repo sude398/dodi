@@ -71,10 +71,8 @@ def beyin(monkeypatch):
     from dodi import beyin
     giden = []
     monkeypatch.setattr(beyin, "_ajan_cevabi", lambda q: giden.append(q) or "(GROQ)")
-    monkeypatch.setattr(beyin, "_son_yol", None)
-    for ad, deger in (("_bekleyen_takvim", None), ("_son_toplu_ekleme", []), ("_son_dosya", None),
-                      ("_bekleyen_karsilastirma", None)):
-        monkeypatch.setattr(beyin, ad, deger)
+    from dodi.oturum import Oturum
+    monkeypatch.setattr(beyin, "oturum", Oturum())          # her test temiz bir sohbetle başlar
     beyin.groqa_giden = giden
     return beyin
 

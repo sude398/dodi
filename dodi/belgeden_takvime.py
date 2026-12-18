@@ -57,6 +57,8 @@ _TAKVIME = re.compile(r"takvim\w*\s+(ekle|aktar|işle|isle|kaydet|gir|koy|yaz)|"
 _ISARET = re.compile(r"\b(bu|şu|su)\s+(belge|dosya|pdf|program|çizelge|cizelge|liste|tablo|takvim|yönetmeli|"
                      r"yonetmeli|duyuru|mail|sayfa)|\b(belgedeki|dosyadaki|pdf'?teki|programdaki|listedeki|"
                      r"tablodaki|bunlar[ıi]|bunu|bundaki)\b")
+_KOMUT_KELIMESI = re.compile(r"\b(takvim\w*|tarih\w*|etkinlik\w*|ekle\w*|aktar\w*|kaydet\w*|isle\w*|gir|koy|yaz|"
+                             r"(dosya|belge|pdf|liste|tablo|cizelge)\w*|bu|su|icindeki|deki|daki|teki|taki)\b")
 _BELGE_KELIMESI = re.compile(r"\b(belge|dosya|pdf|program|çizelge|liste|tablo|yönetmeli|duyuru|takvimi\b)")
 _GERI_AL = re.compile(r"\b(bunlar[ıi]|eklediklerini|son\s+eklenenleri|eklenenleri)\s+(geri\s+al|sil|kaldır)")
 
@@ -75,7 +77,9 @@ def hedef_dosya(metin, son_dosya=None):
         return son_dosya
     if _BELGE_KELIMESI.search(k):
         from dodi import dosya_bulucu
-        bulunan = dosya_bulucu.bul(metin, icerik=False, n=2)
+        # Komut kelimeleri ("tarihleri", "takvimime", "ekle", "dosyasındaki") dosya adında aranmaz
+        tarif = _KOMUT_KELIMESI.sub(" ", dosya_bulucu.katla(metin))
+        bulunan = dosya_bulucu.bul(tarif, icerik=False, n=2)
         if bulunan and bulunan[0]["skor"] >= 0.85 and (len(bulunan) == 1 or bulunan[0]["skor"] - bulunan[1]["skor"] >= 0.1):
             return bulunan[0]["yol"]
     return None

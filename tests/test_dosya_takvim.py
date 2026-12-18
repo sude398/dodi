@@ -184,7 +184,7 @@ def test_beyin_akisi_ve_bayat_onay(veri, beyin, monkeypatch, tmp_path):
     eklenen = []
     monkeypatch.setattr(BT, "ekle", lambda e, s, ad: eklenen.append(s) or {"eklenen": [("ML", "id1")], "zaten_var": [], "hata": []})
     sor = lambda q: "".join(beyin.dodi_cevap_akisi(q))  # noqa: E731
-    assert "1. ML" in sor("program dosyasındaki sınavları takvimime ekle") and beyin._son_yol == "belgeden_takvime"
+    assert "1. ML" in sor("program dosyasındaki sınavları takvimime ekle") and beyin.oturum.son_yol == "belgeden_takvime"
     sor("bugün hava nasıl")                       # başka soru: bekleyen liste düşer
     sor("evet")
     assert eklenen == [] and beyin.groqa_giden == ["bugün hava nasıl", "evet"]

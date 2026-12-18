@@ -269,7 +269,7 @@ def test_belgede_yoksa_groqa_duser_ve_sadece_kullanici_cumlesi_gider(beyin, monk
     _sahte_belge(monkeypatch, beyin, ["Belgelerinde bununla ", "ilgili bir bilgi bulamadım."])
     cevap = "".join(beyin.dodi_cevap_akisi("D vitamini eksikliği neden olur?"))
     assert beyin.groqa_giden == ["D vitamini eksikliği neden olur?"]
-    assert cevap.endswith("(GROQ)") and "bulamadım" not in cevap and beyin._son_yol == "ajan"
+    assert cevap.endswith("(GROQ)") and "bulamadım" not in cevap and beyin.oturum.son_yol == "ajan"
 
 
 def test_belgede_cevap_varsa_akis_bozulmadan_gelir(beyin, monkeypatch):

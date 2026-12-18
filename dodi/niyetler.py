@@ -1,0 +1,565 @@
+"""
+Dodi'nin yolları: her mesaj hangi işe gider?
+
+Her yol iki parçadan oluşur:
+- @yol ile kaydedilen bir eşleştirici: mesaja bakar, ("yol_adı", veri) ya da None döndürür. Eşleştiriciler
+  bu dosyadaki TANIM SIRASIYLA denenir; ilk eşleşen kazanır. Sıra = öncelik, başka bir yerde gizli kural yok.
+- @isleyici ile kaydedilen bir işleyici: o yol adına gelen mesajı cevaplar (parça parça, yield ile).
+
+Her eşleştirici örnek cümlelerini de taşır ({"cümle": "beklenen yol"}). tests/test_yonlendirme.py hepsini
+sırayla dener: yeni bir yol eski bir yolun cümlesini "çalarsa" test, hangi cümlenin nereye kaydığını söyler.
+Yolların tablosu: `python -m dodi.niyetler`.
+
+Kural: belge içeriği yalnızca yerel yollarda işlenir; Groq'a (ajan yolu) her zaman kullanıcının kendi cümlesi gider.
+"""
+import datetime
+import logging
+import os
+import re
+from dataclasses import dataclass, field
+from functools import cached_property
+from typing import Any, Callable, Iterator
+
+from dodi import rag, hatirlatma, mail_ekleri, brifing, dosya_bulucu, belgeden_takvime, karsilastir, son_dosyalar
+from dodi.oturum import Oturum
+
+log = logging.getLogger(__name__)
+
+
+# ================================================================ kayıt
+@dataclass
+class Istek:
+    metin: str
+    oturum: Oturum
+    ajan: Callable[[str], str] = lambda q: "(Groq kapalı)"   # Groq'a soru: SADECE kullanıcının cümlesi
+    durum: Callable[[str], Any] | None = None               # "⏳ bölüm 2/5 okunuyor" gibi ara bilgiler
+    ad: str = ""                                            # yönlendirme sonucu (işleyici kendini bilsin)
+
+    @cached_property
+    def k(self):
+        """Küçük harfli metin (Türkçe İ/ı doğru)."""
+        return rag._kucuk(self.metin)
+
+    @cached_property
+    def mail_takvim(self):
+        return any(w in self.k for w in MAIL_TAKVIM_KELIMELERI)
+
+    def bildir(self, metin):
+        if self.durum:
+            self.durum(metin)
+
+
+@dataclass
+class Yol:
+    ad: str
+    eslestir: Callable[[Istek], tuple[str, Any] | None]
+    ornekler: dict = field(default_factory=dict)       # cümle → beklenen yol adı (tests/test_yonlendirme.py)
+    aciklama: str = ""
+
+
+YOLLAR: list[Yol] = []
+ISLEYICILER: dict[str, Callable[[Istek, Any], Iterator[str]]] = {}
+
+
+def yol(ad, ornekler=None):
+    """Eşleştirici kaydeder. Tanım sırası öncelik sırasıdır."""
+    def kaydet(f):
+        YOLLAR.append(Yol(ad, f, dict(ornekler or {}), (f.__doc__ or "").strip().split("\n")[0]))
+        return f
+    return kaydet
+
+
+def isleyici(*adlar):
+    def kaydet(f):
+        for a in adlar:
+            assert a not in ISLEYICILER, f"'{a}' için iki işleyici var"
+            ISLEYICILER[a] = f
+        return f
+    return kaydet
+
+
+def yonlendir(istek: Istek):
+    """İlk eşleşen yol: (yol adı, veri). Hiçbiri eşleşmezse ("ajan", None)."""
+    for y in YOLLAR:
+        sonuc = y.eslestir(istek)
+        if sonuc:
+            return sonuc
+    return "ajan", None
+
+
+def eslesenler(istek: Istek):
+    """Mesajı eşleyen BÜTÜN yollar, sırayla (hata ayıklama: hangi yol öncelik çalıyor?)."""
+    return [(y.ad, s[0]) for y in YOLLAR if (s := y.eslestir(istek))]
+
+
+def cevapla(istek: Istek, ad, veri):
+    """Yolun işleyicisini çalıştırır. Hata yerel kalır: kullanıcı anlaşılır bir mesaj görür."""
+    istek.ad = ad
+    try:
+        yield from ISLEYICILER[ad](istek, veri)
+    except rag.OllamaYok as e:
+        yield str(e)
+    except Exception as e:
+        log.exception("Yerel yol '%s' hata verdi", ad)
+        yield f"❌ {e}" if ad == "web" else f"\nBelgeleri okurken hata oluştu: {e}"
+
+
+# ================================================================ ortak kelimeler
+BELGE_KELIMELERI = ("belge", "doküman", "döküman", "dosya", "pdf", "makale", "slayt", "sunum",
+                    "rapor", "notlarım", "notlarımda", "ders not", "document", "my docs", "my files")
+# (Türkçe ünsüz yumuşaması: "etkinlik" → "etkinliğim"; alt dize eşleşmesi için ikisi de listede)
+MAIL_TAKVIM_KELIMELERI = ("mail", "e-posta", "eposta", "gelen kutu", "takvim", "etkinlik", "etkinliğ", "toplantı",
+                          "randevu", "ajanda", "hatırlat", "geri al", "yıldız", "okundu", "çöp kutu",
+                          "calendar", "email", "inbox", "meeting", "event")
+OZET_KELIMELERI = ("özetle", "özet", "summarize", "summary", "anlat", "ne diyor")
+_ACIK_DOSYA = re.compile(r"dosya|belge|pdf|sözleşme|rapor|sürüm|versiyon|\.(docx|xlsx|pptx|txt|md|pdf)\b")
+
+
+def _son_kaynagi_hatirla(istek, yol=None):
+    if yol is None and rag.son_kaynaklar:
+        yol = rag.son_kaynaklar[0]["yol"]
+    istek.oturum.son_dosyayi_hatirla(yol, rag.NOT_DIR)
+
+
+# ================================================================ yollar (sıra = öncelik)
+# ---------------------------------------------------------------- brifing
+@yol("brifing", {"brifing": "brifing", "günün özeti": "brifing"})
+def _brifing(i):
+    """Günlük brifing: takvim, önemli mailler, hava, hatırlatmalar."""
+    return ("brifing", None) if brifing.komut_mu(i.metin) else None
+
+
+@isleyici("brifing")
+def _brifing_cevap(i, _):
+    i.bildir("⏳ Takvim, mail ve hava durumuna bakıyorum...")
+    yield brifing.brifing()
+
+
+# ---------------------------------------------------------------- hatırlatmalar
+@yol("hatirlatma", {"yarın 10'da dişçiyi hatırlat": "hatirlatma_ekle", "hatırlatmalarımı göster": "hatirlatma_liste",
+                    "dişçi hatırlatmasını iptal et": "hatirlatma_iptal"})
+def _hatirlatma(i):
+    """Yerel hatırlatmalar: ekle, listele, iptal et."""
+    hk = hatirlatma.komut_mu(i.metin)
+    return ("hatirlatma_" + hk, None) if hk else None
+
+
+@isleyici("hatirlatma_ekle", "hatirlatma_liste", "hatirlatma_iptal")
+def _hatirlatma_cevap(i, _):
+    yield _hatirlatma_metni(i.ad, i.metin)
+
+
+def _hatirlatma_metni(yol, user_input):
+    H = hatirlatma
+    if yol == "hatirlatma_ekle":
+        sonuc = H.zamani_coz(user_input)
+        if not sonuc:
+            return ("⏰ Ne zaman hatırlatayım? Zamanı da yaz, örneğin:\n"
+                    "• \"yarın 10'da dişçiyi hatırlat\"\n• \"20 dakika sonra çayı hatırlat\"\n"
+                    "• \"cuma akşam 7'de faturayı hatırlat\"")
+        zaman, metin = sonuc
+        if zaman <= datetime.datetime.now():
+            return f"⏰ {zaman:%d.%m.%Y %H:%M} geçmiş bir zaman. Başka bir zaman söyler misin?"
+        kayit = H.ekle(metin, zaman)
+        return f"⏰ Tamam, {H.zaman_yazisi(kayit['zaman'])} hatırlatacağım: {kayit['metin']}"
+    bekleyen = H.listele()
+    if yol == "hatirlatma_liste":
+        if not bekleyen:
+            return "⏰ Bekleyen hatırlatman yok."
+        return "⏰ Hatırlatmaların:\n" + "\n".join(f"• {H.zaman_yazisi(h['zaman'])}: {h['metin']}" for h in bekleyen)
+    # iptal: sözü geçen kelimelerle eşleşeni bul
+    if not bekleyen:
+        return "⏰ İptal edilecek hatırlatma yok."
+    k = rag._kucuk(user_input)
+    if re.search(r"\b(hepsi|hepsini|tüm|bütün)", k):
+        for h in bekleyen:
+            H.sil(h["id"])
+        return f"🗑 {len(bekleyen)} hatırlatmanın hepsini iptal ettim."
+    kelimeler = {w for w in re.findall(r"\w+", k) if len(w) > 2 and not re.match(
+        r"hatırla|iptal|sil|kaldır|edin|lütfen|şunu|bunu|olan|benim", w)}
+
+    def eslesir(h):                                    # "çay" ~ "çayı", "dişçi" ~ "dişçiyi"
+        sozler = re.findall(r"\w+", rag._kucuk(h["metin"]))
+        return any(min(len(a), len(b)) >= 3 and (a.startswith(b) or b.startswith(a)) for a in kelimeler for b in sozler)
+    eslesen = [h for h in bekleyen if eslesir(h)]
+    if len(eslesen) == 1 or (not eslesen and len(bekleyen) == 1 and not kelimeler):
+        h = (eslesen or bekleyen)[0]
+        H.sil(h["id"])
+        return f"🗑 İptal ettim: {H.zaman_yazisi(h['zaman'])} – {h['metin']}"
+    aday = eslesen or bekleyen
+    return ("Hangisini iptal edeyim? Adındaki bir kelimeyle söyle (ya da \"hepsini iptal et\"):\n"
+            + "\n".join(f"• {H.zaman_yazisi(h['zaman'])}: {h['metin']}" for h in aday))
+
+
+# ---------------------------------------------------------------- bekleyen sorulara cevaplar
+@yol("onay_cevabi")
+def _onay_cevabi(i):
+    """Dodi'nin az önce sorduğu soruya cevap: "hepsini ekle", "1 ile 3", "bunları geri al"."""
+    b = i.oturum.bekleyen("takvim")
+    if b:
+        s = belgeden_takvime.secim(i.metin, len(b["etkinlikler"]))
+        if s is not None:
+            return "takvim_onay", (s, b)
+    adaylar = i.oturum.bekleyen("karsilastirma")
+    if adaylar:
+        s = karsilastir.secim(i.metin, len(adaylar))
+        if s:
+            return "karsilastir", (adaylar[s[0] - 1], adaylar[s[1] - 1])
+    if i.oturum.son_toplu_ekleme and belgeden_takvime.geri_al_mi(i.metin):
+        return "takvim_geri_al", None
+    return None
+
+
+@isleyici("takvim_onay")
+def _takvim_onayi(i, veri):
+    secilen, b = veri
+    if not secilen:
+        yield "Tamam, takvime bir şey eklemedim."
+        return
+    sonuc = belgeden_takvime.ekle(b["etkinlikler"], secilen, b["dosya"])
+    i.oturum.son_toplu_ekleme = [k for _, k in sonuc["eklenen"]]
+    yield belgeden_takvime.ekleme_metni(sonuc)
+
+
+@isleyici("takvim_geri_al")
+def _toplu_geri_al(i, _):
+    from dodi.araclar.takvim import etkinlikleri_sil
+    kimlikler, i.oturum.son_toplu_ekleme = i.oturum.son_toplu_ekleme, []
+    yield f"↩️ Az önce eklediğim {etkinlikleri_sil(kimlikler)} etkinliği takviminden sildim."
+
+
+# ---------------------------------------------------------------- belgeden takvime
+@yol("belgeden_takvime", {"sınav programı dosyasındaki tarihleri takvimime ekle": "belgeden_takvime"})
+def _belgeden_takvime(i):
+    """"bu sınav programını takvimime ekle": belge yerelde okunur, tarihler doğrulanır."""
+    if belgeden_takvime.komut_mu(i.metin):
+        hedef = belgeden_takvime.hedef_dosya(i.metin, i.oturum.son_dosya)
+        if hedef:
+            return "belgeden_takvime", hedef
+    return None
+
+
+@isleyici("belgeden_takvime")
+def _belgeden_takvime_cevap(i, yol):
+    ad = os.path.basename(yol)
+    i.bildir(f"⏳ {ad} okunuyor, tarihler çıkarılıyor (yerel model)...")
+    sonuc = belgeden_takvime.cikar(yol)
+    if sonuc["etkinlikler"]:
+        i.oturum.beklet("takvim", {"etkinlikler": sonuc["etkinlikler"], "dosya": ad})
+    _son_kaynagi_hatirla(i, yol)
+    yield belgeden_takvime.liste_metni(sonuc, ad)
+
+
+# ---------------------------------------------------------------- mail eki → belge
+@yol("mail_ekle", {"Ahmet'ten gelen maildeki eki belgelerime ekle": "mail_ekle"})
+def _mail_ekle(i):
+    """Bir maili ve eklerini yerel belgelere ekler."""
+    return ("mail_ekle", mail_ekleri.sorgu_olustur(i.metin)) if mail_ekleri.komut_mu(i.metin) else None
+
+
+@isleyici("mail_ekle")
+def _mail_ekle_cevap(i, sorgu):
+    i.bildir("⏳ Mail aranıyor...")
+    bulunan = mail_ekleri.mail_bul(sorgu)
+    if not bulunan:
+        yield f"✉️ Bu tarife uyan mail bulamadım (Gmail araması: {sorgu})."
+        return
+    i.bildir("⏳ Mail ve ekleri indiriliyor, indeksleniyor (yerel)...")
+    s = mail_ekleri.maili_belgelere_ekle(bulunan[0])
+    ekler = [d for d in s["dosyalar"] if d != "mail.md"]
+    cevap = f"✉️ Belgelerine ekledim: \"{s['konu']}\" ({s['kimden']})\n"
+    cevap += ("📎 Ekler: " + ", ".join(ekler)) if ekler else "Ekinde okunabilir dosya yoktu, mail metnini ekledim."
+    if s["atlanan"]:
+        cevap += "\n⚠ Eklenemeyen: " + ", ".join(s["atlanan"])
+    yield cevap + "\nArtık bu mail ve ekleri hakkında soru sorabilirsin."
+
+
+# ---------------------------------------------------------------- notlar
+# "not al: yarın 10'da dişçi", "şunu not et: ...", "anneme çiçek al diye not al"
+_NOT_BAS = re.compile(r"^\s*(lütfen\s+)?((şunu|bunu)\s+)?(not\s*(al|et|ekle)|aklında\s+tut|unutma)\b\s*[:,\-–]?\s*(?P<m>.+)$",
+                      re.I | re.S)
+_NOT_SON = re.compile(r"^(?P<m>.+?)[\s,.]*(diye\s+)?(not\s*(al|et)|aklında\s+tut)\s*[.!]?\s*$", re.I | re.S)
+_NOT_LISTE = re.compile(r"notlar[ıi]m[ıi]?\s*(göster|listele|oku|neler|nedir)|ne(ler)?\s+not\s+(aldım|ettim)"
+                        r"|tüm\s+notlar|my\s+notes")
+_NOT_SIL = re.compile(r"son\s+not(u|umu|unu)?\s+sil")
+
+
+def not_metni(user_input):
+    for desen in (_NOT_BAS, _NOT_SON):
+        m = desen.match(user_input.strip())
+        metin = m.group("m").strip() if m else ""
+        if len(metin) >= 2 and rag._kucuk(metin).strip(" .,:") not in ("bunu", "şunu", "bunları", "şunları", "lütfen"):
+            return metin
+    return None
+
+
+@yol("notlar", {"not al: dolap şifresi 4821": "not_ekle", "anneme çiçek almayı not al": "not_ekle",
+                "notlarımı göster": "not_liste", "son notumu sil": "not_sil"})
+def _notlar(i):
+    """Yerel notlar: not al, notlarımı göster, son notu sil."""
+    if _NOT_SIL.search(i.k):
+        return "not_sil", None
+    if _NOT_LISTE.search(i.k):
+        return "not_liste", None
+    m = not_metni(i.metin)
+    if m and "takvim" not in i.k:
+        return "not_ekle", m
+    return None
+
+
+@isleyici("not_ekle")
+def _not_ekle(i, metin):
+    rag.not_ekle(metin)
+    yield f"📝 Not aldım: {metin}\n(Sadece bu bilgisayarda saklanıyor; sonra \"notlarımda ... var mı?\" diye sorabilirsin.)"
+
+
+@isleyici("not_liste")
+def _not_liste(i, _):
+    notlar = rag.notlari_getir()
+    if not notlar:
+        yield "Henüz hiç notun yok. \"not al: ...\" diyerek ekleyebilirsin."
+        return
+    satirlar = [f"• {rag.kaynak_adi(y).removeprefix('📝 Not – ')}: {m}" for y, m in notlar[-20:]]
+    ek = f"\n(… toplam {len(notlar)} not, son 20'si gösterildi)" if len(notlar) > 20 else ""
+    yield "📝 Notların:\n" + "\n".join(satirlar) + ek
+
+
+@isleyici("not_sil")
+def _not_sil(i, _):
+    notlar = rag.notlari_getir()
+    if not notlar:
+        yield "Silinecek not yok."
+        return
+    rag.not_sil(notlar[-1][0])
+    yield f"🗑 Son notu sildim: {notlar[-1][1]}"
+
+
+# ---------------------------------------------------------------- web sayfalarını güncelle
+@yol("web_guncelle", {"web sayfalarımı güncelle": "web_guncelle"})
+def _web_guncelle(i):
+    """Eklenen web sayfalarını yeniden indirir."""
+    if re.search(r"(web\s+)?sayfalar[ıi]m?[ıi]?\s+(güncelle|yenile)|web\s+kaynaklar[ıi]n[ıi]?\s+(güncelle|yenile)", i.k):
+        return "web_guncelle", None
+    return None
+
+
+@isleyici("web_guncelle")
+def _web_guncelle_cevap(i, _):
+    if not rag.web_listesi():
+        yield "🌐 Eklenmiş web sayfası yok. Bir link yapıştırarak ekleyebilirsin."
+        return
+    s = rag.web_guncelle(0, i.durum)
+    cevap = f"🌐 {s['bakilan']} sayfaya baktım. "
+    cevap += ("Değişenler: " + ", ".join(s["degisen"])) if s["degisen"] else "Hiçbiri değişmemiş."
+    if s["hatali"]:
+        cevap += "\n⚠ Güncellenemeyen (eski kopya duruyor): " + ", ".join(b for b, _ in s["hatali"])
+    yield cevap
+
+
+# ---------------------------------------------------------------- belge karşılaştırma
+@yol("karsilastir", {"kira_sozlesmesi_2025 ile kira_sozlesmesi_2026 arasında ne değişti?": "karsilastir",
+                     "eski kira sözleşmemle yenisini karşılaştır": "karsilastir",
+                     "raporları karşılaştır": "karsilastir_sec"})
+def _karsilastir(i):
+    """İki belge sürümünün farkları. "X ile Y farkı ne?" ancak dosya adı/kelimesi geçerse karşılaştırmadır."""
+    if i.mail_takvim:
+        return None
+    kn = karsilastir.niyet(i.metin)
+    if kn == "zayif" and not (_ACIK_DOSYA.search(i.k) or karsilastir.dosya_adi_gibi(i.metin)):
+        return None                                  # "python ve java farkı": dosya sorusu değil
+    if not kn:
+        return None
+    c = karsilastir.dosyalari_coz(i.metin, i.oturum.son_dosya, kesin=kn == "zayif")
+    if c and "dosyalar" in c:
+        return "karsilastir", tuple(c["dosyalar"])
+    if c and (kn == "guclu" or _ACIK_DOSYA.search(i.k)):
+        return "karsilastir_sec", c["adaylar"]
+    if kn == "guclu" and _ACIK_DOSYA.search(i.k):
+        return "karsilastir_yok", None
+    return None
+
+
+@isleyici("karsilastir")
+def _karsilastir_cevap(i, dosyalar):
+    yield from karsilastir.karsilastir_akis(*dosyalar, durum=i.durum)
+    _son_kaynagi_hatirla(i, dosyalar[1])
+
+
+@isleyici("karsilastir_sec")
+def _karsilastir_sec(i, adaylar):
+    i.oturum.beklet("karsilastirma", adaylar)
+    yield karsilastir.aday_metni(adaylar)
+
+
+@isleyici("karsilastir_yok")
+def _karsilastir_yok(i, _):
+    yield ("📑 Karşılaştırılacak iki dosyayı bulamadım. Adlarını yazabilir misin? "
+           "ör. \"kira_2025 ile kira_2026'yı karşılaştır\"")
+
+
+# ---------------------------------------------------------------- son dosyalar
+@yol("son_dosyalar", {"dün üzerinde çalıştığım dosya neydi?": "son_liste", "en son indirdiğim pdf'i aç": "son_ac",
+                      "bu hafta düzenlediğim excel'ler": "son_liste"})
+def _son_dosyalar(i):
+    """Zamana göre son çalışılan/açılan dosyalar."""
+    sn = son_dosyalar.niyet(i.metin, i.mail_takvim)
+    return ("son_" + sn["tur"], son_dosyalar.listele(i.metin)) if sn else None
+
+
+@isleyici("son_liste", "son_ac")
+def _son_dosyalar_cevap(i, sonuc):
+    yield son_dosyalar.cevap(i.metin, i.ad.removeprefix("son_"), sonuc)
+    _son_kaynagi_hatirla(i, sonuc["dosyalar"][0]["yol"] if sonuc["dosyalar"] else None)
+
+
+# ---------------------------------------------------------------- dosya bulucu
+@yol("dosya", {"kira sözleşmem nerede?": "dosya_bul", "bütçe tablomu aç": "dosya_ac",
+               "Ayşe nerede çalışıyor?": "ajan", "yarınki toplantı nerede?": "ajan"})
+def _dosya(i):
+    """"X nerede?", "X'i aç". Açıkça dosya istendiyse her zaman; belirsizse adı güçlü eşleşen dosya varsa."""
+    dn = None if i.mail_takvim else dosya_bulucu.niyet(i.metin)
+    if not dn:
+        return None
+    bulunan = dosya_bulucu.bul(i.metin, icerik=dn["acik"])
+    if dn["acik"] or (bulunan and bulunan[0]["neden"] == "ad" and bulunan[0]["skor"] >= 0.85):
+        return "dosya_" + dn["tur"], bulunan
+    return None
+
+
+@isleyici("dosya_bul", "dosya_ac")
+def _dosya_cevap(i, bulunan):
+    yield dosya_bulucu.cevap(i.metin, i.ad.removeprefix("dosya_"), bulunan)
+    _son_kaynagi_hatirla(i, bulunan[0]["yol"] if bulunan else None)
+
+
+# ---------------------------------------------------------------- web sayfası ekle / özetle
+_URL = re.compile(r"https?://\S+")
+
+
+@yol("web", {"https://ornek.com/sayfa bunu ekle": "web"})
+def _web(i):
+    """Yapıştırılan link indirilir, belge gibi aranır; "özetle" denirse özetlenir."""
+    url = _URL.search(i.metin)
+    if url and not i.mail_takvim:
+        return "web", (url.group(0), any(w in i.k for w in OZET_KELIMELERI))
+    return None
+
+
+@isleyici("web")
+def _web_cevap(i, veri):
+    url, ozet_mi = veri
+    sonuc = rag.web_ekle(url, i.durum)
+    if ozet_mi:
+        i.oturum.son_yol = "ozet"
+        cevap = ""
+        for parca in rag.dosyayi_ozetle_akis(sonuc["dosya"], i.metin, i.durum):
+            cevap += parca
+            yield parca
+        rag.gecmis_ekle(i.metin, cevap)
+    else:
+        yield (f"🌐 Sayfayı ekledim: {sonuc['baslik']} ({sonuc['parca']} parça)\n"
+               f"Artık bu sayfa hakkında soru sorabilirsin. Güncellemek için linki tekrar gönder.")
+
+
+# ---------------------------------------------------------------- belgeler (yerel RAG)
+def belgeyle_ilgili_mi(sonuclar):
+    """Arama sonuçları soruyu "belge sorusu" saydırıyor mu? (degerlendirme/ ile ayarlandı)
+    - anlamca yakın bir parça var (skor ≥ eşik), ya da
+    - soru kelimelerinin çoğu bir parçada geçiyor ve anlam da makul düzeyde yakın.
+    Yanlışlıkla belgeye gelen genel sorular Groq'a geri düşer, o yüzden sınır biraz cömert."""
+    e = rag.BENZERLIK_ESIGI
+    return any(s["skor"] >= e or (s["kapsama"] >= 0.9 and s["skor"] >= e * 0.8)
+               or (s["kapsama"] >= 0.5 and s["skor"] >= e * 0.9) for s in sonuclar)
+
+
+@yol("belgeler", {"belgelerimde depozito ne kadar yazıyor?": "belge", "Bu hafta kaç etkinliğim var?": "ajan", "yarınki toplantımı iptal et": "ajan",
+                  "okunmamış maillerim var mı": "ajan", "python ve java farkı": "ajan",
+                  "makine öğrenmesi ile derin öğrenme arasındaki fark ne": "ajan",
+                  "son değişiklikler neler": "ajan"})
+def _belgeler(i):
+    """Belge sorusu ya da özet (yerel model). Mail/takvim sorusu ve belgelerde karşılığı olmayan soru Groq'a."""
+    try:
+        # Devam sorusu mu? Önceki tur belge sohbetiyse soruyu tek başına anlaşılır hale getir.
+        # Yeniden yazılmış soru SADECE yerel aramada kullanılır; Groq'a hep kullanıcının kendi cümlesi gider.
+        arama = i.metin
+        if i.oturum.son_yol in ("belge", "ozet") and not i.mail_takvim and rag.gecmis_getir():
+            arama = rag.bagimsiz_soru(i.metin)
+        ka = rag._kucuk(arama)
+        dosya = rag.dosya_bul(i.metin) or rag.dosya_bul(arama)   # dosya adı çeviride bozulabilir
+        if dosya and any(w in ka or w in i.k for w in OZET_KELIMELERI):
+            return "ozet", dosya
+        if dosya or any(w in ka for w in BELGE_KELIMELERI):
+            return "belge", (None, arama)
+        if i.mail_takvim:
+            return "ajan", None
+        # Yerel arama, internete gitmez. Yeniden yazılmış soru tutmazsa kullanıcının kendi cümlesi de denenir.
+        for sorgu in dict.fromkeys([arama, i.metin]):
+            sonuclar = rag.ara(sorgu)
+            # Anlamca çok yakın bir parça var, ya da soru kelimelerinin neredeyse hepsi bir belgede geçiyor
+            if sonuclar and belgeyle_ilgili_mi(sonuclar):
+                return "belge", (sonuclar, sorgu)        # sonuclar dolu = arama puanıyla tahmin edildi
+    except Exception:
+        log.exception("Yerel arama başarısız; istek ajana gidiyor")   # ör. Ollama kapalı
+    return None
+
+
+@isleyici("ozet")
+def _ozet(i, dosya):
+    i.bildir("⏳ Belge özetleniyor (yerel model)...")
+    cevap = ""
+    for parca in rag.dosyayi_ozetle_akis(dosya, i.metin, i.durum):
+        cevap += parca
+        yield parca
+    rag.gecmis_ekle(i.metin, cevap)
+    _son_kaynagi_hatirla(i, dosya)
+
+
+@isleyici("belge")
+def _belge(i, veri):
+    sonuclar, arama = veri
+    i.bildir("⏳ Belgelerine bakıyorum (yerel model)...")
+    # Belgeye sadece arama puanıyla geldiysek ve cevap belgelerde yoksa soru Groq'a düşer
+    # ("D vitamini eksikliği neden olur?" gibi genel sorular). Groq'a yine sadece kullanıcının cümlesi gider.
+    tahmini = sonuclar is not None
+    if sonuclar is None:
+        sonuclar = rag.ara(arama)
+    cevap, tampon, akiyor = "", "", not tahmini
+    for parca in rag.belgelerden_cevapla_akis(i.metin, sonuclar, rag.gecmis_getir()):
+        cevap += parca
+        if akiyor:
+            yield parca
+            continue
+        tampon += parca                       # ret cümlesi kısa: ilk ~60 karakterde belli olur
+        if len(tampon) >= 60 and "bulamad" not in rag._kucuk(tampon):
+            akiyor = True
+            yield tampon
+    if not akiyor:
+        if rag.ret_mi(cevap):
+            log.info("Belgelerde cevap yok; soru Groq'a gidiyor")
+            i.oturum.son_yol = "ajan"
+            yield "📭 Belgelerinde bununla ilgili bir şey yok.\n\n" + i.ajan(i.metin)
+            return
+        yield tampon
+    rag.gecmis_ekle(i.metin, cevap)
+    _son_kaynagi_hatirla(i)
+
+
+# ---------------------------------------------------------------- Groq ajanı (mail, takvim, genel)
+@isleyici("ajan")
+def _ajan(i, _):
+    yield i.ajan(i.metin)
+
+
+# ================================================================ tablo
+def tablo():
+    """Yolların öncelik sırasıyla tablosu (README / hata ayıklama için)."""
+    satirlar = []
+    for n, y in enumerate(YOLLAR, 1):
+        ornek = next(iter(y.ornekler), "")
+        satirlar.append(f"{n:>2}. {y.ad:<17} {y.aciklama}" + (f"\n    ör. \"{ornek}\"" if ornek else ""))
+    satirlar.append(f"{len(YOLLAR) + 1:>2}. {'ajan':<17} Hiçbiri eşleşmezse: Groq ajanı (mail, takvim, genel sorular).")
+    return "\n".join(satirlar)
+
+
+if __name__ == "__main__":
+    print(tablo())

@@ -15,7 +15,7 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
   Sayfanın metni `dodi_data/web/` içine indirilir, belge gibi aranır. Güncellemek için linki tekrar gönder.
 - **Notlar:** `not al: spor salonu dolap şifresi 4821`, `notlarımı göster`, `son notumu sil`.
   Notes sekmesinde de görünür, `dodi_data/notlar/` içinde saklanır ve aranabilir ("dolap şifrem neydi?").
-- Yönlendirme (`dodi/beyin.py`, `yonlendir`): mail/takvim soruları → Groq ajanı; belge soruları → yerel model.
+- Yönlendirme (`dodi/niyetler.py`; tablo: `python -m dodi.niyetler`): mail/takvim soruları → Groq ajanı; belge soruları → yerel model.
 - İndeks ve klasör listesi `dodi_data/` içinde, her bilgisayarda ayrı (git'e gitmez).
 - Modeli değiştirmek için `.env`: `DODI_LLM=...`, `DODI_EMBED=...`
   Varsayılan `qwen3-vl:8b-instruct` hem cevap hem OCR/ekran için tek model: 8 GB ekran kartında ikinci bir

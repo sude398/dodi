@@ -28,7 +28,7 @@ def test_indeks_degismeyen_dosyayi_tekrar_islemez(indeksli):
 
 def test_belge_sorusu_ve_soru_kelimeleri(indeksli, beyin):
     cevap = sor(beyin, "Depozito ne kadar?")              # eski hata: "ne kadar" yüzünden Groq'a gidiyordu
-    assert "37.000" in cevap and beyin._son_yol == "belge"
+    assert "37.000" in cevap and beyin.oturum.son_yol == "belge"
     assert beyin.groqa_giden == []
 
 
@@ -52,7 +52,7 @@ def test_pdf_sayfasi_kaynakta(indeksli, beyin):
 
 def test_ozet_kisa_belgede_uydurmaz_ve_dongüye_girmez(indeksli, beyin):
     cevap = sor(beyin, "kira_sozlesmesi özetle")
-    assert beyin._son_yol == "ozet"
+    assert beyin.oturum.son_yol == "ozet"
     govde = cevap.split("📚")[0]
     assert len(govde) < 1200
     assert len([s for s in govde.splitlines() if s.strip().startswith(("-", "•", "*"))]) <= 5
@@ -68,7 +68,7 @@ def test_cok_sayfali_kisa_pdf_ozeti_tum_sayfalari_gorur(indeksli, beyin):
 def test_dosya_adi_devam_sorusunda_bozulmaz(indeksli, beyin):
     sor(beyin, "Depozito ne kadar?")
     sor(beyin, "ml_ders_notlari özetle")
-    assert beyin._son_yol == "ozet"
+    assert beyin.oturum.son_yol == "ozet"
 
 
 def test_not_al_ve_ara(veri, beyin):
@@ -181,7 +181,7 @@ def test_ozetten_sonra_bu_belgeyi_takvime_ekle(veri, beyin, tmp_path, monkeypatc
     rag.klasor_ekle(str(klasor)); rag.indeksle()
     sor(beyin, "sinav_programi özetle")
     liste = sor(beyin, "bu belgedeki sınavları takvimime ekle")
-    assert beyin._son_yol == "belgeden_takvime" and "Makine" in liste
+    assert beyin.oturum.son_yol == "belgeden_takvime" and "Makine" in liste
     eklenen = []
     monkeypatch.setattr(BT, "ekle", lambda e, s, ad: eklenen.append([e[i - 1]["baslik"] for i in s])
                         or {"eklenen": [], "zaten_var": [], "hata": []})
@@ -195,5 +195,5 @@ def test_icerikten_dosya_bulma(indeksli, beyin, monkeypatch):
     monkeypatch.setattr(dosya_bulucu, "ARAMA_KOKLERI", [str(indeksli)])
     monkeypatch.setattr(dosya_bulucu, "_ev_listesi", [])
     cevap = sor(beyin, "depozitonun yazdığı dosya nerede?")
-    assert beyin._son_yol == "dosya_bul" and "kira_sozlesmesi" in cevap
+    assert beyin.oturum.son_yol == "dosya_bul" and "kira_sozlesmesi" in cevap
     assert rag.son_kaynaklar[0]["dosya"].startswith("kira_sozlesmesi")
