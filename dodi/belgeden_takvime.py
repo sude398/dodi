@@ -13,7 +13,8 @@ import os
 import re
 from datetime import date, datetime, time, timedelta
 
-from dodi import rag
+from dodi import rag, dil
+from dodi.dil import m
 
 AYLAR = ["ocak", "subat", "mart", "nisan", "mayis", "haziran", "temmuz", "agustos", "eylul", "ekim", "kasim", "aralik"]
 GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
@@ -53,14 +54,19 @@ def katla(metin):
 
 # ---------------------------------------------------------------- komut
 _TAKVIME = re.compile(r"takvim\w*\s+(ekle|aktar|işle|isle|kaydet|gir|koy|yaz)|"
-                      r"(ekle|aktar|işle|kaydet)\w*\s+(.{0,40}\s)?takvim|add .* to (my )?calendar")
+                      r"(ekle|aktar|işle|kaydet)\w*\s+(.{0,40}\s)?takvim|\b(add|put|import)\b.*\b(to|in|into)\s+(my\s+)?calendar")
 _ISARET = re.compile(r"\b(bu|şu|su)\s+(belge|dosya|pdf|program|çizelge|cizelge|liste|tablo|takvim|yönetmeli|"
                      r"yonetmeli|duyuru|mail|sayfa)|\b(belgedeki|dosyadaki|pdf'?teki|programdaki|listedeki|"
-                     r"tablodaki|bunlar[ıi]|bunu|bundaki)\b")
+                     r"tablodaki|bunlar[ıi]|bunu|bundaki)\b|\b(this|that)\s+(document|file|pdf|schedule|list|"
+                     r"table|page|email)|\b(in\s+it|from\s+it)\b")
 _KOMUT_KELIMESI = re.compile(r"\b(takvim\w*|tarih\w*|etkinlik\w*|ekle\w*|aktar\w*|kaydet\w*|isle\w*|gir|koy|yaz|"
+                             r"add|put|import|calendar|dates?|events?|deadlines?|exams?\b(?=.*calendar)|to|my|the|in|from|"
+                             r"file|document|this|that|"
                              r"(dosya|belge|pdf|liste|tablo|cizelge)\w*|bu|su|icindeki|deki|daki|teki|taki)\b")
-_BELGE_KELIMESI = re.compile(r"\b(belge|dosya|pdf|program|çizelge|liste|tablo|yönetmeli|duyuru|takvimi\b)")
-_GERI_AL = re.compile(r"\b(bunlar[ıi]|eklediklerini|son\s+eklenenleri|eklenenleri)\s+(geri\s+al|sil|kaldır)")
+_BELGE_KELIMESI = re.compile(r"\b(belge|dosya|pdf|program|çizelge|liste|tablo|yönetmeli|duyuru|takvimi\b|"
+                             r"document|file|schedule|syllabus|timetable)")
+_GERI_AL = re.compile(r"\b(bunlar[ıi]|eklediklerini|son\s+eklenenleri|eklenenleri)\s+(geri\s+al|sil|kaldır)|"
+                      r"\bundo\s+(those|that|them|it)\b|\b(remove|delete)\s+(the\s+)?(events\s+)?(you|i)\s+just\s+added")
 
 
 def komut_mu(metin):
@@ -185,22 +191,20 @@ def cikar(yol, bugun=None, metin=None):
 
 
 # ---------------------------------------------------------------- gösterme ve onay
-AY_ADLARI = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
-
-
 def zaman_yazisi(e):
-    g = e["tarih"]
-    metin = f"{g.day} {AY_ADLARI[g.month - 1]} {g.year} {GUNLER[g.weekday()]}"
+    g, ay = e["tarih"], dil.ay_adi
+    tum_gun = f" ({m('tum_gun')})"
+    metin = f"{g.day} {ay(g.month)} {g.year} {dil.gun_adi(g.weekday())}"
     if e["bitis_tarihi"]:
         s = e["bitis_tarihi"]
         if (s.year, s.month) == (g.year, g.month):              # 11–22 Ocak 2027
-            return f"{g.day}–{s.day} {AY_ADLARI[g.month - 1]} {g.year} (tüm gün)"
-        bas = f"{g.day} {AY_ADLARI[g.month - 1]}" + ("" if s.year == g.year else f" {g.year}")
-        return f"{bas} – {s.day} {AY_ADLARI[s.month - 1]} {s.year} (tüm gün)"
+            return f"{g.day}–{s.day} {ay(g.month)} {g.year}{tum_gun}"
+        bas = f"{g.day} {ay(g.month)}" + ("" if s.year == g.year else f" {g.year}")
+        return f"{bas} – {s.day} {ay(s.month)} {s.year}{tum_gun}"
     if e["baslangic"]:
         metin += f", {e['baslangic']:%H:%M}" + (f"–{e['bitis']:%H:%M}" if e["bitis"] else "")
     else:
-        metin += " (tüm gün)"
+        metin += tum_gun
     return metin
 
 
@@ -208,22 +212,24 @@ def liste_metni(sonuc, dosya_adi):
     etk = sonuc["etkinlikler"]
     ek = []
     if sonuc["atlanan_gecmis"]:
-        ek.append(f"{sonuc['atlanan_gecmis']} geçmiş tarihli etkinliği atladım.")
+        ek.append(m("bt_gecmis_atladim", n=sonuc["atlanan_gecmis"]))
     if sonuc["dogrulanamayan"]:
-        ek.append("Belgede tarihini doğrulayamadığım için eklemediklerim: " + ", ".join(sonuc["dogrulanamayan"]) + ".")
+        ek.append(m("bt_dogrulanamayan", liste=", ".join(sonuc["dogrulanamayan"])))
     if not etk:
-        return f"📅 {dosya_adi} içinde ileri tarihli bir etkinlik bulamadım. " + " ".join(ek)
-    satirlar = [f"📅 {dosya_adi} içinde {len(etk)} etkinlik buldum:\n"]
+        return m("bt_yok", ad=dosya_adi) + " ".join(ek)
+    satirlar = [m("bt_buldum", ad=dosya_adi, n=len(etk))]
     for i, e in enumerate(etk, 1):
         satirlar.append(f"{i}. {e['baslik']}\n   {zaman_yazisi(e)}" + (f" · 📍 {e['yer']}" if e["yer"] else ""))
     if ek:
         satirlar.append("\n" + " ".join(ek))
-    satirlar.append("\nTakvimine ekleyeyim mi? \"hepsini ekle\", \"1 ve 3'ü ekle\", \"2 hariç hepsi\" ya da \"vazgeç\" yaz.")
+    satirlar.append(m("bt_sor"))
     return "\n".join(satirlar)
 
 
-_EVET = re.compile(r"^\s*(evet|ekle|hepsini|hepsi|tamam|olur|onayla|onaylıyorum|tabi|tabii|yes|ok)\b")
-_HAYIR = re.compile(r"\b(hayır|hayir|vazgeç|vazgec|iptal|ekleme|istemiyorum|gerek yok|no)\b")
+_EVET = re.compile(r"^\s*(evet|ekle|hepsini|hepsi|tamam|olur|onayla|onaylıyorum|tabi|tabii|yes|ok|okay|sure|"
+                   r"add\s+(them\s+)?all|add\s+them|all\s+of\s+them)\b")
+_HAYIR = re.compile(r"\b(hayır|hayir|vazgeç|vazgec|iptal|ekleme|istemiyorum|gerek yok|no|cancel|never\s*mind|"
+                    r"don'?t)\b")
 
 
 def _sayilar(metin, n):
@@ -240,11 +246,11 @@ def secim(metin, n):
     k = metin.lower().strip()
     if _HAYIR.search(k) and not re.search(r"\d", k):
         return []
-    if "hariç" in k or "haric" in k:
+    if re.search(r"hariç|haric|\bexcept\b|\bbut\s+not\b", k):
         dis = set(_sayilar(k, n))
         return [i for i in range(1, n + 1) if i not in dis]
     sayilar = _sayilar(k, n)
-    if sayilar and (re.search(r"\bekle|^\s*[\d\s,.ve'ü-]+\s*$|\bsadece|\byalnız", k)):
+    if sayilar and (re.search(r"\bekle|\badd\b|\bonly\b|^\s*[\d\s,.ve'ü-]+\s*$|^\s*[\d\s,.and-]+\s*$|\bsadece|\byalnız", k)):
         return sayilar
     if _EVET.search(k) or re.search(r"\bhepsini\s+ekle|\btümünü\s+ekle", k):
         return list(range(1, n + 1))
@@ -272,12 +278,11 @@ def ekle(etkinlikler, sira_numaralari, dosya_adi, ekle_fn=None):
 def ekleme_metni(sonuc):
     satirlar = []
     if sonuc["eklenen"]:
-        satirlar.append(f"✅ Takvimine {len(sonuc['eklenen'])} etkinlik ekledim: "
-                        + ", ".join(b for b, _ in sonuc["eklenen"]) + ".")
+        satirlar.append(m("bt_eklendi", n=len(sonuc["eklenen"]), liste=", ".join(b for b, _ in sonuc["eklenen"])))
     if sonuc["zaten_var"]:
-        satirlar.append("⏭ Zaten takviminde olduğu için eklemediklerim: " + ", ".join(b for b, _ in sonuc["zaten_var"]) + ".")
+        satirlar.append(m("bt_zaten_var", liste=", ".join(b for b, _ in sonuc["zaten_var"])))
     if sonuc["hata"]:
-        satirlar.append("❌ Eklenemeyenler: " + "; ".join(sonuc["hata"]))
+        satirlar.append(m("bt_eklenemeyen", liste="; ".join(sonuc["hata"])))
     if sonuc["eklenen"]:
-        satirlar.append("Yanlışsa \"bunları geri al\" yazman yeterli.")
-    return "\n".join(satirlar) or "Hiçbir etkinlik eklenmedi."
+        satirlar.append(m("bt_geri_al_ipucu"))
+    return "\n".join(satirlar) or m("bt_hic")

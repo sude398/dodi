@@ -4,8 +4,9 @@ Dodi'nin sesi: konuşmayı yazıya çevirme (Whisper) ve cevabı seslendirme (Pi
 - Kayıt: Linux'ta pw-record / arecord (PortAudio gerekmez), Windows'ta sounddevice.
 - Yazıya çevirme: faster-whisper, işlemcide (int8); ekran kartı Ollama'ya kalsın.
   Model ilk kullanımda indirilir (small ≈ 480 MB). .env: DODI_WHISPER=base|small|medium
-- Seslendirme: Piper, Türkçe ses (tr_TR-dfki-medium ≈ 60 MB, ilk kullanımda dodi_data/sesler'e indirilir).
-  .env: DODI_SES=tr_TR-fahrettin-medium gibi başka bir Piper sesi.
+  Dil: ayar "otomatik"se konuşmanın dili algılanır (Türkçe ya da İngilizce), değilse ayardaki dil kullanılır.
+- Seslendirme: Piper; metnin diline göre Türkçe (tr_TR-dfki-medium) ya da İngilizce (en_US-lessac-medium) ses.
+  Her ses ≈ 60 MB, ilk kullanımda dodi_data/sesler'e indirilir. .env: DODI_SES=..., DODI_SES_EN=...
 - Çalma: Linux'ta pw-play / aplay, Windows'ta winsound (Python ile gelir).
 """
 import os
@@ -20,22 +21,24 @@ import subprocess
 
 import logging
 
-from dodi import rag
+from dodi import rag, dil
 
 log = logging.getLogger(__name__)
 
 IS_WINDOWS = sys.platform.startswith("win")
 WHISPER_MODEL = os.getenv("DODI_WHISPER", "small")
-SES_ADI = os.getenv("DODI_SES", "tr_TR-dfki-medium")
+SES_ADI = os.getenv("DODI_SES", "tr_TR-dfki-medium")              # Türkçe ses
+SES_ADLARI = {"tr": SES_ADI, "en": os.getenv("DODI_SES_EN", "en_US-lessac-medium")}
 ORNEKLEME = 16000          # Whisper 16 kHz mono ister
 EN_UZUN_KAYIT = 60         # saniye
 
 _whisper = None
-_ses = None
+_sesler = {}               # dil → PiperVoice
 _yukleme_kilidi = threading.Lock()
 _calan = None              # Linux'ta çalan pw-play süreci
 _konusma_bitis = 0.0       # Windows'ta çalan sesin bitiş zamanı (süreç yok)
 IPUCU = "Dodi, belgelerim, takvim, mail, hatırlat, not al, özetle."
+IPUCLAR = {"tr": IPUCU, "en": "Dodi, my documents, calendar, email, remind me, take a note, summarize."}
 
 
 # ---------------------------------------------------------------- kayıt
@@ -114,7 +117,7 @@ def isit():
     """Modelleri arka planda yükler (ilk kullanımda indirir); ilk konuşma beklemesin."""
     try:
         _whisper_al()
-        _ses_al()
+        _ses_al("en" if dil.secili() == "en" else "tr")
     except Exception as e:
         log.warning("Ses modelleri yüklenemedi: %s", e)
 
@@ -143,31 +146,50 @@ def gurultu_mu(wav_yolu):
     return len(veri) > ORNEKLEME // 2 and float(np.abs(veri).mean()) > 0.3
 
 
-def yaziya_cevir(wav_yolu, dil="tr"):
-    """Kaydı yazıya çevirir. Konuşma yoksa boş metin döner."""
+def konusma_dili(veri, model=None):
+    """Kaydın dili: ayar sabitse o; otomatikse Whisper'ın algıladığı (yalnızca Türkçe ya da İngilizce)."""
+    secili = dil.secili()
+    if secili in dil.DILLER:
+        return secili
+    try:
+        _, _, olasiliklar = (model or _whisper_al()).detect_language(veri, vad_filter=True)
+    except Exception as e:
+        log.warning("Dil algılanamadı (%s); Türkçe varsayıldı", e)
+        return "tr"
+    p = dict(olasiliklar)
+    if max(p.get("en", 0), p.get("tr", 0)) < 0.05:     # ikisi de değil (gürültü, başka dil): konuşmanın dili
+        return dil.su_an()
+    return "en" if p.get("en", 0) > p.get("tr", 0) else "tr"
+
+
+def yaziya_cevir(wav_yolu, dil_kodu=None):
+    """Kaydı yazıya çevirir. Konuşma yoksa boş metin döner. dil_kodu verilmezse algılanır."""
+    veri = wav_oku(wav_yolu)
+    d = dil_kodu or konusma_dili(veri)
     segmentler, _ = _whisper_al().transcribe(
-        wav_oku(wav_yolu), language=dil, beam_size=5, vad_filter=True,
+        veri, language=d, beam_size=5, vad_filter=True,
         vad_parameters={"min_silence_duration_ms": 500},
-        initial_prompt=IPUCU)
+        initial_prompt=IPUCLAR[d])
     return " ".join(s.text.strip() for s in segmentler).strip()
 
 
 # ---------------------------------------------------------------- seslendirme
-def _ses_dosyalari():
+def _ses_dosyalari(dil_kodu="tr"):
     klasor = os.path.join(rag.DATA_DIR, "sesler")
-    return klasor, os.path.join(klasor, SES_ADI + ".onnx")
+    return klasor, os.path.join(klasor, SES_ADLARI[dil_kodu] + ".onnx")
 
 
-def _ses_indir():
+def _ses_indir(dil_kodu="tr"):
     """Piper sesini Hugging Face'teki resmi rhasspy/piper-voices deposundan indirir."""
     import requests
-    klasor, onnx = _ses_dosyalari()
+    ad = SES_ADLARI[dil_kodu]
+    klasor, onnx = _ses_dosyalari(dil_kodu)
     os.makedirs(klasor, exist_ok=True)
-    dil, isim, kalite = re.match(r"([a-z]{2}_[A-Z]{2})-(.+)-(\w+)$", SES_ADI).groups()
+    bolge, isim, kalite = re.match(r"([a-z]{2}_[A-Z]{2})-(.+)-(\w+)$", ad).groups()
     taban = (f"https://huggingface.co/rhasspy/piper-voices/resolve/main/"
-             f"{dil.split('_')[0]}/{dil}/{isim}/{kalite}/{SES_ADI}")
+             f"{bolge.split('_')[0]}/{bolge}/{isim}/{kalite}/{ad}")
     for uzanti in (".onnx.json", ".onnx"):
-        hedef = os.path.join(klasor, SES_ADI + uzanti)
+        hedef = os.path.join(klasor, ad + uzanti)
         if os.path.exists(hedef):
             continue
         with requests.get(taban + uzanti, stream=True, timeout=60) as c:
@@ -179,16 +201,15 @@ def _ses_indir():
     return onnx
 
 
-def _ses_al():
-    global _ses
+def _ses_al(dil_kodu="tr"):
     with _yukleme_kilidi:
-        if _ses is None:
-            _, onnx = _ses_dosyalari()
+        if dil_kodu not in _sesler:
+            _, onnx = _ses_dosyalari(dil_kodu)
             if not (os.path.exists(onnx) and os.path.exists(onnx + ".json")):
-                onnx = _ses_indir()
+                onnx = _ses_indir(dil_kodu)
             from piper import PiperVoice
-            _ses = PiperVoice.load(onnx)
-    return _ses
+            _sesler[dil_kodu] = PiperVoice.load(onnx)
+    return _sesler[dil_kodu]
 
 
 # Emoji ve simgeler (⏰ ↗ ✅ ☀️ 🗓 ...); "•" (U+2022) ve harfler dışarıda kalır
@@ -198,9 +219,9 @@ _EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2190-\u21FF\u2300-\u23FF\u25A0-\u27
 
 def okunacak_metin(metin):
     """Cevabı sesli okumaya hazırlar: kaynak listesi, [1] atıfları, emoji ve markdown işaretleri atılır."""
-    metin = re.split(r"\n\s*📚 Kaynak", metin)[0]
+    metin = re.split(r"\n\s*📚 ", metin)[0]
     metin = re.sub(r"\[\d+(?:,\s*\d+)*\]", "", metin)
-    metin = re.sub(r"https?://\S+", "bağlantı", metin)
+    metin = re.sub(r"https?://\S+", "link" if dil.algila(metin) == "en" else "bağlantı", metin)
     metin = _EMOJI.sub("", metin)
     metin = re.sub(r"[*_`#>]+", "", metin)
     metin = re.sub(r"^\s*[-•]\s*", "", metin, flags=re.M)
@@ -208,9 +229,11 @@ def okunacak_metin(metin):
     return re.sub(r"[ \t]+", " ", metin).strip()
 
 
-def seslendir_dosyaya(metin, yol):
+def seslendir_dosyaya(metin, yol, dil_kodu=None):
+    """Metni WAV'a seslendirir; ses metnin diline göre seçilir (Türkçe metin Türkçe sesle)."""
+    d = dil_kodu or dil.algila(metin, dil.su_an())
     with wave.open(yol, "wb") as w:
-        _ses_al().synthesize_wav(metin, w)
+        _ses_al(d).synthesize_wav(metin, w)
     return yol
 
 

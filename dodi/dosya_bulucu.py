@@ -17,6 +17,7 @@ import time
 from datetime import datetime
 
 from dodi import rag
+from dodi.dil import m
 
 ARAMA_KOKLERI = None           # None: ev klasörü. Testler/değerlendirme kendi klasörünü verir.
 ARAMA_SURESI = 4.0             # ev klasörü taraması için üst sınır (saniye)
@@ -35,6 +36,10 @@ TURLER = {  # kullanıcının dediği tür → uzantılar
     "fotoğraf": {".jpg", ".jpeg", ".png", ".heic", ".webp"}, "resim": {".jpg", ".jpeg", ".png", ".webp"},
     "görsel": {".jpg", ".jpeg", ".png", ".webp"}, "foto": {".jpg", ".jpeg", ".png", ".heic"},
     "metin": {".txt", ".md"},
+    # İngilizce
+    "spreadsheet": {".xlsx", ".xls", ".csv", ".ods"}, "presentation": {".pptx", ".ppt", ".odp", ".key"},
+    "slides": {".pptx", ".ppt", ".odp"}, "photo": {".jpg", ".jpeg", ".png", ".heic", ".webp"},
+    "picture": {".jpg", ".jpeg", ".png", ".heic", ".webp"}, "image": {".jpg", ".jpeg", ".png", ".webp"},
 }
 DOLGU = {
     "nerede", "neredeydi", "nerde", "nereye", "nerededir", "hangi", "klasor", "klasorde", "klasorunde",
@@ -44,15 +49,21 @@ DOLGU = {
     "bilgisayarimda", "bilgisayarda", "kaydettigim", "koydugum", "olan", "oldugu", "yazdigi", "gecen", "icinde",
     "the", "where", "is", "my", "file", "find", "open", "bir", "bu", "su", "ile", "ki", "acaba", "lutfen", "var",
     "mi", "mu", "ne", "kaydettim", "koydum", "soyle", "ara", "icinden", "yer", "aliyor", "geciyor", "yaziyor",
+    # İngilizce
+    "files", "document", "documents", "folder", "folders", "a", "an", "of", "in", "on", "at", "to", "for", "with",
+    "that", "which", "where's", "wheres", "are", "was", "did", "do", "does", "can", "could", "you", "please", "show",
+    "me", "i", "saved", "save", "put", "kept", "it", "its", "computer", "search", "locate", "mentions", "mention",
+    "mentioning", "contains", "containing", "says", "about", "whats", "what", "has", "have", "there",
 }
 _HARF = str.maketrans("çğıöşüâîûÇĞİÖŞÜ", "cgiosuaiuCGIOSU")
 
 _NEREDE = re.compile(r"\bnerede(ydi|dir)?\b|\bnerde\b|hangi\s+klas[öo]r|nereye\s+(kaydett|koyd)|"
-                     r"yerini\s+(s[öo]yle|g[öo]ster)|\bkonumu\b|\bwhere\s+is\b")
-_BUL = re.compile(r"\b(bul|ara)(ur|abilir|ır)?\s*(mus[ıiu]n|mis[ıi]n|m[ıi]s[ıi]n)?\b|\bfind\b")
+                     r"yerini\s+(s[öo]yle|g[öo]ster)|\bkonumu\b|\bwhere(\s+is|'s|\s+are|\s+did\s+i)\b")
+_BUL = re.compile(r"\b(bul|ara)(ur|abilir|ır)?\s*(mus[ıiu]n|mis[ıi]n|m[ıi]s[ıi]n)?\b|\b(find|locate)\b")
 _AC = re.compile(r"\ba[çc](ar|abilir)?\s*(m[ıi]s[ıi]n|mis[ıi]n)?\s*[.!?]*\s*$|\bopen\b")
 _DOSYA_KELIMESI = re.compile(r"\b(dosya|belge|klas[öo]r|pdf|excel|word|powerpoint|tablo|sunum|slayt|"
-                             r"foto|fotoğraf|resim|görsel|doküman|file)\w*")
+                             r"foto|fotoğraf|resim|görsel|doküman|file|document|folder|spreadsheet|presentation|"
+                             r"slides|photo|picture|image)\w*")
 
 
 def katla(metin):
@@ -220,8 +231,7 @@ def cevap(soru, tur="bul", sonuclar=None, ac=None):
     sonuclar = bul(soru) if sonuclar is None else sonuclar
     rag.son_kaynaklar.clear()
     if not sonuclar:
-        return ("📂 Bu tarife uyan bir dosya bulamadım. Belgeler sekmesindeki klasörlere ve ev klasöründeki dosya "
-                "adlarına baktım. İçeriğinden aramak için: \"içinde ... geçen dosyayı bul\".")
+        return m("dosya_yok")
     for s in sonuclar:
         rag.son_kaynaklar.append({"dosya": os.path.basename(s["yol"]), "yol": s["yol"], "konum": "", "klasor": True})
     ilk = sonuclar[0]
@@ -229,21 +239,21 @@ def cevap(soru, tur="bul", sonuclar=None, ac=None):
     if tur == "ac" and tek_aday:
         try:
             (ac or _ac)(ilk["yol"])
-            return f"↗ Açtım: {os.path.basename(ilk['yol'])}\n📁 {kisa_yol(os.path.dirname(ilk['yol']))}"
+            return m("actim", ad=os.path.basename(ilk["yol"])) + f"\n📁 {kisa_yol(os.path.dirname(ilk['yol']))}"
         except Exception as e:
-            return f"❌ Açamadım ({e}). Dosya: {kisa_yol(ilk['yol'])}"
-    satirlar = ["📂 Bulduklarım:" if len(sonuclar) > 1 else "📂 Buldum:"]
+            return m("acamadim", e=e, yol=kisa_yol(ilk["yol"]))
+    satirlar = [m("bulduklarim") if len(sonuclar) > 1 else m("buldum")]
     for i, s in enumerate(sonuclar, 1):
         try:
             st = os.stat(s["yol"])
             bilgi = f"{datetime.fromtimestamp(st.st_mtime):%d.%m.%Y} · {_boyut(st.st_size)}"
         except OSError:
             bilgi = ""
-        neden = " · içeriğe göre" if s["neden"] == "içerik" else ""
+        neden = m("icerige_gore") if s["neden"] == "içerik" else ""
         satirlar.append(f"\n{i}. {os.path.basename(s['yol'])}\n   📁 {kisa_yol(os.path.dirname(s['yol']))}\n"
                         f"   {bilgi}{neden}")
     if tur == "ac":
-        satirlar.append("\nHangisini açayım? Aşağıdaki düğmelerden seçebilirsin.")
+        satirlar.append(m("hangisini_acayim"))
     return "\n".join(satirlar)
 
 

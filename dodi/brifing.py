@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import logging
 
-from dodi import rag
+from dodi import rag, dil
 
 log = logging.getLogger(__name__)
 from dodi import hatirlatma
@@ -26,9 +26,6 @@ def sehir():
 
 def acik():
     return os.getenv("DODI_BRIFING", "1") != "0"
-GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
-AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim",
-         "Kasım", "Aralık"]
 
 
 def _durum_dosyasi():
@@ -61,7 +58,7 @@ def _takvim():
     satirlar = []
     for e in etkinlikler:
         t = e.get("tarih", "")
-        saat = t[11:16] if "T" in t else "tüm gün"
+        saat = t[11:16] if "T" in t else dil.m("tum_gun")
         satirlar.append(f"• {saat}  {e.get('etkinlik', 'Başlıksız')}")
     return satirlar
 
@@ -93,10 +90,10 @@ def _hava():
     anahtar = os.getenv("WEATHER_API_KEY")
     if not anahtar:
         raise RuntimeError("WEATHER_API_KEY yok")
-    s = hava.havayi_getir(sehir(), anahtar)
+    s = hava.havayi_getir(sehir(), anahtar, dil=dil.su_an())
     if not s.get("basarili"):
         raise RuntimeError(s.get("hata", "hava alınamadı"))
-    return f"{s['sehir']}: {round(s['sicaklik'])}°C (hissedilen {round(s['hissedilen'])}°C), {s['durum']}"
+    return f"{s['sehir']}: {round(s['sicaklik'])}°C ({dil.m('hissedilen')} {round(s['hissedilen'])}°C), {s['durum']}"
 
 
 def _hatirlatmalar(simdi):
@@ -121,34 +118,37 @@ def brifing(simdi=None, kaynaklar=None):
             hatalar.append(ad)
             log.warning("Brifing – %s: %s", ad, e)
 
-    selam = "Günaydın" if simdi.hour < 12 else "İyi günler" if simdi.hour < 18 else "İyi akşamlar"
-    parcalar = [f"☀️ {selam}! {simdi.day} {AYLAR[simdi.month - 1]} {GUNLER[simdi.weekday()]}"]
+    selam = dil.m("gunaydin") if simdi.hour < 12 else dil.m("iyi_gunler") if simdi.hour < 18 else dil.m("iyi_aksamlar")
+    tarih = (f"{dil.gun_adi(simdi.weekday())}, {dil.ay_adi(simdi.month)} {simdi.day}" if dil.su_an() == "en"
+             else f"{simdi.day} {dil.ay_adi(simdi.month)} {dil.gun_adi(simdi.weekday())}")
+    parcalar = [f"☀️ {selam}! {tarih}"]
     if "hava" in sonuc:
         parcalar.append(f"🌤 {sonuc['hava']}")
 
     if "takvim" in sonuc:
         etk = sonuc["takvim"]
-        parcalar.append("🗓 Bugün takviminde:\n" + "\n".join(etk) if etk else "🗓 Bugün takviminde etkinlik yok.")
+        parcalar.append(dil.m("br_takvim") + "\n" + "\n".join(etk) if etk else dil.m("br_takvim_yok"))
 
     hat = _hatirlatmalar(simdi)
     if hat:
-        parcalar.append("⏰ Bugünkü hatırlatmalar:\n" + "\n".join(hat))
+        parcalar.append(dil.m("br_hatirlatma") + "\n" + "\n".join(hat))
 
     if "mail" in sonuc:
         sayi, onemli = sonuc["mail"]
         if onemli:
-            parcalar.append(f"✉️ {sayi} okunmamış mail; önemli olanlar:\n" + "\n".join(onemli))
+            parcalar.append(dil.m("br_mail_onemli", n=sayi) + "\n" + "\n".join(onemli))
         else:
-            parcalar.append(f"✉️ {sayi} okunmamış mail." if sayi else "✉️ Okunmamış mail yok.")
+            parcalar.append(dil.m("br_mail", n=sayi) if sayi else dil.m("br_mail_yok"))
 
     if hatalar:
-        adlar = {"takvim": "takvim", "mail": "mail", "hava": "hava durumu"}
-        parcalar.append("⚠ Alınamayan: " + ", ".join(adlar[h] for h in hatalar))
+        adlar = {"takvim": dil.m("br_takvim_ad"), "mail": dil.m("br_mail_ad"), "hava": dil.m("br_hava_ad")}
+        parcalar.append(dil.m("br_alinamayan", liste=", ".join(adlar[h] for h in hatalar)))
     return "\n\n".join(parcalar)
 
 
 _KOMUT = re.compile(r"\b(brifing|briefing|günün\s+özeti|günü\s+özetle|güne\s+başla|sabah\s+özeti|"
-                    r"bugün\s+beni\s+neler?\s+bekliyor|bugünün\s+özeti)\b")
+                    r"bugün\s+beni\s+neler?\s+bekliyor|bugünün\s+özeti|daily\s+brief|morning\s+brief|"
+                    r"what'?s\s+(on\s+)?(for\s+)?today|my\s+day\s+(today|ahead))\b")
 
 
 def komut_mu(metin):

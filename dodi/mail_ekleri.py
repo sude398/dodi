@@ -167,8 +167,10 @@ def mail_cikar(klasor):
 
 # ---------------------------------------------------------------- sohbet komutu
 _KOMUT = re.compile(r"(mail|e-?posta|ek(i|ler[iı])?\b).*\b(belgelerime|belgelere|hafızana|dodi'?ye)\s*(ekle|kaydet|al|at)"
-                    r"|\b(belgelerime|belgelere)\s+(ekle|kaydet)\b.*(mail|e-?posta|\bek)")
-_KIMDEN = re.compile(r"(\w[\w.@-]*)['’]?(?:den|dan|ten|tan|nden|ndan)\s+gelen")
+                    r"|\b(belgelerime|belgelere)\s+(ekle|kaydet)\b.*(mail|e-?posta|\bek)"
+                    r"|\b(add|save|import)\b.*\b(e-?mail|mail|attachment)s?\b.*\b(to|in|into)\s+my\s+(documents|docs|files)")
+_KIMDEN = re.compile(r"(\w[\w.@-]*)['’]?(?:den|dan|ten|tan|nden|ndan)\s+gelen|\bfrom\s+(\w[\w.@-]*)|"
+                     r"(\w[\w.@-]*)['’]s\s+(?:last\s+|latest\s+)?(?:e-?mail|mail)")
 
 
 def komut_mu(metin):
@@ -180,8 +182,9 @@ def sorgu_olustur(metin):
     k = rag._kucuk(metin)
     parcalar = []
     m = _KIMDEN.search(k)
-    if m and m.group(1) not in ("son", "en", "bu", "şu"):
-        parcalar.append(f"from:{m.group(1)}")
+    kimden = m and next(g for g in m.groups() if g)
+    if kimden and kimden not in ("son", "en", "bu", "şu", "my", "the", "his", "her", "last", "latest"):
+        parcalar.append(f"from:{kimden}")
     if re.search(r"\bek(i|ler|leri|lerini|ini|teki)?\b|attachment", k):
         parcalar.append("has:attachment")
     m = re.search(r"konusu\s+['\"“]?(.+?)['\"”]?\s+olan", k)

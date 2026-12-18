@@ -16,7 +16,6 @@ Nasıl çalışır (işlemciyi boşa yormadan):
 Not: small Whisper modeli seçildi: tiny/base "Hey Dodi" ipucuyla "Hey Dolly", "Hey Didi" gibi benzer
 sesleri de "Hey Dodi" diye yazıyordu (bkz. tests/test_uyandirma.py).
 """
-import json
 import logging
 import os
 import queue
@@ -156,8 +155,9 @@ def _konusma_var_mi(veri):
 
 def komut_yazisi(veri):
     """Komut kaydının tamamı (uyandırma ifadesi dahil) → komut metni."""
+    d = ses.konusma_dili(veri)                       # "Hey Dodi, remind me..." İngilizce de olabilir
     segmentler, _ = ses._whisper_al().transcribe(
-        veri, language="tr", beam_size=5, vad_filter=True, initial_prompt="Hey " + ses.IPUCU)
+        veri, language=d, beam_size=5, vad_filter=True, initial_prompt="Hey " + ses.IPUCLAR[d])
     yazi = " ".join(s.text.strip() for s in segmentler).strip()
     var, kalan = eslesme(yazi)
     return kalan if var else yazi
@@ -307,31 +307,16 @@ class Dinleyici:
 
 
 # ---------------------------------------------------------------- ayar
-def _ayar_yolu():
-    from dodi import rag
-    return os.path.join(rag.DATA_DIR, "ayarlar.json")
-
-
 def ayar_acik():
-    """Açılışta dinlensin mi? .env DODI_HEY_DODI=1 ya da son seçim (👂 düğmesi)."""
-    try:
-        with open(_ayar_yolu(), encoding="utf-8") as f:
-            return bool(json.load(f).get("hey_dodi"))
-    except (OSError, ValueError):
-        return os.getenv("DODI_HEY_DODI", "0") == "1"
+    """Açılışta dinlensin mi? Son seçim (👂 düğmesi / ayarlar), hiç seçilmediyse .env DODI_HEY_DODI=1."""
+    from dodi import ayarlar
+    deger = ayarlar.al("hey_dodi")
+    return bool(deger) if deger is not None else os.getenv("DODI_HEY_DODI", "0") == "1"
 
 
 def ayar_kaydet(acik):
-    yol = _ayar_yolu()
-    try:
-        with open(yol, encoding="utf-8") as f:
-            ayarlar = json.load(f)
-    except (OSError, ValueError):
-        ayarlar = {}
-    ayarlar["hey_dodi"] = bool(acik)
-    os.makedirs(os.path.dirname(yol), exist_ok=True)
-    with open(yol, "w", encoding="utf-8") as f:
-        json.dump(ayarlar, f, ensure_ascii=False, indent=2)
+    from dodi import ayarlar
+    ayarlar.kaydet(hey_dodi=bool(acik))
 
 
 # ---------------------------------------------------------------- bip

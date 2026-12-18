@@ -148,3 +148,53 @@ def test_hey_dodi_pencereyi_acar_komutu_gonderir_sesli_cevaplar(veri, monkeypatc
     assert any("5512" in metin for _, metin in rag.notlari_getir())
     assert okunan, "sesle sorulan sorunun cevabı sesli okunmalı"
     assert durum.get("durdu") and uyandirma.ayar_acik() is True        # kapanışta mikrofon bırakıldı, seçim kaydedildi
+
+
+def test_ilk_acilis_kurulum_penceresi(veri, monkeypatch, tmp_path):
+    """İlk açılışta kurulum penceresi çıkar; dil ve anahtar kaydedilir, ikinci açılışta pencere çıkmaz."""
+    import dodi.arayuz.mail as mail_arayuzu
+    import dodi.arayuz.takvim as takvim_arayuzu
+    import dodi.arayuz.ayarlar as ayar_arayuzu
+    from dodi import ayarlar, dil, saglik
+
+    monkeypatch.setenv("DODI_BRIFING", "0")
+    monkeypatch.setenv("GROQ_API_KEY", "eski")                     # env_yaz değiştirir; test sonunda geri gelir
+    monkeypatch.setattr(mail_arayuzu, "get_emails_by_filter", Sahte(""))
+    monkeypatch.setattr(takvim_arayuzu, "get_events_on_date", Sahte([]))
+    (tmp_path / ".env").write_text("# deneme\nGROQ_API_KEY=\n")
+    monkeypatch.setattr(ayarlar, "ENV_YOLU", str(tmp_path / ".env"))
+    monkeypatch.setattr(saglik, "KOK", str(tmp_path))
+    monkeypatch.setattr(ayar_arayuzu, "KOK", str(tmp_path))
+    from dodi.arayuz.uygulama import DodiApp
+
+    app = DodiApp()
+    hatalar, durum = [], {}
+    app.report_callback_exception = lambda *a: hatalar.append("".join(traceback.format_exception(*a)))
+
+    def adim(gecikme, f):
+        def calis():
+            try:
+                f()
+            except Exception:
+                hatalar.append(traceback.format_exc())
+        app.after(gecikme, calis)
+
+    def doldur():
+        p = app._ayar_penceresi
+        durum["baslik"] = p.title()
+        durum["yazilar"] = yazilar(p)
+        app._ayar_dil.set("English"); app._dil_kaydet("en")
+        app._ayar_girdileri["GROQ_API_KEY"].insert(0, "gsk_deneme123")
+        app._ayar_kaydet_kapat()                                   # "Başla" düğmesi
+
+    adim(2500, doldur)
+    adim(5000, lambda: durum.update(kontrol=yazilar(app._kontrol_kutusu) if app._kontrol_kutusu.winfo_exists() else ""))
+    adim(5200, app.destroy)
+    app.mainloop()
+
+    assert not hatalar, "\n".join(hatalar)
+    assert durum["baslik"] == "Dodi: hoş geldin" and "Konuşma dili" in durum["yazilar"]
+    assert "GROQ_API_KEY=gsk_deneme123" in (tmp_path / ".env").read_text()
+    assert "# deneme" in (tmp_path / ".env").read_text()                      # diğer satırlar korunur
+    assert ayarlar.al("dil") == "en" and ayarlar.al("kurulum_tamam") is True and dil.su_an() == "en"
+    dil.ayarla("tr")

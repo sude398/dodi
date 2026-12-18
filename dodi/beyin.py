@@ -11,7 +11,7 @@ from langchain_groq import ChatGroq
 from langchain.agents import create_agent
 
 from dodi import yollar  # noqa: F401  (.env'i yükler)
-from dodi import rag, guvenlik, niyetler
+from dodi import rag, guvenlik, niyetler, dil
 from dodi.niyetler import belgeyle_ilgili_mi  # noqa: F401  (testler ve değerlendirme buradan çağırır)
 from dodi.oturum import Oturum
 from dodi.araclar.takvim import (get_upcoming_events, get_events_on_date, create_event, delete_event,
@@ -51,6 +51,7 @@ def sistem_talimati_olustur():
 
     return f"""Sen Dodi adında profesyonel, samimi ve zeki bir kişisel asistansın. 
 Kullanıcının e-postalarını ve takvimini yönetmesine yardım ediyorsun.
+Kullanıcı Türkçe yazdıysa Türkçe, İngilizce yazdıysa İngilizce cevap ver (her mesajda son mesajın dili geçerli).
 
 BUGÜNÜN GERÇEK TARİHİ VE SAATİ: {bugun_str} (Europe/Istanbul, +03:00)
 Takvim işlemlerinde "bugün", "yarın", "gelecek hafta", "Cuma günü" gibi göreceli ifadeleri
@@ -80,6 +81,11 @@ def ajan():
     if _ajan_nesnesi is None:
         _ajan_nesnesi = create_agent(llm_olustur(), [guvenlik.koru(t) for t in tools])
     return _ajan_nesnesi
+
+def yeni_anahtarlarla_kur():
+    """Ayarlardan yeni Groq anahtarı/modeli girildi: ajan bir sonraki istekte yeniden kurulur."""
+    global _ajan_nesnesi
+    _ajan_nesnesi = None
 
 # 5. Groq ajanı (mail + takvim). Belgelerin içeriği buraya hiç gelmez.
 def _ajan_cevabi(user_input: str) -> str:
@@ -133,7 +139,9 @@ def dodi_cevap_akisi(user_input: str, durum=None):
     durum(metin): uzun işlerde "bölüm 2/5 okunuyor" gibi ara bilgiler.
     """
     rag.son_kaynaklar.clear()
-    if durum: durum("⏳ Dodi düşünüyor...")
+    oturum.dil = dil.cevap_dili(user_input, oturum.dil)
+    dil.ayarla(oturum.dil)               # sabit cevaplar ve model talimatları bu dilde
+    if durum: durum(dil.m("dusunuyor"))
     yol, veri = yonlendir(user_input)
     oturum.son_yol = yol
     oturum.bekleyenleri_unut()          # onay listeleri tek cevaplık; işleyici gerekirse yeniden kurar

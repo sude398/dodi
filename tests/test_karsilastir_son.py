@@ -114,7 +114,7 @@ def test_acilan_dosya_listede_gorunur(ev, monkeypatch):
     monkeypatch.setattr(S, "gnome_son_kullanilanlar",
                         lambda: {str(dosya): (SIMDI - timedelta(days=1)).replace(hour=11).timestamp()})
     s = S.listele("dün açtığım pdf", SIMDI)
-    assert [(os.path.basename(d["yol"]), d["nasil"]) for d in s["dosyalar"]] == [("okunan.pdf", "açıldı")]
+    assert [(os.path.basename(d["yol"]), d["nasil"]) for d in s["dosyalar"]] == [("okunan.pdf", "acildi")]
 
 
 def test_bulamazsa_ipucu(ev):

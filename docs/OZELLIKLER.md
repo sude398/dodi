@@ -31,8 +31,9 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
 - **Kaynaklar tıklanabilir:** cevabın altındaki ↗ butonları PDF'i ilgili sayfada, web sayfasını tarayıcıda açar.
 - **Web sayfaları** haftada bir kendiliğinden güncellenir; hemen güncellemek için `web sayfalarımı güncelle`.
 - **Ses (yerel):** 🎤 bas, konuş, tekrar bas → Whisper yazıya çevirir ve gönderir. 🔊 açıkken cevaplar
-  Piper ile Türkçe okunur. İlk kullanımda modeller iner (Whisper small ≈ 480 MB, ses ≈ 60 MB).
-  `.env`: `DODI_WHISPER=medium` (daha doğru, daha yavaş), `DODI_SES=tr_TR-fahrettin-medium`.
+  Piper ile cevabın dilinde (Türkçe ya da İngilizce) okunur. İlk kullanımda modeller iner (Whisper small ≈ 480 MB,
+  her ses ≈ 60 MB). `.env`: `DODI_WHISPER=medium` (daha doğru, daha yavaş), `DODI_SES=tr_TR-fahrettin-medium`,
+  `DODI_SES_EN=en_GB-alan-medium`.
 
 - **Günlük brifing:** günün ilk açılışında (05:00 sonrası) takvim, okunmamış önemli mailler, hava ve
   bugünkü hatırlatmalar sohbete düşer; istersen `brifing` / `günün özeti`. `.env`: `DODI_BRIFING=0`, `DODI_SEHIR=Ankara`.
@@ -107,6 +108,18 @@ gibi talimatlar içerebilir. Dodi'nin önlemleri (`dodi/guvenlik.py`):
 Gerçek modelle saldırı testi: `DODI_GROQ_TEST=1 python -m pytest -m groq` (Groq API kullanır).
 Groq modeli `.env` ile değiştirilebilir: `DODI_GROQ_MODEL=...` (varsayılan `openai/gpt-oss-120b`;
 eski `llama-3.3-70b-versatile` Groq'tan kaldırıldı).
+
+## İki dil (Türkçe / İngilizce)
+- `dodi/dil.py` her mesajın dilini algılar (Türkçe harfler, sık kelimeler, Türkçe ekler); dosya adları ve
+  sayılar sayılmaz. Kararsız mesaj ("ok", "1, 3") konuşmanın dilini korur.
+- Sabit cevaplar `dil.MESAJLAR` kataloğundan gelir. Test, iki dildeki karşılığın aynı alanları kullandığını ve
+  kodda geçen her anahtarın katalogda olduğunu denetler.
+- Komutların İngilizce karşılıkları: not, hatırlatma (İngilizce zaman çözümleyici: "in 20 minutes",
+  "friday at 7pm", "jan 5", "tonight"), dosya bulma, son dosyalar ("last week", "2 days ago"), karşılaştırma,
+  belgeden takvime ("all except 2", "undo"), brifing, mail eki.
+- Yerel model ve Groq ajanı kullanıcının dilinde cevap verir. Yerel modelin "I couldn't find" cevabı da ret
+  sayılır ve soru Groq'a devredilir.
+- ⚙ Ayarlar → Konuşma dili: Otomatik / Türkçe / English. Sekme ve düğme adları Türkçe kalır.
 
 ## Platform farkları
 - Windows: yuvarlak, şeffaf köşeli ikon (`-transparentcolor`), font Segoe UI.

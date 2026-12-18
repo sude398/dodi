@@ -11,10 +11,11 @@ import locale
 import customtkinter as ctk
 from PIL import Image, ImageOps, ImageDraw
 
-from dodi import rag, guvenlik, dosya_bulucu
+from dodi import rag, guvenlik, dosya_bulucu, dil
 from dodi.yollar import VARLIK_DIR
 from dodi.arayuz.tema import (APP_BG_COLOR, WHITE_CARD, TEXT_COLOR, TEXT_LIGHT, TAB_BG_ACTIVE, TAB_BG_INACTIVE,
                               TRANSPARENT_KEY, IS_WINDOWS, IS_MAC)
+from dodi.arayuz.ayarlar import AyarlarMixin
 from dodi.arayuz.belgeler import BelgelerMixin
 from dodi.arayuz.ekran import EkranMixin
 from dodi.arayuz.hatirlatma import HatirlatmaMixin
@@ -37,10 +38,12 @@ ctk.set_widget_scaling(1.0)
 
 
 class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, HavaMixin, OnayMixin,
-              HatirlatmaMixin, EkranMixin, SesMixin, ctk.CTk):
+              HatirlatmaMixin, EkranMixin, SesMixin, AyarlarMixin, ctk.CTk):
     def __init__(self):
         super().__init__()
         self.title("Dodi AI")
+        if dil.secili() in dil.DILLER:
+            dil.ayarla(dil.secili())          # brifing ve ilk mesajlar ayardaki dilde
         self.overrideredirect(True)
         self.attributes('-topmost', True)
         self.configure(fg_color=TRANSPARENT_KEY)
@@ -132,6 +135,9 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         # "Hey Dodi": 👂 açıksa mikrofon yerelde dinlenir (ayar dodi_data/ayarlar.json'da saklanır)
         self.hey_dodi_kur()
 
+        # İlk açılış: dil, anahtarlar, Google hesabı ve modeller için kurulum penceresi
+        self.ilk_acilis_kontrol()
+
     def _linux_focus_fix(self, event):
         try:
             if event.widget.winfo_class() in ("Entry", "Text"):
@@ -181,6 +187,8 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         ctk.CTkLabel(title_frame, text="Kişisel asistanın", font=("Arial", 11), text_color=TEXT_LIGHT).pack(anchor="w")
         
         ctk.CTkButton(self.header_frame, text="✕", width=30, height=30, fg_color="transparent", hover_color="#F1F3F4", text_color=TEXT_COLOR, corner_radius=15, command=self.toggle_window).pack(side="right")
+        ctk.CTkButton(self.header_frame, text="⚙", width=30, height=30, fg_color="transparent", hover_color="#F1F3F4",
+                      text_color=TEXT_COLOR, corner_radius=15, command=self.ayarlar_ac).pack(side="right")
 
         # cursor="hand2" fare üzerine gelince el işareti çıkmasını sağlar
         self.weather_frame = ctk.CTkFrame(self.header_frame, fg_color=TAB_BG_INACTIVE, corner_radius=12, height=32, cursor="hand2")

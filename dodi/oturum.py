@@ -13,6 +13,7 @@ BEKLEME_SURESI = 15 * 60          # "hangisi?" / "ekleyeyim mi?" soruları bu ka
 @dataclass
 class Oturum:
     son_yol: str | None = None
+    dil: str = "tr"                                       # konuşmanın dili ("ok", "1 ile 3" gibi kararsızlarda korunur)
     son_dosya: str | None = None                          # "bu belgedeki tarihleri ekle", "bunu X ile karşılaştır"
     son_toplu_ekleme: list = field(default_factory=list)  # "bunları geri al" için az önce eklenen etkinlikler
     _bekleyen: dict = field(default_factory=dict)         # ad → (veri, zaman)

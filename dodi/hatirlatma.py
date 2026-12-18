@@ -13,7 +13,7 @@ import uuid
 import threading
 from datetime import datetime, timedelta
 
-from dodi import rag
+from dodi import rag, dil
 
 _kilit = threading.Lock()
 
@@ -40,11 +40,17 @@ def _sayi(s):
 # ---------------------------------------------------------------- zaman çözümleme
 def zamani_coz(metin, simdi=None):
     """
-    Metindeki zaman ifadesini bulur.
+    Metindeki zaman ifadesini bulur (Türkçe ya da İngilizce).
     Sonuç: (zaman: datetime, kalan_metin: str) ya da zaman bulunamazsa None.
     kalan_metin: zaman ifadeleri çıkarılmış metin (hatırlatmanın kendisi).
     """
     simdi = simdi or datetime.now()
+    if dil.algila(metin) == "en":
+        return _zamani_coz_en(metin, simdi) or _zamani_coz_tr(metin, simdi)
+    return _zamani_coz_tr(metin, simdi) or _zamani_coz_en(metin, simdi)
+
+
+def _zamani_coz_tr(metin, simdi):
     kutu = [rag._kucuk(metin)]                 # bulunan ifadeler boşlukla silinir: "28.12" saat sanılmasın
     silinecek = []                                   # (başlangıç, bitiş) aralıkları
 
@@ -103,7 +109,7 @@ def zamani_coz(metin, simdi=None):
     if m:
         saat, dakika = int(m.group(1)), int(m.group(2))
     else:
-        m = bul(r"\bsaat\s*(\d{1,2})" + _EK + r"\b") or bul(r"\b(\d{1,2})['’](?:d[ae]|t[ae])\b") \
+        m = bul(r"\bsaat\s*(\d{1,2})" + _EK + r"\b") or bul(r"\b(\d{1,2})['’]?(?:d[ae]|t[ae])\b") \
             or (donem and bul(r"\b(\d{1,2})(?:['’]?\s?(?:d[ae]|t[ae]))?\b"))
         if m:
             saat, dakika = int(m.group(1)), 0
@@ -242,22 +248,24 @@ def sil(kimlik):
 
 
 def zaman_yazisi(iso, simdi=None):
-    """'bugün 14:30', 'yarın 09:00', 'Cuma 18.12 10:00'"""
+    """'bugün 14:30', 'yarın 09:00', 'Cuma 18.12 10:00' (İngilizcede 'tomorrow at 09:00')"""
     simdi = simdi or datetime.now()
     z = datetime.fromisoformat(iso)
     fark = (z.date() - simdi.date()).days
+    saat = f"at {z:%H:%M}" if dil.su_an() == "en" else f"{z:%H:%M}"
     if fark == 0:
-        return f"bugün {z:%H:%M}"
+        return f"{dil.m('bugun')} {saat}"
     if fark == 1:
-        return f"yarın {z:%H:%M}"
-    gun = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"][z.weekday()]
-    return f"{gun} {z:%d.%m} {z:%H:%M}" if 0 < fark < 7 else f"{z:%d.%m.%Y %H:%M}"
+        return f"{dil.m('yarin')} {saat}"
+    return f"{dil.gun_adi(z.weekday())} {z:%d.%m} {saat}" if 0 < fark < 7 else f"{z:%d.%m.%Y} {saat}"
 
 
 # ---------------------------------------------------------------- sohbet komutları
-_HATIRLAT = re.compile(r"hatırlat|hatırla\b|remind me|uyar(ır)?\s*m[ıi]s[ıi]n")
-_LISTE = re.compile(r"hatırlatmalar[ıi]m[ıi]?|hangi\s+hatırlatma|yaklaşan\s+hatırlatma")
-_IPTAL = re.compile(r"hatırlatma\w*\s+(iptal|sil|kaldır)|(iptal|sil)\w*\s+.*hatırlatma")
+_HATIRLAT = re.compile(r"hatırlat|hatırla\b|remind me|set a reminder|uyar(ır)?\s*m[ıi]s[ıi]n")
+_LISTE = re.compile(r"hatırlatmalar[ıi]m[ıi]?|hangi\s+hatırlatma|yaklaşan\s+hatırlatma|"
+                    r"\b(my|show|list|upcoming)\s+(me\s+)?(my\s+|all\s+)?reminders\b|\bwhat\s+reminders")
+_IPTAL = re.compile(r"hatırlatma\w*\s+(iptal|sil|kaldır)|(iptal|sil)\w*\s+.*hatırlatma|"
+                    r"\b(cancel|delete|remove)\b.*\breminders?\b|\breminders?\s+(cancel|delete)")
 
 
 def komut_mu(metin):
@@ -267,6 +275,117 @@ def komut_mu(metin):
         return "iptal"
     if _LISTE.search(k) and not re.search(r"\bhatırlat(?!ma)", k):
         return "liste"
-    if _HATIRLAT.search(k) and "takvim" not in k:
+    if _HATIRLAT.search(k) and "takvim" not in k and "calendar" not in k:
         return "ekle"
     return None
+
+
+# ---------------------------------------------------------------- İngilizce zaman
+EN_SAYILAR = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+              "eight": 8, "nine": 9, "ten": 10, "fifteen": 15, "twenty": 20, "thirty": 30, "forty five": 45}
+EN_GUNLER = {"monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3, "friday": 4, "saturday": 5, "sunday": 6}
+EN_AYLAR = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6, "jul": 7, "aug": 8, "sep": 9, "oct": 10,
+            "nov": 11, "dec": 12}
+_EN_SAYI = r"(\d+|" + "|".join(sorted(EN_SAYILAR, key=len, reverse=True)) + r")"
+_EN_AY = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+_EN_KOMUT = re.compile(r"\b(remind\s+me|set\s+a\s+reminder)(\s+(to|about|that|of))?\b|\bplease\b", re.I)
+_EN_DONEM = {"morning": 9, "afternoon": 15, "evening": 19, "tonight": 21, "night": 22, "noon": 12,
+             "midday": 12, "midnight": 0}
+
+
+def _en_sayi(s):
+    return int(s) if s.isdigit() else EN_SAYILAR[s]
+
+
+def _zamani_coz_en(metin, simdi):
+    """"remind me tomorrow at 10 to call mom", "in 20 minutes", "on friday at 7pm", "next monday", "Jan 5"."""
+    kutu, silinecek = [metin.lower()], []
+
+    def bul(desen):
+        m = re.search(desen, kutu[0])
+        if m:
+            b, e = m.span()
+            silinecek.append((b, e))
+            kutu[0] = kutu[0][:b] + " " * (e - b) + kutu[0][e:]
+        return m
+
+    simdi0 = simdi.replace(second=0, microsecond=0)
+    # 1) Göreli: "in half an hour", "in 20 minutes", "in an hour", "in 2 hours and 15 minutes", "in 3 days"
+    if bul(r"\bin\s+half\s+an\s+hour\b"):
+        return simdi0 + timedelta(minutes=30), _temizle_en(metin, silinecek)
+    m = bul(rf"\bin\s+{_EN_SAYI}\s*(hours?|hrs?|minutes?|mins?|days?)\b(?:\s+and\s+{_EN_SAYI}\s*(?:minutes?|mins?))?")
+    if m:
+        n, birim = _en_sayi(m.group(1)), m.group(2)
+        fark = (timedelta(hours=n) if birim.startswith("h") else timedelta(days=n) if birim.startswith("d")
+                else timedelta(minutes=n))
+        if m.group(3):
+            fark += timedelta(minutes=_en_sayi(m.group(3)))
+        return simdi0 + fark, _temizle_en(metin, silinecek)
+
+    # 2) Gün
+    gun = None
+    if bul(r"\b(?:the\s+)?day\s+after\s+tomorrow\b"):
+        gun = simdi.date() + timedelta(days=2)
+    elif bul(r"\btomorrow\b"):
+        gun = simdi.date() + timedelta(days=1)
+    elif bul(r"\btoday\b|\bthis(?=\s+(?:morning|afternoon|evening)\b)") or re.search(r"\btonight\b", kutu[0]):
+        gun = simdi.date()
+    else:
+        m = bul(r"\b(?:on\s+)?(?:next\s+|this\s+)?(" + "|".join(EN_GUNLER) + r")\b")
+        if m:
+            fark = (EN_GUNLER[m.group(1)] - simdi.weekday()) % 7 or 7     # bugünün adı: gelecek hafta
+            gun = simdi.date() + timedelta(days=fark)
+        else:
+            m = bul(rf"\b(?:on\s+)?{_EN_AY}\s+(\d{{1,2}})(?:st|nd|rd|th)?(?:,?\s+(\d{{4}}))?\b")
+            if m:
+                gun = _tarih(int(m.group(3) or simdi.year), EN_AYLAR[m.group(1)], int(m.group(2)), simdi, m.group(3))
+            else:
+                m = bul(rf"\b(?:on\s+)?(?:the\s+)?(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?{_EN_AY}(?:\s+(\d{{4}}))?\b")
+                if m:
+                    gun = _tarih(int(m.group(3) or simdi.year), EN_AYLAR[m.group(2)], int(m.group(1)), simdi,
+                                 m.group(3))
+                elif bul(r"\bnext\s+week\b"):
+                    gun = simdi.date() + timedelta(days=7)
+
+    # 3) Saat
+    saat = dakika = None
+    m = bul(r"\b(?:in\s+the\s+)?(morning|afternoon|evening|tonight|night|noon|midday|midnight)\b")
+    donem = m.group(1) if m else None
+    m = (bul(r"\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\b\.?") or bul(r"\b(?:at\s+)?(\d{1,2}):(\d{2})()")
+         or bul(r"\bat\s+(\d{1,2})()()\b"))
+    if m:
+        saat, dakika, ampm = int(m.group(1)), int(m.group(2) or 0), m.group(3)
+        if ampm == "p" and saat < 12:
+            saat += 12
+        elif ampm == "a" and saat == 12:
+            saat = 0
+        elif not ampm and donem in ("afternoon", "evening", "tonight", "night") and saat < 12:
+            saat += 12
+        elif not ampm and donem is None and not m.group(2) and 1 <= saat <= 7:
+            saat += 12                                 # "at 3" günlük dilde 15:00; sabahsa "3am" denir
+    elif donem:
+        saat, dakika = _EN_DONEM[donem], 0
+    if saat is not None and not (0 <= saat <= 23 and 0 <= dakika <= 59):
+        return None
+    if gun is None and saat is None:
+        return None
+    if gun is None:                                    # sadece saat: bugün, geçtiyse yarın
+        aday = simdi0.replace(hour=saat, minute=dakika)
+        if aday <= simdi:
+            aday += timedelta(days=1)
+        return aday, _temizle_en(metin, silinecek)
+    if saat is None:
+        saat, dakika = VARSAYILAN_SAAT, 0
+    return datetime(gun.year, gun.month, gun.day, saat, dakika), _temizle_en(metin, silinecek)
+
+
+def _temizle_en(metin, araliklar):
+    parcalar, son = [], 0
+    for b, e in sorted(araliklar):
+        if b >= son:
+            parcalar.append(metin[son:b]); son = e
+    parcalar.append(metin[son:])
+    kalan = _EN_KOMUT.sub(" ", " ".join(parcalar))
+    kalan = re.sub(r"\s+", " ", kalan).strip(" ,.:;-–!?")
+    kalan = re.sub(r"^(to|about|that|of|at|on)\s+", "", kalan, flags=re.I)
+    return re.sub(r"\s+(at|on|to)$", "", kalan, flags=re.I).strip(" ,.:;-–!?")

@@ -12,7 +12,7 @@ import sys
 import secrets
 from urllib.parse import unquote, urlparse
 
-from dodi import rag
+from dodi import rag, dil
 
 IS_WINDOWS = sys.platform.startswith("win")
 WAYLAND = bool(os.getenv("WAYLAND_DISPLAY")) or os.getenv("XDG_SESSION_TYPE") == "wayland"
@@ -70,18 +70,20 @@ def png(goruntu):
 
 
 EKRAN_SISTEM = ("Sen Dodi'sin. Kullanıcı ekranının bir bölümünü gösteriyor. Görüntüdeki yazıları, hata "
-                "mesajlarını, tabloları ve grafikleri dikkatle oku ve soruyu Türkçe, kısa ve net cevapla. "
+                "mesajlarını, tabloları ve grafikleri dikkatle oku ve soruyu {dil}, kısa ve net cevapla. "
                 "Görüntüde olmayan bir şeyi varmış gibi anlatma; emin olmadığın yeri söyle.")
 
 
 def sor_akis(png_bayt, soru=""):
     """Görüntü hakkında yerel görsel modelden parça parça cevap."""
     rag._ollama_kontrol()
-    soru = soru.strip() or "Bu ne diyor? Önemli noktaları kısaca açıkla."
+    d = dil.cevap_dili(soru) if soru.strip() else dil.su_an()
+    soru = soru.strip() or ("What does this say? Briefly explain the key points." if d == "en"
+                            else "Bu ne diyor? Önemli noktaları kısaca açıkla.")
     goruntu_modeli = rag.OCR_MODEL
     for parca in rag._ollama_istemci().chat(
             model=goruntu_modeli, keep_alive=rag.KEEP_ALIVE, stream=True,
-            messages=[{"role": "system", "content": EKRAN_SISTEM},
+            messages=[{"role": "system", "content": EKRAN_SISTEM.format(dil=dil.ad(d))},
                       {"role": "user", "content": soru, "images": [rag._png_kucult(png_bayt)]}],
             options={"temperature": 0.2, "num_ctx": rag.BAGLAM, "num_predict": 1200}):
         yield parca["message"]["content"]

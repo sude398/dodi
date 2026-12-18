@@ -15,6 +15,8 @@ from difflib import SequenceMatcher
 
 from dodi import rag, dosya_bulucu as DB
 from dodi.dosya_bulucu import katla
+from dodi import dil
+from dodi.dil import m
 
 AYRINTI_SAYISI = 12           # cevabın sonunda gösterilen en fazla fark
 MODEL_SINIRI = 10000          # modele giden fark listesinin en fazla karakteri (8k bağlama sığsın)
@@ -23,15 +25,20 @@ METIN_UZANTILARI = {".csv", ".tsv", ".json", ".py", ".html", ".xml", ".tex", ".l
                     ".rtf"}
 
 _GUCLU = re.compile(r"karsilastir|kiyasla|\bcompare\b|\bdiff\b")
-_ZAYIF = re.compile(r"\bfark(i|lari|lar|lar[iı]n[iı]?)?\b|\bne(ler)?\s+degis|\bdegisen\w*|\bdegisiklik\w*")
-_ISARET = re.compile(r"\b(bu|su)\s+(belge|dosya|pdf|metin|sozlesme|rapor)\w*|\bbunu(nla)?\b|\bbunun(la)?\b")
+_ZAYIF = re.compile(r"\bfark(i|lari|lar|lar[iı]n[iı]?)?\b|\bne(ler)?\s+degis|\bdegisen\w*|\bdegisiklik\w*|"
+                    r"\bwhat('s|\s+is|\s+has)?\s+changed\b|\bdifferences?\s+between\b|\bhow\s+(do|does)\b.*\bdiffer\b")
+_ISARET = re.compile(r"\b(bu|su)\s+(belge|dosya|pdf|metin|sozlesme|rapor)\w*|\bbunu(nla)?\b|\bbunun(la)?\b|"
+                     r"\b(this|that)\s+(document|file|pdf|contract|report|one)\b|\bcompare\s+it\b")
 # "A ile B", "A ve B", "A, B", "A'yla B", "sözleşmeyle yenisini"
 _AYIR = re.compile(r"\s+(?:ile|ve|vs\.?|versus|with|and)\s+|,\s*|'y?l[ae]\b\s*|(?<=\w{3}[aeiou])yl[ae]\b\s*")
 # Karşılaştırmayı anlatan kelimeler dosya adında aranmaz. Tam kelime eşleşir: "eskisini" atılır, "eskisehir" kalır.
 _KARS_DOLGU = re.compile(r"^((eski|yeni)(si|sini|siyle|sinde|sine|sinin|yi|ye|yle|den|ler|leri)?|onceki\w{0,3}|"
                          r"sonraki\w{0,3}|versiyon\w*|surum\w*|karsilas\w*|kiyas\w*|fark\w*|degis\w*|arasin\w*|"
                          r"iki|ikisi\w*|bunlar\w*|bunu\w*|bunun\w*|metin\w*|hal(i|ini|leri)?|compare|diff|nedir|neler|"
-                         r"olmus|var|versions?|bu|su)$")
+                         r"olmus|var|versions?|bu|su|"
+                         r"old|older|new|newer|latest|previous|between|changed|change|changes|difference|differences|"
+                         r"differ|what|whats|has|how|do|does|the|my|two|both|them|this|that|one|ones|it|against|to|"
+                         r"draft|drafts|copy|copies)$")
 
 
 # ---------------------------------------------------------------- niyet
@@ -135,11 +142,12 @@ def secim(metin, n):
 
 
 _SECIM_KELIMELERI = {"ile", "ve", "and", "numara", "numarali", "numaralari", "karsilastir", "kiyasla", "lutfen",
-                     "dosya", "dosyalari", "sec", "sectim", "olsun"}
+                     "dosya", "dosyalari", "sec", "sectim", "olsun", "with", "compare", "please", "number", "numbers",
+                     "files", "file", "the", "to"}
 
 
 def aday_metni(adaylar):
-    satirlar = ["📑 Hangi iki dosyayı karşılaştırayım? Numaralarını yaz, ör. \"1 ile 2\":"]
+    satirlar = [m("kars_hangi")]
     for i, y in enumerate(adaylar, 1):
         satirlar.append(f"{i}. {os.path.basename(y)}  ·  {datetime.fromtimestamp(_mtime(y)):%d.%m.%Y}\n"
                         f"   📁 {DB.kisa_yol(os.path.dirname(y))}")
@@ -157,7 +165,7 @@ def metin_oku(yol):
     elif uzanti in METIN_UZANTILARI:
         okuyucu = rag._metin_oku_txt
     else:
-        raise ValueError(f"{os.path.basename(yol)}: bu dosya türünü okuyamıyorum ({uzanti or 'uzantısız'})")
+        raise ValueError(m("okuyamiyorum", ad=os.path.basename(yol), uzanti=uzanti or "—"))
     return "\n\n".join(m for m, _ in okuyucu(yol, None))
 
 
@@ -250,19 +258,19 @@ def ayrinti_satirlari(f):
 
 # ---------------------------------------------------------------- model özeti
 TALIMAT = ("Sen Dodi'sin. Bir belgenin iki sürümü arasındaki farkların listesi verilecek. Sadece listedeki "
-           "farklara dayanarak en önemli değişiklikleri Türkçe, kısa maddelerle anlat. Tutar, tarih, süre, kişi, "
+           "farklara dayanarak en önemli değişiklikleri {dil}, kısa maddelerle anlat. Tutar, tarih, süre, kişi, "
            "yükümlülük ve şart değişikliklerini öne çıkar; eski ve yeni değeri birlikte yaz. Yazım ve biçim "
            "düzeltmelerini tek maddede topla. Listede olmayan bir şey ekleme, yorum, tavsiye ya da soru yazma. "
            "En fazla {n} madde.")
 TALIMAT_FARKLI = ("Sen Dodi'sin. İki belge verilecek; birbirinin sürümü değiller. Sadece metinlere dayanarak "
-                  "ikisini konu, amaç ve önemli bilgiler (tarih, tutar, kişiler) açısından Türkçe, kısa maddelerle "
+                  "ikisini konu, amaç ve önemli bilgiler (tarih, tutar, kişiler) açısından {dil}, kısa maddelerle "
                   "karşılaştır. Metinde olmayan bir şey ekleme, tavsiye ya da soru yazma. En fazla 6 madde.")
 
 
 def model_istegi(ad_a, ad_b, f, metin_a, metin_b):
     if f["oran"] < FARKLI_BELGE_ORANI:
         yarim = MODEL_SINIRI // 2
-        return [{"role": "system", "content": TALIMAT_FARKLI},
+        return [{"role": "system", "content": TALIMAT_FARKLI.format(dil=dil.ad())},
                 {"role": "user", "content": f"BELGE 1: {ad_a}\n{metin_a[:yarim]}\n\nBELGE 2: {ad_b}\n{metin_b[:yarim]}"}]
     bolumler = []
     if f["degisen"]:
@@ -275,7 +283,7 @@ def model_istegi(ad_a, ad_b, f, metin_a, metin_b):
     if len(liste) > MODEL_SINIRI:
         liste = liste[:MODEL_SINIRI] + "\n(… liste uzun olduğu için kesildi)"
     n = max(2, min(8, len(f["degisen"]) + len(f["eklenen"]) + len(f["cikarilan"])))
-    return [{"role": "system", "content": TALIMAT.format(n=n)},
+    return [{"role": "system", "content": TALIMAT.format(n=n, dil=dil.ad())},
             {"role": "user", "content": f"ESKİ: {ad_a}\nYENİ: {ad_b}\n\n{liste}"}]
 
 
@@ -283,7 +291,7 @@ def model_istegi(ad_a, ad_b, f, metin_a, metin_b):
 def karsilastir_akis(yol_a, yol_b, durum=None, ozetle=True):
     """Cevabı parça parça verir: başlık, model özeti (yazıldıkça), ayrıntılar."""
     ad_a, ad_b = os.path.basename(yol_a), os.path.basename(yol_b)
-    if durum: durum(f"⏳ {ad_a} ve {ad_b} okunuyor (yerel)...")
+    if durum: durum(m("kars_okunuyor", a=ad_a, b=ad_b))
     try:
         metin_a, metin_b = metin_oku(yol_a), metin_oku(yol_b)
     except ValueError as e:
@@ -295,34 +303,33 @@ def karsilastir_akis(yol_a, yol_b, durum=None, ozetle=True):
     f = farklar(metin_a, metin_b)
     sayi = len(f["degisen"]) + len(f["eklenen"]) + len(f["cikarilan"])
     tarih = lambda y: f"{datetime.fromtimestamp(_mtime(y)):%d.%m.%Y}"  # noqa: E731
-    baslik = f"📑 Karşılaştırma\n1️⃣ {ad_a} ({tarih(yol_a)})\n2️⃣ {ad_b} ({tarih(yol_b)})\n"
+    baslik = f"{m('kars_baslik')}\n1️⃣ {ad_a} ({tarih(yol_a)})\n2️⃣ {ad_b} ({tarih(yol_b)})\n"
     if not metin_a.strip() or not metin_b.strip():
-        yield baslik + "\n❌ Dosyalardan birinden metin çıkarılamadı."
+        yield baslik + m("kars_metin_yok")
         return
     if sayi == 0:
-        yield baslik + "\n✅ Metinleri aynı (yalnızca boşluk ya da büyük/küçük harf farkı olabilir)."
+        yield baslik + m("kars_ayni")
         return
     farkli_belge = f["oran"] < FARKLI_BELGE_ORANI
     if farkli_belge:
-        yield baslik + f"Benzerlik yalnızca %{round(f['oran'] * 100)}: bunlar aynı belgenin iki sürümü " \
-                       "gibi görünmüyor. Cümle cümle liste yerine genel karşılaştırma:\n\n"
+        yield baslik + m("kars_farkli_belge", oran=round(f["oran"] * 100))
     else:
-        yield baslik + (f"Benzerlik %{round(f['oran'] * 100)} · {len(f['degisen'])} değişen, "
-                        f"{len(f['eklenen'])} eklenen, {len(f['cikarilan'])} çıkarılan bölüm\n\n")
+        yield baslik + m("kars_ozet_satiri", oran=round(f["oran"] * 100), d=len(f["degisen"]),
+                         e=len(f["eklenen"]), c=len(f["cikarilan"]))
 
     if ozetle:
-        if durum: durum("⏳ Farklar özetleniyor (yerel model)...")
+        if durum: durum(m("kars_ozetleniyor"))
         try:
             rag._ollama_kontrol()
-            yield "🧠 Özet:\n"
+            yield m("ozet_basligi")
             yield from rag._ek_bolumleri_at(rag._sohbet_akis(model_istegi(ad_a, ad_b, f, metin_a, metin_b),
                                                               en_fazla=700, sicaklik=0.1))
             yield "\n"
         except Exception:
-            yield "(Yerel model kapalı olduğu için özet yazamadım; farklar aşağıda.)\n"
+            yield m("kars_model_kapali")
     if farkli_belge:
         return
     satirlar = ayrinti_satirlari(f)
-    yield "\n🔎 Ayrıntılar:\n" + "\n".join(satirlar[:AYRINTI_SAYISI])
+    yield m("kars_ayrinti") + "\n".join(satirlar[:AYRINTI_SAYISI])
     if len(satirlar) > AYRINTI_SAYISI:
-        yield f"\n(… ve {len(satirlar) - AYRINTI_SAYISI} fark daha)"
+        yield m("kars_daha", n=len(satirlar) - AYRINTI_SAYISI)
