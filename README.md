@@ -45,6 +45,9 @@ flowchart LR
         Y -->|belge sorusu, özet| R["rag.py<br/>ChromaDB + BM25 → RRF"]
         R --> O[("Ollama<br/>qwen3-vl:8b · bge-m3")]
         Y -->|"X nerede?"| D[dosya_bulucu.py]
+        Y -->|"dün ne üzerinde çalıştım?"| SD[son_dosyalar.py]
+        Y -->|"…karşılaştır"| KR["karsilastir.py<br/>difflib + yerel özet"]
+        KR --> O
         Y -->|"…takvimime ekle"| BT["belgeden_takvime.py<br/>JSON şema + tarih doğrulama"]
         BT --> O
         Y -->|not, hatırlatma, pano| N[notlar · hatirlatma.py]
@@ -76,6 +79,8 @@ flowchart LR
 | Belgelerle sohbet | "kira sözleşmesinde depozito ne kadar?" → "peki ne zaman başlıyor?" | yerel |
 | Özet | "staj_yonetmeligi özetle" | yerel |
 | Dosya bulma | "bütçe tablom hangi klasörde?", "içinde depozito geçen dosyayı bul" | yerel |
+| Son dosyalar | "dün üzerinde çalıştığım dosya neydi?", "en son indirdiğim pdf'i aç" | yerel |
+| Belge karşılaştırma | "eski sözleşmeyle yenisini karşılaştır" → değişen tutar, tarih, şartlar | yerel |
 | Belgeden takvime | "bu sınav programını takvimime ekle" → "2 hariç hepsi" → "bunları geri al" | yerel + Takvim |
 | Notlar | "not al: dolap şifresi 4821" … "dolap şifrem neydi?" | yerel |
 | Hatırlatma | "yarın 10'da dişçiyi hatırlat" | yerel |
@@ -138,6 +143,8 @@ dodi/
   rag.py              indeksleme, hibrit arama, cevap, özet, notlar, web sayfaları
   guvenlik.py         ajan araçlarına onay katmanı
   dosya_bulucu.py     ad ve içerikle dosya arama
+  son_dosyalar.py     zamana göre son çalışılan/açılan dosyalar
+  karsilastir.py      iki belge sürümünün farkları ve özeti
   belgeden_takvime.py belgeden etkinlik çıkarma, doğrulama, onay, geri alma
   uyandirma.py        "Hey Dodi"     ses.py: Whisper + Piper
   hatirlatma.py  brifing.py  mail_ekleri.py  pano.py  ekran.py  kaynak_ac.py

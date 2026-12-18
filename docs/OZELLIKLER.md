@@ -63,6 +63,26 @@ açılır, komut sohbete yazılır ve sesle sorulan sorunun cevabı 🔊 kapalı
 - Sonuçta tam klasör yolu, tarih ve boyut; **↗** dosyayı açar, **📂** klasörde seçili gösterir.
   "…aç" denip tek bir aday varsa doğrudan açar. Her şey yerelde; Groq'a gitmez.
 
+## Son dosyalar
+"dün üzerinde çalıştığım dosya neydi?", "bu hafta düzenlediğim excel'ler", "geçen cuma açtığım sunum",
+"en son indirdiğim pdf'i aç".
+- Zaman: bugün, dün, evvelsi gün, bu/geçen hafta, hafta sonu, bu/geçen ay, gün adları ("geçen salı"),
+  "son 3 gün", "2 gün önce". Zaman söylenmezse son 30 gün.
+- Dosyanın değiştirilme zamanına bakar; Linux'ta GNOME'un son kullanılanlar listesinden açılan ama
+  değiştirilmeyen dosyaları da ekler ("açıldı" diye gösterir).
+- Tür söylenmezse yalnızca belgeler (pdf, office, metin, tablo) listelenir; "fotoğraf", "kod" denirse o tür,
+  "indirdiğim" denirse her tür. "dün çalıştığım bütçe dosyası" gibi bir ad da süzgeç olur.
+
+## Belge karşılaştırma
+"eski sözleşmeyle yenisini karşılaştır", "rapor_v1 ile rapor_v2 arasında ne değişti?",
+"bu belgeyi kira_2025 ile kıyasla".
+- İki dosya adlarıyla bulunur ("bu belge" = son konuşulan belge). Emin olunamazsa numaralı liste gelir: "1 ile 3".
+  Sürümler tarihe göre sıralanır, eskisi önce.
+- Farkları cümle cümle `difflib` çıkarır (değişen kelimeler: "18.500 → 24.000"); yerel model yalnızca bu
+  listeyi özetler. Ollama kapalıysa liste yine gelir. Belge içeriği Groq'a gitmez.
+- "X ile Y arasındaki fark ne?" gibi genel bilgi soruları, cümlede dosya adı ya da dosya kelimesi yoksa
+  karşılaştırmaya gitmez.
+
 ## Belgeden takvime
 "bu sınav programını takvimime ekle", "staj_yonetmeligi'ndeki tarihleri takvime aktar" (ya da bir belgeyi
 özetledikten/sorduktan sonra "bu belgedeki tarihleri takvime ekle").

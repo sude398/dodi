@@ -111,11 +111,11 @@ def _tara(kokler, sure=ARAMA_SURESI):
     return sonuc
 
 
-def ev_listesi(yenile=False):
-    """Ev klasöründeki dosyaların yolları (önbellekli)."""
+def ev_listesi(yenile=False, en_eski=LISTE_OMRU):
+    """Ev klasöründeki dosyaların yolları (önbellekli; liste en_eski saniyeden eskiyse yeniden taranır)."""
     global _ev_listesi, _ev_zamani
     with _ev_kilidi:
-        if yenile or not _ev_listesi or time.time() - _ev_zamani > LISTE_OMRU:
+        if yenile or not _ev_listesi or time.time() - _ev_zamani > en_eski:
             _ev_listesi, _ev_zamani = _tara(_kokler()), time.time()
         return _ev_listesi
 
@@ -129,9 +129,9 @@ def _ic_dosya_mi(yol):
     return yol.startswith(rag.DATA_DIR + os.sep)
 
 
-def _adaylar():
+def _adaylar(en_eski=LISTE_OMRU):
     indeksli = [y for y in rag.indeks_durumu() if not _ic_dosya_mi(y)]
-    return list(dict.fromkeys(indeksli + ev_listesi())), set(indeksli)
+    return list(dict.fromkeys(indeksli + ev_listesi(en_eski=en_eski))), set(indeksli)
 
 
 # ---------------------------------------------------------------- puanlama

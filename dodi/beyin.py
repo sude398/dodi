@@ -12,6 +12,7 @@ from langchain.agents import create_agent
 
 from dodi import yollar  # noqa: F401  (.env'i yükler)
 from dodi import rag, hatirlatma, mail_ekleri, brifing, guvenlik, dosya_bulucu, belgeden_takvime
+from dodi import karsilastir, son_dosyalar
 from dodi.araclar.takvim import (get_upcoming_events, get_events_on_date, create_event, delete_event,
                                   son_islemi_geri_al)
 from dodi.araclar.gmail import get_emails_by_filter, toggle_mail_star, mark_as_read, trash_email
@@ -161,6 +162,12 @@ def yonlendir(user_input: str):
         s = belgeden_takvime.secim(user_input, len(_bekleyen_takvim["etkinlikler"]))
         if s is not None:
             return "takvim_onay", s
+    # Karşılaştırma: önce bekleyen bir aday listesi var mı ("1 ile 3")
+    if _bekleyen_karsilastirma and time.time() - _bekleyen_karsilastirma["zaman"] < BEKLEME_SURESI:
+        s = karsilastir.secim(user_input, len(_bekleyen_karsilastirma["adaylar"]))
+        if s:
+            a = _bekleyen_karsilastirma["adaylar"]
+            return "karsilastir", (a[s[0] - 1], a[s[1] - 1])
     if _son_toplu_ekleme and belgeden_takvime.geri_al_mi(user_input):
         return "takvim_geri_al", None
     if belgeden_takvime.komut_mu(user_input):    # "bu sınav programını takvimime ekle" (belge yerelde okunur)
@@ -180,6 +187,23 @@ def yonlendir(user_input: str):
         return "web_guncelle", None
     # Dosya bulucu: "kira sözleşmem nerede?", "bütçe tablomu aç". Açıkça dosya istendiyse (dosya/pdf/tablo...)
     # her zaman; "X nerede?" gibi belirsizse sadece adı güçlü eşleşen bir dosya varsa (yoksa belge sorusu olabilir).
+    # Karşılaştırma: "eski sözleşmeyle yenisini karşılaştır". "X ile Y arasındaki fark ne?" gibi genel bilgi
+    # soruları da var: "fark/değişti" denince sadece iki dosya gerçekten bulunursa karşılaştırma sayılır.
+    kn = None if mail_takvim else karsilastir.niyet(user_input)
+    if kn == "zayif" and not (_ACIK_DOSYA.search(k) or karsilastir.dosya_adi_gibi(user_input)):
+        kn = None                                # "python ve java farkı": dosya sorusu değil
+    if kn:
+        c = karsilastir.dosyalari_coz(user_input, _son_dosya, kesin=kn == "zayif")
+        if c and "dosyalar" in c:
+            return "karsilastir", tuple(c["dosyalar"])
+        if c and (kn == "guclu" or _ACIK_DOSYA.search(k)):
+            return "karsilastir_sec", c["adaylar"]
+        if kn == "guclu" and _ACIK_DOSYA.search(k):
+            return "karsilastir_yok", None
+    # Son dosyalar: "dün üzerinde çalıştığım dosya neydi?", "en son indirdiğim pdf'i aç"
+    sn = son_dosyalar.niyet(user_input, mail_takvim)
+    if sn:
+        return "son_" + sn["tur"], son_dosyalar.listele(user_input)
     dn = None if mail_takvim else dosya_bulucu.niyet(user_input)
     if dn:
         bulunan = dosya_bulucu.bul(user_input, icerik=dn["acik"])
@@ -218,6 +242,8 @@ BEKLEME_SURESI = 15 * 60          # takvime ekleme listesi bu kadar saniye onay 
 _bekleyen_takvim = None           # {"etkinlikler", "dosya", "zaman"}
 _son_toplu_ekleme = []            # "bunları geri al" için az önce eklenen etkinlik kimlikleri
 _son_dosya = None                 # "bu belgedeki tarihleri takvime ekle" için son konuşulan belge
+_bekleyen_karsilastirma = None    # {"adaylar", "zaman"}: "hangi iki dosya?" listesi cevap bekliyor
+_ACIK_DOSYA = re.compile(r"dosya|belge|pdf|sözleşme|rapor|sürüm|versiyon|\.(docx|xlsx|pptx|txt|md|pdf)\b")
 
 
 def _son_dosyayi_hatirla(yol=None):
@@ -330,8 +356,10 @@ def dodi_cevap_akisi(user_input: str, durum=None):
     global _bekleyen_takvim
     yol, veri = yonlendir(user_input)
     _son_yol = yol
+    global _bekleyen_karsilastirma
     if yol != "takvim_onay":
         _bekleyen_takvim = None          # başka bir şey soruldu: sonraki "evet" bu listeye onay sayılmasın
+    _bekleyen_karsilastirma = None       # aday listesi tek cevaplık: karsilastir_sec yeniden kurar
     try:
         if yol == "brifing":
             if durum: durum("⏳ Takvim, mail ve hava durumuna bakıyorum...")
@@ -378,6 +406,22 @@ def dodi_cevap_akisi(user_input: str, durum=None):
             return
         if yol == "takvim_geri_al":
             yield _toplu_geri_al()
+            return
+        if yol == "karsilastir":
+            yield from karsilastir.karsilastir_akis(*veri, durum=durum)
+            _son_dosyayi_hatirla(veri[1])
+            return
+        if yol == "karsilastir_sec":
+            _bekleyen_karsilastirma = {"adaylar": veri, "zaman": time.time()}
+            yield karsilastir.aday_metni(veri)
+            return
+        if yol == "karsilastir_yok":
+            yield ("📑 Karşılaştırılacak iki dosyayı bulamadım. Adlarını yazabilir misin? "
+                   "ör. \"kira_2025 ile kira_2026'yı karşılaştır\"")
+            return
+        if yol in ("son_liste", "son_ac"):
+            yield son_dosyalar.cevap(user_input, yol.removeprefix("son_"), veri)
+            _son_dosyayi_hatirla(veri["dosyalar"][0]["yol"] if veri["dosyalar"] else None)
             return
         if yol in ("dosya_bul", "dosya_ac"):
             yield dosya_bulucu.cevap(user_input, yol.removeprefix("dosya_"), veri)
