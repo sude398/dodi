@@ -67,6 +67,7 @@ def puanla(soru, cevap, yol, kaynaklar):
 
 
 def hazirla(veri_dizini):
+    os.environ["DODI_HAFIZA_ONERI"] = "0"          # değerlendirme cevapları hafıza önerisi içermesin
     from dodi import rag, dosya_bulucu
     from degerlendirme import belgeler
     rag.veri_dizinini_ayarla(veri_dizini)

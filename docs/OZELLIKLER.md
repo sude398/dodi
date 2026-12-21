@@ -15,6 +15,20 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
   Sayfanın metni `dodi_data/web/` içine indirilir, belge gibi aranır. Güncellemek için linki tekrar gönder.
 - **Notlar:** `not al: spor salonu dolap şifresi 4821`, `notlarımı göster`, `son notumu sil`.
   Notes sekmesinde de görünür, `dodi_data/notlar/` içinde saklanır ve aranabilir ("dolap şifrem neydi?").
+  Notlar sekmesinin üstünde retro bir not defteri penceresi var: yaz, 💾 Kaydet ya da Ctrl+S. Menüler: Dosya
+  (kaydet, panodan, temizle), Düzenle (geri al/yinele, kes/kopyala/yapıştır), Görünüm (Ctrl +/- yazı boyu, alan
+  boyu). Başlıktaki – yazı alanını gizler, □ büyütür, ✕ temizler (Ctrl+Z geri getirir).
+- **Hafıza:** Dodi'nin senin hakkında hatırladıkları; notlardan farkı, Dodi'nin cevap verirken kendiliğinden kullanması.
+  - Kaydetme: `hatırla: kahvemi sütsüz içerim`, `Dodi projesi için hatırla: ikon kuzu`, `remember: I prefer short answers`.
+    Sohbette kalıcı bir bilgi geçerse ("ben vejetaryenim, ne pişireyim?") cevabın sonunda yerel model
+    "hafızama ekleyeyim mi?" diye sorar; `evet` demeden kaydetmez. Bu öneri Ayarlar'dan kapatılabilir.
+  - Proje: cümlede söylenirse o proje (yoksa açılır); söylenmezse yerel model mevcut projelerden uygun olanı seçer,
+    uymuyorsa `Genel`.
+  - Görme ve düzenleme: `hafızanda neler var?`, `Dodi projesinde hafızanda neler var?`, `bunu unut`,
+    `hafızandan sil: kahve`. ⚙ Ayarlar → Hafıza: projeler açılıp kapanır, kayıt taşınır/silinir, proje eklenir,
+    adlandırılır, silinir (kayıtları Genel'e geçer).
+  - Kullanım: Groq'a giden soruya yalnızca o soruyla anlamca ilgili en fazla 4 kayıt eklenir (bge-m3, eşik 0.52).
+    `dodi_data/hafiza.json` içinde saklanır. ("remember that ..." ve "aklında tut" eskisi gibi not alır.)
 - Yönlendirme (`dodi/niyetler.py`; tablo: `python -m dodi.niyetler`): mail/takvim soruları → Groq ajanı; belge soruları → yerel model.
 - İndeks ve klasör listesi `dodi_data/` içinde, her bilgisayarda ayrı (git'e gitmez).
 - Modeli değiştirmek için `.env`: `DODI_LLM=...`, `DODI_EMBED=...`

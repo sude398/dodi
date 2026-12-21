@@ -118,6 +118,11 @@ class AyarlarMixin:
             hey.select()
         hey.pack(padx=12, pady=4, anchor="w")
 
+        # ---- hafıza
+        baslik("🧠 Hafıza", "Dodi'nin senin hakkında hatırladıkları, projelere göre. Bu bilgisayarda saklanır; "
+                           "Groq'a giden sorulara yalnızca o soruyla ilgili birkaç kayıt eklenir.")
+        self.hafiza_bolumu(kutu)
+
         # ---- sistem kontrolü
         baslik("Sistem kontrolü")
         self._kontrol_kutusu = ctk.CTkFrame(kutu, fg_color=TAB_BG_INACTIVE, corner_radius=8)

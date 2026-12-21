@@ -10,7 +10,8 @@ Her eşleştirici örnek cümlelerini de taşır ({"cümle": "beklenen yol"}). t
 sırayla dener: yeni bir yol eski bir yolun cümlesini "çalarsa" test, hangi cümlenin nereye kaydığını söyler.
 Yolların tablosu: `python -m dodi.niyetler`.
 
-Kural: belge içeriği yalnızca yerel yollarda işlenir; Groq'a (ajan yolu) her zaman kullanıcının kendi cümlesi gider.
+Kural: belge içeriği yalnızca yerel yollarda işlenir; Groq'a (ajan yolu) kullanıcının kendi cümlesi ve
+hafızadan o soruyla ilgili birkaç kayıt gider (dodi/hafiza.py; kullanıcının seçimi).
 """
 import datetime
 import logging
@@ -20,7 +21,8 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any, Callable, Iterator
 
-from dodi import rag, hatirlatma, mail_ekleri, brifing, dosya_bulucu, belgeden_takvime, karsilastir, son_dosyalar
+from dodi import (rag, hatirlatma, mail_ekleri, brifing, dosya_bulucu, belgeden_takvime, karsilastir, son_dosyalar,
+                  hafiza)
 from dodi.dil import m
 from dodi.oturum import Oturum
 
@@ -137,6 +139,87 @@ def _brifing_cevap(i, _):
     yield brifing.brifing()
 
 
+# ---------------------------------------------------------------- uzun süreli hafıza
+_HAFIZA_LISTE = re.compile(
+    r"hafızan(da|dakiler)\b.*(ne|neler|göster|listele|var)|hafızamı\s*(göster|listele)|neler\s+hatırlıyorsun"
+    r"|benim\s+hakkımda\s+(ne|neler)\s+(biliyorsun|hatırlıyorsun)|\bwhat\s+do\s+you\s+remember\b"
+    r"|\b(show|list)\s+(me\s+)?(your|my)\s+memor(y|ies)\b")
+_HAFIZA_UNUT = re.compile(r"^\s*(bunu|onu|son\s+hatırladığını|en\s+son\s+ekledi[ğg]ini)\s+unut\b|^\s*forget\s+(that|it)\b"
+                          r"|hafızandan\s+(sil|çıkar|kaldır)|^\s*unut\s*[:,\-–]|\bremove\s+from\s+(your\s+)?memory\b"
+                          r"|^\s*forget\s*[:,\-–]")
+_PROJE_SOZU = re.compile(r"(?P<p>[\wçğıöşüÇĞİÖŞÜ .\-]{2,40}?)\s+proje(si|sinde|siyle)\b", re.I)
+
+
+@yol("hafiza", {"hatırla: kahvemi sütsüz içerim": "hafiza_ekle",
+                "Dodi projesi için hatırla: arayüz CustomTkinter ile yazıldı": "hafiza_ekle",
+                "hafızana ekle: doğum günüm 3 Mayıs": "hafiza_ekle",
+                "remember: I prefer short answers": "hafiza_ekle",
+                "hafızanda neler var?": "hafiza_liste", "neler hatırlıyorsun?": "hafiza_liste",
+                "what do you remember about me?": "hafiza_liste",
+                "bunu unut": "hafiza_unut", "hafızandan sil: kahve": "hafiza_unut", "forget that": "hafiza_unut"})
+def _hafiza(i):
+    """Uzun süreli hafıza: "hatırla: ...", "hafızanda neler var?", "bunu unut"."""
+    if _HAFIZA_UNUT.search(i.k):
+        return "hafiza_unut", None
+    if _HAFIZA_LISTE.search(i.k):
+        es = _PROJE_SOZU.search(i.metin)
+        return "hafiza_liste", (es.group("p").strip() if es else None)
+    komut = hafiza.komut_coz(i.metin)
+    return ("hafiza_ekle", komut) if komut else None
+
+
+@isleyici("hafiza_ekle")
+def _hafiza_ekle(i, veri):
+    bilgi, proje = veri
+    k = hafiza.ekle(bilgi, proje)
+    yield m("hafiza_kaydettim", proje=k["proje"], metin=k["metin"])
+
+
+@isleyici("hafiza_liste")
+def _hafiza_liste(i, proje):
+    gruplar = {p: ks for p, ks in hafiza.gruplu().items() if ks}
+    if proje:
+        bulunan = hafiza._var_olan(list(gruplar), proje)
+        if not bulunan:
+            yield m("hafiza_proje_bos", proje=proje)
+            return
+        gruplar = {bulunan: gruplar[bulunan]}
+    if not gruplar:
+        yield m("hafiza_bos")
+        return
+    satirlar = [m("hafiza_baslik")]
+    for p, ks in gruplar.items():
+        satirlar.append(f"\n📁 {p}")
+        satirlar += [f"• {k['metin']}" for k in ks]
+    yield "\n".join(satirlar)
+
+
+@isleyici("hafiza_unut")
+def _hafiza_unut(i, _):
+    es = re.search(r"[:,\-–]\s*(?P<m>.+)$", i.metin)
+    hedef = None
+    if es and len(es.group("m").strip()) >= 2:            # "hafızandan sil: kahve" → en yakın kayıt
+        adaylar = hafiza.ilgili(es.group("m"), n=1, esik=0.0)
+        hedef = adaylar[0] if adaylar else None
+    else:
+        hedef = hafiza.son_kayit()
+    if not hedef:
+        yield m("hafiza_silinecek_yok")
+        return
+    hafiza.sil(hedef["id"])
+    yield m("hafiza_unuttum", metin=hedef["metin"])
+
+
+@isleyici("hafiza_onay")
+def _hafiza_onay(i, veri):
+    evet, oneri = veri
+    if not evet:
+        yield m("hafiza_vazgectim")
+        return
+    k = hafiza.ekle(oneri["metin"], oneri["proje"])
+    yield m("hafiza_kaydettim", proje=k["proje"], metin=k["metin"])
+
+
 # ---------------------------------------------------------------- hatırlatmalar
 @yol("hatirlatma", {"yarın 10'da dişçiyi hatırlat": "hatirlatma_ekle", "hatırlatmalarımı göster": "hatirlatma_liste",
                     "dişçi hatırlatmasını iptal et": "hatirlatma_iptal",
@@ -197,6 +280,12 @@ def _hatirlatma_metni(yol, user_input):
 @yol("onay_cevabi")
 def _onay_cevabi(i):
     """Dodi'nin az önce sorduğu soruya cevap: "hepsini ekle", "1 ile 3", "bunları geri al"."""
+    oneri = i.oturum.bekleyen("hafiza")
+    if oneri:
+        if belgeden_takvime._EVET.search(i.k) and not belgeden_takvime._HAYIR.search(i.k):
+            return "hafiza_onay", (True, oneri)
+        if belgeden_takvime._HAYIR.search(i.k):
+            return "hafiza_onay", (False, oneri)
     b = i.oturum.bekleyen("takvim")
     if b:
         s = belgeden_takvime.secim(i.metin, len(b["etkinlikler"]))

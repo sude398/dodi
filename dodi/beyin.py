@@ -1,7 +1,8 @@
 """Dodi'nin beyni: Groq ajanı (mail, takvim, genel sorular) ve mesajları yollara dağıtan döngü.
 
 Hangi mesajın nereye gittiği dodi/niyetler.py'de, öncelik sırasıyla ve örnek cümlelerle tanımlı.
-Belge içeriği hiçbir zaman Groq'a gitmez: ajana yalnızca kullanıcının kendi cümlesi verilir."""
+Belge içeriği hiçbir zaman Groq'a gitmez: ajana kullanıcının kendi cümlesi ve hafızadan o soruyla ilgili
+birkaç kayıt (kullanıcının kendi söyledikleri, dodi/hafiza.py) verilir."""
 import os
 import datetime
 import logging
@@ -11,7 +12,7 @@ from langchain_groq import ChatGroq
 from langchain.agents import create_agent
 
 from dodi import yollar  # noqa: F401  (.env'i yükler)
-from dodi import rag, guvenlik, niyetler, dil
+from dodi import rag, guvenlik, niyetler, dil, hafiza
 from dodi.niyetler import belgeyle_ilgili_mi  # noqa: F401  (testler ve değerlendirme buradan çağırır)
 from dodi.oturum import Oturum
 from dodi.araclar.takvim import (get_upcoming_events, get_events_on_date, create_event, delete_event,
@@ -102,7 +103,12 @@ def _ajan_cevabi(user_input: str) -> str:
             
         # SİHİRLİ DOKUNUŞ BURASI: 
         # Sistem talimatını listenin en başına 'SystemMessage' olarak ekliyoruz
-        gonderilecek_mesajlar = [SystemMessage(content=sistem_talimati_olustur())] + sohbet_gecmisi
+        try:
+            hatirlananlar = hafiza.baglam_metni(user_input)   # yalnızca bu soruyla ilgili birkaç kayıt
+        except Exception:
+            log.exception("Hafıza okunamadı")
+            hatirlananlar = ""
+        gonderilecek_mesajlar = [SystemMessage(content=sistem_talimati_olustur() + hatirlananlar)] + sohbet_gecmisi
             
         # Ajanı çalıştır (Sistem Talimatı + Geçmiş + Yeni mesaj ile birlikte)
         response = ajan().invoke({"messages": gonderilecek_mesajlar})
@@ -146,6 +152,21 @@ def dodi_cevap_akisi(user_input: str, durum=None):
     oturum.son_yol = yol
     oturum.bekleyenleri_unut()          # onay listeleri tek cevaplık; işleyici gerekirse yeniden kurar
     yield from niyetler.cevapla(_istek(user_input, durum), yol, veri)
+    if not yol.startswith("hafiza"):
+        oneri = _hafiza_onerisi(user_input)
+        if oneri:
+            oturum.beklet("hafiza", oneri)
+            yield dil.m("hafiza_oneri", metin=oneri["metin"], proje=oneri["proje"])
+
+
+def _hafiza_onerisi(user_input):
+    """Mesajda kalıcı bir bilgi varsa {"metin", "proje"} (yerel model). Kullanıcı onaylamadan kaydedilmez."""
+    try:
+        metin = hafiza.oneri(user_input)
+        return {"metin": metin, "proje": hafiza.proje_tahmin_et(metin)} if metin else None
+    except Exception:
+        log.exception("Hafıza önerisi çıkarılamadı")
+        return None
 
 
 def dodi_cevap_al(user_input: str) -> str:

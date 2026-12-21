@@ -116,6 +116,21 @@ MESAJLAR = {
     "mail_eklenemeyen": ("\n⚠ Eklenemeyen: {liste}", "\n⚠ Could not add: {liste}"),
     "mail_sor": ("\nArtık bu mail ve ekleri hakkında soru sorabilirsin.",
                  "\nYou can now ask questions about this email and its attachments."),
+    # ---- hafıza
+    "hafiza_kaydettim": ("🧠 Hafızama ekledim ({proje}): {metin}\n(Sadece bu bilgisayarda; ⚙ Ayarlar → Hafıza'dan "
+                         "görebilir, taşıyabilir ya da silebilirsin.)",
+                         "🧠 Added to my memory ({proje}): {metin}\n(Stored on this computer; see, move or delete "
+                         "it in ⚙ Settings → Memory.)"),
+    "hafiza_bos": ("Hafızamda henüz bir şey yok. \"hatırla: ...\" diyerek ekleyebilirsin.",
+                   "My memory is empty. Say \"remember: ...\" to add something."),
+    "hafiza_proje_bos": ("\"{proje}\" projesi için hatırladığım bir şey yok.",
+                         "I don't remember anything for the \"{proje}\" project."),
+    "hafiza_baslik": ("🧠 Hatırladıklarım:", "🧠 What I remember:"),
+    "hafiza_unuttum": ("🗑 Unuttum: {metin}", "🗑 Forgotten: {metin}"),
+    "hafiza_silinecek_yok": ("Unutacağım bir şey bulamadım.", "I couldn't find anything to forget."),
+    "hafiza_oneri": ("\n\n💡 Bunu hafızama ekleyeyim mi? “{metin}” ({proje})  (evet / hayır)",
+                     "\n\n💡 Shall I remember this? “{metin}” ({proje})  (yes / no)"),
+    "hafiza_vazgectim": ("Tamam, hafızama eklemedim.", "Okay, I won't remember it."),
     # ---- notlar
     "not_aldim": ("📝 Not aldım: {metin}\n(Sadece bu bilgisayarda saklanıyor; sonra \"notlarımda ... var mı?\" diye sorabilirsin.)",
                   "📝 Noted: {metin}\n(Stored only on this computer; later you can ask \"is there ... in my notes?\")"),

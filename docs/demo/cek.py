@@ -23,7 +23,7 @@ CIKTI = os.path.join(KOK, "docs", "gorseller")
 GECICI = tempfile.mkdtemp(prefix="dodi_demo_")
 EV = os.path.join(GECICI, "ev")
 os.makedirs(EV)
-os.environ.update({"HOME": EV, "DODI_BRIFING": "0", "DODI_HEY_DODI": "0", "WEATHER_API_KEY": "demo",
+os.environ.update({"HOME": EV, "DODI_BRIFING": "0", "DODI_HEY_DODI": "0", "DODI_HAFIZA_ONERI": "0", "WEATHER_API_KEY": "demo",
                    "DODI_SEHIR": "İstanbul"})
 sys.path.insert(0, KOK)
 

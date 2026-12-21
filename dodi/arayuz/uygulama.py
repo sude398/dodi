@@ -19,6 +19,7 @@ from dodi.arayuz.ayarlar import AyarlarMixin
 from dodi.arayuz.belgeler import BelgelerMixin
 from dodi.arayuz.ekran import EkranMixin
 from dodi.arayuz.hatirlatma import HatirlatmaMixin
+from dodi.arayuz.hafiza import HafizaMixin
 from dodi.arayuz.hava import HavaMixin
 from dodi.arayuz.mail import MailMixin
 from dodi.arayuz.notlar import NotlarMixin
@@ -39,7 +40,7 @@ ctk.set_widget_scaling(1.0)
 
 
 class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, HavaMixin, OnayMixin,
-              HatirlatmaMixin, EkranMixin, SesMixin, AyarlarMixin, ctk.CTk):
+              HatirlatmaMixin, EkranMixin, SesMixin, HafizaMixin, AyarlarMixin, ctk.CTk):
     def __init__(self):
         super().__init__(className="Dodi")   # WM_CLASS: dock ikonu .desktop ile eşleşsin (StartupWMClass=Dodi)
         self.title("Dodi AI")
