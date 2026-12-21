@@ -1,4 +1,6 @@
 """Gizli dosyalar indekse girmez, belgelerdeki API anahtarları maskelenir (Ollama olmadan)."""
+import os
+
 import pytest
 
 from dodi import gizli, rag, belgeden_takvime as BT, karsilastir
@@ -51,7 +53,7 @@ def test_tarama_gizli_dosyalari_atlar(veri, tmp_path):
     for ad in ["notlar.md", "groq_Api_key.txt", ".env", "sifreler.txt", "rapor.txt"]:
         (klasor / ad).write_text("x", encoding="utf-8")
     rag.klasor_ekle(str(klasor))
-    bulunan = {p.rsplit("/", 1)[-1] for p in rag._dosyalari_tara()}
+    bulunan = {os.path.basename(p) for p in rag._dosyalari_tara()}
     assert bulunan == {"notlar.md", "rapor.txt"}
 
 
