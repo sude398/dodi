@@ -18,6 +18,10 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
   Notlar sekmesinin üstünde retro bir not defteri penceresi var: yaz, 💾 Kaydet ya da Ctrl+S. Menüler: Dosya
   (kaydet, panodan, temizle), Düzenle (geri al/yinele, kes/kopyala/yapıştır), Görünüm (Ctrl +/- yazı boyu, alan
   boyu). Başlıktaki – yazı alanını gizler, □ büyütür, ✕ temizler (Ctrl+Z geri getirir).
+- **Sohbet geçmişi:** her sohbet `dodi_data/sohbetler/` içinde saklanır (Ayarlar'dan kapatılabilir). Sohbet
+  sekmesindeki ☰ Geçmiş yan paneli açar: tarihe göre gruplu liste, arama (başlıkta ve mesajlarda), 🗑 iki tıkla
+  silme. Eski bir sohbet açılınca mesajlar geri gelir ve devam edilebilir; Groq o sohbetin son 6 mesajını bilir.
+  ＋ Yeni sohbet ekranı ve sohbetin kısa süreli hafızasını sıfırlar.
 - **Hafıza:** Dodi'nin senin hakkında hatırladıkları; notlardan farkı, Dodi'nin cevap verirken kendiliğinden kullanması.
   - Kaydetme: `hatırla: kahvemi sütsüz içerim`, `Dodi projesi için hatırla: ikon kuzu`, `remember: I prefer short answers`.
     Sohbette kalıcı bir bilgi geçerse ("ben vejetaryenim, ne pişireyim?") cevabın sonunda yerel model

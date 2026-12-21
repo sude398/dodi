@@ -12,7 +12,8 @@ from PIL import Image, ImageDraw
 
 from dodi import hatirlatma
 from dodi import rag
-from dodi.arayuz.tema import (NOT_AYRAC, NOT_BASLIK, NOT_CERCEVE, NOT_HOVER, NOT_MENU, NOT_MOR_YAZI, NOT_PENCERE,
+from dodi.arayuz.tema import (NOT_AYRAC, NOT_BASLIK, NOT_CERCEVE, NOT_HOVER, NOT_MENU, NOT_MENU_HOVER,
+                              NOT_MENU_YAZI, NOT_MOR_YAZI, NOT_PENCERE,
                               NOT_RENKLERI, TEXT_COLOR, TEXT_LIGHT, WHITE_CARD, YAZI_MONO)
 
 log = logging.getLogger(__name__)
@@ -102,11 +103,11 @@ class NotlarMixin:
         for ad, ogeler in menuler.items():
             m = _menu(self, ogeler)
             self._not_menuleri[ad] = m
-            etiket = ctk.CTkLabel(menu_cubugu, text=ad, font=(YAZI_MONO, 13, "bold"), text_color=NOT_MOR_YAZI,
+            etiket = ctk.CTkLabel(menu_cubugu, text=ad, font=(YAZI_MONO, 13, "bold"), text_color=NOT_MENU_YAZI,
                                   cursor="hand2", corner_radius=2)
             etiket.pack(side="left", padx=(10, 6), pady=3)
             etiket.bind("<Button-1>", lambda e, m=m, w=etiket: m.tk_popup(w.winfo_rootx(), w.winfo_rooty() + w.winfo_height()))
-            etiket.bind("<Enter>", lambda e, w=etiket: w.configure(fg_color=NOT_HOVER))
+            etiket.bind("<Enter>", lambda e, w=etiket: w.configure(fg_color=NOT_MENU_HOVER))
             etiket.bind("<Leave>", lambda e, w=etiket: w.configure(fg_color="transparent"))
 
         # beyaz kâğıt: koyu mor ince çerçeve içinde
@@ -115,7 +116,7 @@ class NotlarMixin:
         self.not_alani = ctk.CTkTextbox(kagit, height=ALAN_BOYLARI[self._not_alan_boyu], corner_radius=0,
                                         border_width=0, fg_color=WHITE_CARD, text_color=TEXT_COLOR, wrap="word",
                                         font=("Arial", YAZI_BOYLARI[self._not_yazi_boyu]), undo=True,
-                                        scrollbar_button_color=NOT_BASLIK, scrollbar_button_hover_color=NOT_MENU)
+                                        scrollbar_button_color=NOT_BASLIK, scrollbar_button_hover_color=NOT_AYRAC)
         self.not_alani.pack(fill="x", padx=2, pady=2)
         self._not_ipucu_goster()
         self.not_alani.bind("<FocusIn>", lambda e: self._not_ipucu_gizle())
@@ -132,7 +133,7 @@ class NotlarMixin:
         alt.pack(fill="x", pady=(5, 0))
         self._not_durum = ctk.CTkLabel(alt, text="", font=(YAZI_MONO, 11), text_color=NOT_MOR_YAZI)
         self._not_durum.pack(side="left", padx=(2, 0))
-        ctk.CTkButton(alt, text="📋 Panodan", width=90, height=28, corner_radius=2, fg_color=NOT_MENU,
+        ctk.CTkButton(alt, text="📋 Panodan", width=90, height=28, corner_radius=2, fg_color=WHITE_CARD,
                       hover_color=NOT_HOVER, text_color=NOT_MOR_YAZI, border_color=NOT_CERCEVE, border_width=2,
                       font=(YAZI_MONO, 12, "bold"), command=lambda: self.pano_kaydet("not")).pack(side="right")
         self._not_kaydet_btn = ctk.CTkButton(alt, text="💾 Kaydet", width=90, height=28, corner_radius=2,

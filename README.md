@@ -87,6 +87,7 @@ flowchart LR
 | Belge karşılaştırma | "eski sözleşmeyle yenisini karşılaştır" → değişen tutar, tarih, şartlar | yerel |
 | Belgeden takvime | "bu sınav programını takvimime ekle" → "2 hariç hepsi" → "bunları geri al" | yerel + Takvim |
 | Notlar | "not al: dolap şifresi 4821" … "dolap şifrem neydi?" | yerel |
+| Sohbet geçmişi | ☰ Geçmiş: eski sohbetler yan panelde, aranır, açılıp devam edilir | yerel |
 | Hafıza | "Dodi projesi için hatırla: ikon kuzu", "ben vejetaryenim" → "hafızama ekleyeyim mi?", "neler hatırlıyorsun?" — ⚙ Ayarlar'da projelere göre | yerel (ilgili kayıtlar Groq sorusuna eklenir) |
 | Hatırlatma | "yarın 10'da dişçiyi hatırlat", "remind me friday at 7pm to pay rent" | yerel |
 | Web sayfası | link yapıştır → indirilir, belge gibi aranır, haftada bir güncellenir | yerel |
@@ -153,6 +154,7 @@ dodi/
   karsilastir.py      iki belge sürümünün farkları ve özeti
   belgeden_takvime.py belgeden etkinlik çıkarma, doğrulama, onay, geri alma
   uyandirma.py        "Hey Dodi"     ses.py: Whisper + Piper
+  sohbetler.py        sohbet geçmişi (dodi_data/sohbetler/), yan panel buradan listeler
   hafiza.py           uzun süreli hafıza: projeler, ilgili kayıtlar, yerel modelle öneri ve proje tahmini
   dosya_secici.py     sistemin dosya/klasör seçicisi (Linux: xdg portal → zenity → Tk)
   hatirlatma.py  brifing.py  mail_ekleri.py  pano.py  ekran.py  kaynak_ac.py

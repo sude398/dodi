@@ -123,6 +123,15 @@ class AyarlarMixin:
                            "Groq'a giden sorulara yalnızca o soruyla ilgili birkaç kayıt eklenir.")
         self.hafiza_bolumu(kutu)
 
+        # ---- sohbet geçmişi
+        baslik("💬 Sohbet geçmişi", "Sohbetler dodi_data/sohbetler/ içinde saklanır; Sohbet sekmesindeki ☰ Geçmiş "
+                                   "panelinden açılır, aranır, silinir.")
+        kayit = ctk.CTkSwitch(kutu, text="Sohbetleri bu bilgisayara kaydet",
+                              command=lambda: (ayarlar.kaydet(sohbet_kaydet=bool(kayit.get())), self._gecmis_yenile()))
+        if ayarlar.al("sohbet_kaydet", True):
+            kayit.select()
+        kayit.pack(padx=12, pady=4, anchor="w")
+
         # ---- sistem kontrolü
         baslik("Sistem kontrolü")
         self._kontrol_kutusu = ctk.CTkFrame(kutu, fg_color=TAB_BG_INACTIVE, corner_radius=8)

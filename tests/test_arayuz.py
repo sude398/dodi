@@ -297,3 +297,60 @@ def test_not_defteri(veri, monkeypatch):
     assert "dolap şifresi 4821" in durum["kartlar"] and durum["alan"] == ""
     assert durum["temiz"] == "" and durum["geri"] == "silinecek mi"
     assert durum["gizli"] and durum["kisayol"]
+
+
+def test_sohbet_gecmisi_paneli(veri, monkeypatch):
+    """Mesajlar kaydedilir; ☰ panelde görünür; yeni sohbet ekranı temizler; eski sohbet açılınca mesajlar ve
+    Groq'un kısa hafızası geri gelir, yazılan yeni mesaj aynı sohbete eklenir."""
+    import dodi.arayuz.mail as mail_arayuzu
+    import dodi.arayuz.takvim as takvim_arayuzu
+    from dodi import beyin, sohbetler
+
+    monkeypatch.setenv("DODI_BRIFING", "0")
+    monkeypatch.delenv("DODI_SOHBET_KAYDET", raising=False)
+    monkeypatch.setattr(mail_arayuzu, "get_emails_by_filter", Sahte(""))
+    monkeypatch.setattr(takvim_arayuzu, "get_events_on_date", Sahte([]))
+    import dodi.arayuz.sohbet as sohbet_arayuzu
+    monkeypatch.setattr(sohbet_arayuzu, "dodi_cevap_akisi", lambda q, durum=None: iter([f"cevap: {q}"]))
+    from dodi.arayuz.uygulama import DodiApp
+
+    app = DodiApp()
+    hatalar, durum = [], {}
+    app.report_callback_exception = lambda *a: hatalar.append("".join(traceback.format_exception(*a)))
+
+    def adim(gecikme, f):
+        def calis():
+            try:
+                f()
+            except Exception:
+                hatalar.append(traceback.format_exc())
+        app.after(gecikme, calis)
+
+    def gonder(metin):
+        app.chat_entry.insert(0, metin)
+        app.send_message()
+
+    adim(1500, lambda: gonder("depozito ne kadar"))
+    adim(2500, lambda: durum.update(ilk=app.aktif_sohbet))
+    adim(2600, app.yeni_sohbet)
+    adim(2700, lambda: gonder("dişçi cuma"))
+    adim(3700, app.gecmis_ac_kapa)
+    adim(4200, lambda: durum.update(panel=yazilar(app.gecmis_liste), genislik=app.winfo_width()))
+    adim(4300, lambda: app.sohbet_ac(durum["ilk"]))
+    adim(4600, lambda: durum.update(ekran=yazilar(app.chat_area), groq=list(beyin.sohbet_gecmisi),
+                                     baslik=app.sohbet_basligi.cget("text")))
+    adim(4700, lambda: gonder("peki ne zaman ödenir"))
+    adim(5700, app.gecmis_ac_kapa)
+    adim(6000, lambda: durum.update(kapali_genislik=app.winfo_width()))
+    adim(6100, app.destroy)
+    app.mainloop()
+
+    assert not hatalar, "\n".join(hatalar)
+    assert "depozito ne kadar" in durum["panel"] and "dişçi cuma" in durum["panel"] and "Bugün" in durum["panel"]
+    assert "cevap: depozito ne kadar" in durum["ekran"] and "dişçi" not in durum["ekran"]
+    assert durum["groq"] == [("user", "depozito ne kadar"), ("assistant", "cevap: depozito ne kadar")]
+    assert durum["baslik"] == "depozito ne kadar"
+    assert [m["metin"] for m in sohbetler.yukle(durum["ilk"])["mesajlar"]] == [
+        "depozito ne kadar", "cevap: depozito ne kadar", "peki ne zaman ödenir", "cevap: peki ne zaman ödenir"]
+    assert len(sohbetler.listele()) == 2
+    assert durum["genislik"] > durum["kapali_genislik"]

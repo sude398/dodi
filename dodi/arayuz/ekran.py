@@ -84,5 +84,5 @@ class EkranMixin:
         self.loading_msg = ctk.CTkLabel(self.chat_area, text="⏳ Görüntüye bakıyorum (yerel model)...",
                                         fg_color="transparent", text_color=TEXT_LIGHT)
         self.loading_msg.pack(anchor="w", pady=5, padx=10, ipadx=10, ipady=5)
-        threading.Thread(target=self.process_response, args=(soru or "bu ne diyor?",),
-                         kwargs={"akis": ekran.sor_akis(png_bayt, soru)}, daemon=True).start()
+        self.cevap_baslat(soru or "bu ne diyor?", "📷 " + (soru or "Ekran görüntüsü: bu ne diyor?"),
+                          akis=ekran.sor_akis(png_bayt, soru))

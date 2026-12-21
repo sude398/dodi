@@ -47,11 +47,13 @@ MAIL_KATEGORI = {
 NOT_PENCERE = "#F2B3CF"        # pencerenin pembe gövdesi
 NOT_CERCEVE = "#945C81"        # koyu mor dış çizgi
 NOT_BASLIK = "#E3A0D3"         # başlık çubuğu (lila)
-NOT_MENU = "#F19DBF"           # menü çubuğu (pembe)
+NOT_MENU = "#8E3B4F"           # menü çubuğu (bordo; eskiden canlı pembe #F19DBF)
+NOT_MENU_HOVER = "#74303F"
+NOT_MENU_YAZI = "#FFFFFF"
 NOT_AYRAC = "#E095B8"
 NOT_MOR_YAZI = "#8C5687"       # başlık ve menü yazısı
 NOT_HOVER = "#F7C6DC"
-NOT_RENKLERI = ["#E3A0D3", "#F19DBF", "#D8B0E3", "#F2B3CF"]   # not kartlarının başlık çubukları
+NOT_RENKLERI = ["#E3A0D3", "#E8B4C6", "#D8B0E3", "#F2B3CF"]   # not kartlarının başlık çubukları
 NOT_KARTI = NOT_BASLIK
 YAZI_MONO = "DejaVu Sans Mono" if IS_LINUX else ("Consolas" if IS_WINDOWS else "Menlo")
 
