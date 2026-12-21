@@ -38,3 +38,17 @@ def test_grup_adi():
 def test_kayit_kapali(veri, monkeypatch):
     monkeypatch.setenv("DODI_SOHBET_KAYDET", "0")
     assert not S.acik_mi()
+
+
+def test_zaman_hep_artar(monkeypatch):
+    """Windows'ta saat ~15 ms adımla ilerler: art arda kayıtlar yine de farklı ve sıralı zaman almalı."""
+    import datetime as dt
+    from dodi import sohbetler
+
+    class DonukSaat(dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 21, 16, 21, 20, 500000)
+    monkeypatch.setattr(sohbetler, "datetime", DonukSaat)
+    zamanlar = [sohbetler._simdi() for _ in range(5)]
+    assert zamanlar == sorted(set(zamanlar))

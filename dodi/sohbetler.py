@@ -31,8 +31,17 @@ def _yol(kimlik):
     return os.path.join(klasor(), f"{kimlik}.json")
 
 
+_son_zaman = [datetime.min]
+_zaman_kilidi = threading.Lock()
+
+
 def _simdi():
-    return datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")      # mikro saniye: aynı saniyedekiler de sıralanır
+    """Mikro saniyeli zaman; hep artar. Windows'ta saat ~15 ms adımla ilerler, art arda iki kayıt aynı zamanı
+    alıp sıralama karışmasın diye bir öncekinin en az 1 µs sonrası verilir."""
+    with _zaman_kilidi:
+        z = max(datetime.now(), _son_zaman[0] + timedelta(microseconds=1))
+        _son_zaman[0] = z
+    return z.strftime("%Y-%m-%d %H:%M:%S.%f")
 
 
 def baslik_yap(ilk_mesaj):
