@@ -2,7 +2,7 @@
 import threading
 
 import customtkinter as ctk
-from dodi.arayuz.tema import ACCENT_COLOR, TAB_BG_INACTIVE, TEXT_COLOR, TEXT_LIGHT
+from dodi.arayuz.tema import (ACCENT_COLOR, TAB_BG_INACTIVE, TEHLIKE, TEHLIKE_HOVER, TEXT_COLOR, TEXT_LIGHT)
 
 
 class OnayMixin:
@@ -41,7 +41,7 @@ class OnayMixin:
         butonlar.pack(padx=20, pady=(6, 16))
         reddet = ctk.CTkButton(butonlar, text="Reddet", width=120, fg_color=ACCENT_COLOR, command=lambda: kapat(False))
         reddet.pack(side="left", padx=5)
-        ctk.CTkButton(butonlar, text="İzin ver", width=120, fg_color="#E53935", hover_color="#C62828",
+        ctk.CTkButton(butonlar, text="İzin ver", width=120, fg_color=TEHLIKE, hover_color=TEHLIKE_HOVER,
                       command=lambda: kapat(True)).pack(side="left", padx=5)
         pencere.protocol("WM_DELETE_WINDOW", lambda: kapat(False))
         pencere.bind("<Escape>", lambda e: kapat(False))

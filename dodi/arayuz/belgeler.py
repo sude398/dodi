@@ -9,7 +9,8 @@ from dodi import mail_ekleri
 from dodi import pano
 from dodi import rag
 from dodi import dosya_secici
-from dodi.arayuz.tema import ACCENT_COLOR, TAB_BG_INACTIVE, TEXT_COLOR, TEXT_LIGHT, WHITE_CARD
+from dodi.arayuz.tema import (ACCENT_COLOR, ACCENT_YAZI, BORDER, TAB_BG_INACTIVE, TEXT_COLOR, TEXT_LIGHT,
+                              WHITE_CARD)
 
 log = logging.getLogger(__name__)
 
@@ -27,13 +28,13 @@ class BelgelerMixin:
 
         butonlar = ctk.CTkFrame(self.docs_frame, fg_color="transparent")
         butonlar.pack(fill="x", pady=(0, 8))
-        ctk.CTkButton(butonlar, text="+  Klasör Ekle", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color="#E0E0E0",
+        ctk.CTkButton(butonlar, text="+  Klasör Ekle", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color=BORDER,
                       border_width=1, corner_radius=10, height=36, hover_color=TAB_BG_INACTIVE,
                       command=self.docs_klasor_ekle).pack(side="left", expand=True, fill="x", padx=(0, 5))
-        ctk.CTkButton(butonlar, text="🌐  Web Sayfası", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color="#E0E0E0",
+        ctk.CTkButton(butonlar, text="🌐  Web Sayfası", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color=BORDER,
                       border_width=1, corner_radius=10, height=36, hover_color=TAB_BG_INACTIVE,
                       command=self.docs_web_ekle).pack(side="left", expand=True, fill="x", padx=5)
-        self.docs_indeks_btn = ctk.CTkButton(butonlar, text="🔄  İndeksle", fg_color=ACCENT_COLOR, text_color="white",
+        self.docs_indeks_btn = ctk.CTkButton(butonlar, text="🔄  İndeksle", fg_color=ACCENT_COLOR, text_color=ACCENT_YAZI,
                                              corner_radius=10, height=36, command=self.docs_indeksle)
         self.docs_indeks_btn.pack(side="left", expand=True, fill="x", padx=(5, 0))
 

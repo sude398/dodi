@@ -7,7 +7,9 @@ from googleapiclient.discovery import build
 import customtkinter as ctk
 
 from dodi.araclar.takvim import authenticate_google_calendar, create_event, delete_event, get_events_on_date
-from dodi.arayuz.tema import ACCENT_COLOR, TAB_BG_INACTIVE, TEXT_COLOR, TEXT_LIGHT, WHITE_CARD
+from dodi.arayuz.tema import (ACCENT_COLOR, ACCENT_HOVER, ACCENT_YAZI, BORDER, SECILI, SOLUK_YAZI,
+                              TAB_BG_INACTIVE, TEHLIKE, TEHLIKE_SOFT,
+                              TEXT_COLOR, TEXT_LIGHT, WHITE_CARD)
 
 log = logging.getLogger(__name__)
 
@@ -43,7 +45,7 @@ class TakvimMixin:
         self.event_entry = ctk.CTkEntry(add_frame, placeholder_text="Seçili güne etkinlik yaz...", border_width=0, fg_color="transparent", text_color=TEXT_COLOR)
         self.event_entry.pack(side="left", expand=True, fill="x", padx=10)
         self.event_entry.bind('<Return>', lambda e: self.add_calendar_event())
-        ctk.CTkButton(add_frame, text="+", width=35, height=35, fg_color=ACCENT_COLOR, text_color="white", corner_radius=8, command=self.add_calendar_event).pack(side="right", padx=5, pady=5)
+        ctk.CTkButton(add_frame, text="+", width=35, height=35, fg_color=ACCENT_COLOR, text_color=ACCENT_YAZI, corner_radius=8, command=self.add_calendar_event).pack(side="right", padx=5, pady=5)
         
         self.events_scroll = ctk.CTkScrollableFrame(self.calendar_frame, fg_color="transparent")
         self.events_scroll.pack(expand=True, fill="both")
@@ -78,12 +80,12 @@ class TakvimMixin:
                 day_str = str(date_obj.day)
                 is_today = (date_obj == self.now.date())
                 is_selected = (date_obj == self.selected_date)
-                txt_color = TEXT_COLOR if date_obj.month == self.cal_month else "#BDBDBD"
+                txt_color = TEXT_COLOR if date_obj.month == self.cal_month else SOLUK_YAZI
                 bg_color = "transparent"
                 hover_c = TAB_BG_INACTIVE 
 
-                if is_selected: bg_color = "#E0E0E0"; txt_color = TEXT_COLOR
-                if is_today: bg_color = "#A8C7FA"; txt_color = "#041E49"; hover_c = "#7C9Ccc"
+                if is_selected: bg_color = SECILI; txt_color = TEXT_COLOR
+                if is_today: bg_color = ACCENT_COLOR; txt_color = ACCENT_YAZI; hover_c = ACCENT_HOVER
 
                 btn = ctk.CTkButton(self.dates_frame, text=day_str, font=("Arial", 11, "bold" if is_today or is_selected else "normal"), text_color=txt_color, fg_color=bg_color, hover_color=hover_c, width=32, height=32, corner_radius=16, command=lambda d=date_obj: self.select_date(d))
                 btn.grid(row=row, column=col, padx=2, pady=2, sticky="nsew")
@@ -104,7 +106,7 @@ class TakvimMixin:
                 events = get_events_on_date.invoke({"tarih": date_str})
                 self.after(0, lambda: self._render_fetched_events(events, formatted_date))
             except Exception as e:
-                self.after(0, lambda msg=str(e): loading_lbl.configure(text=f"Bağlantı hatası: {msg}", text_color="red"))
+                self.after(0, lambda msg=str(e): loading_lbl.configure(text=f"Bağlantı hatası: {msg}", text_color=TEHLIKE))
 
         threading.Thread(target=fetch).start()
 
@@ -199,10 +201,10 @@ class TakvimMixin:
                     
             threading.Thread(target=run_edit).start()
 
-        ctk.CTkButton(edit_win, text="Değişiklikleri Kaydet", fg_color=ACCENT_COLOR, hover_color="#2A2838", text_color="white", command=save_changes).pack(pady=20)
+        ctk.CTkButton(edit_win, text="Değişiklikleri Kaydet", fg_color=ACCENT_COLOR, hover_color=ACCENT_HOVER, text_color=ACCENT_YAZI, command=save_changes).pack(pady=20)
 
     def create_event_card(self, parent, title, time_str, event_id):
-        card = ctk.CTkFrame(parent, fg_color=WHITE_CARD, border_color="#E0E0E0", border_width=1, corner_radius=10)
+        card = ctk.CTkFrame(parent, fg_color=WHITE_CARD, border_color=BORDER, border_width=1, corner_radius=10)
         card.pack(fill="x", pady=(0, 6))
         inner = ctk.CTkFrame(card, fg_color="transparent")
         inner.pack(fill="x", padx=12, pady=10)
@@ -226,7 +228,7 @@ class TakvimMixin:
         
         delete_btn = ctk.CTkButton(
             actions_frame, text="✕", font=("Arial", 16), text_color=TEXT_LIGHT, 
-            fg_color="transparent", hover_color="#FF4D4D",
+            fg_color="transparent", hover_color=TEHLIKE_SOFT,
             width=30, height=30, corner_radius=15, cursor="hand2",
             command=lambda eid=event_id, c=card: self.delete_calendar_event(eid, c)
         )

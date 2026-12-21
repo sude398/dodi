@@ -6,7 +6,7 @@ import customtkinter as ctk
 
 from dodi import hatirlatma
 from dodi import rag
-from dodi.arayuz.tema import TEXT_COLOR, TEXT_LIGHT, WHITE_CARD
+from dodi.arayuz.tema import (NOT_RENKLERI, BORDER, HOVER, NOT_KARTI, TEXT_COLOR, TEXT_LIGHT, WHITE_CARD)
 
 log = logging.getLogger(__name__)
 
@@ -16,8 +16,8 @@ class NotlarMixin:
         self.notes_frame = ctk.CTkFrame(self.content_container, fg_color="transparent")
         ust = ctk.CTkFrame(self.notes_frame, fg_color="transparent")
         ust.pack(fill="x", pady=(0, 15))
-        ctk.CTkButton(ust, text="+   Yeni Not Oluştur", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color="#E0E0E0", border_width=1, corner_radius=10, height=40, hover_color="#F1F3F4", command=self.prompt_new_note).pack(side="left", expand=True, fill="x", padx=(0, 5))
-        ctk.CTkButton(ust, text="📋  Panodan Not", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color="#E0E0E0", border_width=1, corner_radius=10, height=40, hover_color="#F1F3F4", command=lambda: self.pano_kaydet("not")).pack(side="left", expand=True, fill="x", padx=(5, 0))
+        ctk.CTkButton(ust, text="+   Yeni Not Oluştur", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color=BORDER, border_width=1, corner_radius=10, height=40, hover_color=HOVER, command=self.prompt_new_note).pack(side="left", expand=True, fill="x", padx=(0, 5))
+        ctk.CTkButton(ust, text="📋  Panodan Not", fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color=BORDER, border_width=1, corner_radius=10, height=40, hover_color=HOVER, command=lambda: self.pano_kaydet("not")).pack(side="left", expand=True, fill="x", padx=(5, 0))
         self.notes_scroll = ctk.CTkScrollableFrame(self.notes_frame, fg_color="transparent")
         self.notes_scroll.pack(expand=True, fill="both")
         ctk.CTkLabel(self.notes_frame, text="🔒 Notlar sadece bu bilgisayarda saklanır. Sohbette \"not al: ...\" de, sonra \"notlarımda ... var mı?\" diye sor.",
@@ -28,7 +28,7 @@ class NotlarMixin:
         for w in self.notes_scroll.winfo_children(): w.destroy()
         bekleyen = hatirlatma.listele()
         if bekleyen:
-            kart = ctk.CTkFrame(self.notes_scroll, fg_color="#FDECEA", corner_radius=10)
+            kart = ctk.CTkFrame(self.notes_scroll, fg_color=NOT_KARTI, corner_radius=10)
             kart.pack(fill="x", pady=(0, 10))
             ctk.CTkLabel(kart, text=f"⏰ Yaklaşan hatırlatmalar ({len(bekleyen)})", font=("Arial", 13, "bold"),
                          text_color=TEXT_COLOR, anchor="w").pack(fill="x", padx=15, pady=(10, 4))
@@ -46,7 +46,7 @@ class NotlarMixin:
             ctk.CTkLabel(self.notes_scroll, text="Henüz not yok.", font=("Arial", 12, "italic"),
                          text_color=TEXT_LIGHT).pack(pady=20)
             return
-        renkler = ["#FCF5D3", "#E3EDFD", "#E6F4EA", "#FCE8E6"]
+        renkler = NOT_RENKLERI
         for yol, metin in notlar[::-1]:
             tarih = rag.kaynak_adi(yol).removeprefix("📝 Not – ")
             self.create_note_card(self.notes_scroll, "Not", metin, tarih, renkler[sum(map(ord, yol)) % len(renkler)], yol)

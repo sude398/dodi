@@ -5,7 +5,7 @@ import threading
 import customtkinter as ctk
 
 from dodi import ekran
-from dodi.arayuz.tema import IS_WINDOWS, TEXT_COLOR, TEXT_LIGHT, USER_BUBBLE
+from dodi.arayuz.tema import (ACCENT_YAZI, IS_WINDOWS, SECIM_CIZGISI, TEXT_COLOR, TEXT_LIGHT, USER_BUBBLE)
 
 
 class EkranMixin:
@@ -54,13 +54,13 @@ class EkranMixin:
         koyu = ImageTk.PhotoImage(ImageEnhance.Brightness(goruntu).enhance(0.6))
         tuval.create_image(0, 0, image=koyu, anchor="nw"); tuval._koyu = koyu
         tuval.create_text(goruntu.width // 2, 30, text="Sormak istediğin alanı seç  ·  Esc: iptal",
-                          fill="white", font=("Arial", 16, "bold"))
+                          fill=ACCENT_YAZI, font=("Arial", 16, "bold"))
         durum = {"bas": None, "kutu": None}
         def bas(e): durum["bas"] = (e.x, e.y)
         def surukle(e):
             if durum["kutu"]: tuval.delete(durum["kutu"])
             x0, y0 = durum["bas"]
-            durum["kutu"] = tuval.create_rectangle(x0, y0, e.x, e.y, outline="#4FC3F7", width=2)
+            durum["kutu"] = tuval.create_rectangle(x0, y0, e.x, e.y, outline=SECIM_CIZGISI, width=2)
         def kapat(veri=None):
             katman.destroy(); self.deiconify(); bitti(veri)
         def birak(e):

@@ -6,7 +6,8 @@ import subprocess
 import customtkinter as ctk
 
 from dodi import hatirlatma
-from dodi.arayuz.tema import ACCENT_COLOR, IS_LINUX, TAB_BG_INACTIVE, TEXT_COLOR, TEXT_LIGHT, WHITE_CARD
+from dodi.arayuz.tema import (ACCENT_COLOR, BORDER, IS_LINUX, TAB_BG_INACTIVE, TEXT_COLOR, TEXT_LIGHT,
+                              WHITE_CARD)
 
 log = logging.getLogger(__name__)
 
@@ -54,7 +55,7 @@ class HatirlatmaMixin:
             self.notes_yenile()
         ctk.CTkButton(butonlar, text="Tamam", width=110, fg_color=ACCENT_COLOR, command=kapat).pack(side="left", padx=5)
         ctk.CTkButton(butonlar, text="10 dk ertele", width=110, fg_color=WHITE_CARD, text_color=TEXT_COLOR,
-                      border_width=1, border_color="#E0E0E0", hover_color=TAB_BG_INACTIVE,
+                      border_width=1, border_color=BORDER, hover_color=TAB_BG_INACTIVE,
                       command=lambda: kapat(ertele=True)).pack(side="left", padx=5)
         pencere.protocol("WM_DELETE_WINDOW", kapat)
         pencere.after(100, pencere.lift)

@@ -6,7 +6,9 @@ import customtkinter as ctk
 
 from dodi import mail_ekleri
 from dodi.araclar.gmail import get_emails_by_filter, mark_as_read, send_email, toggle_mail_star, trash_email
-from dodi.arayuz.tema import TEXT_COLOR, UI_FONT
+from dodi.arayuz.tema import (ACCENT_COLOR, BASARI, BORDER, HOVER, KART_HOVER, MAIL_KATEGORI, SECILI,
+                              SECILI_HOVER, SOLUK_YAZI, TAB_BG_INACTIVE, TEHLIKE, TEXT_COLOR, TEXT_LIGHT,
+                              UI_FONT, WHITE_CARD, YILDIZ)
 
 log = logging.getLogger(__name__)
 
@@ -107,17 +109,17 @@ class MailMixin:
         bar = ctk.CTkFrame(
             outer,
             width=5,
-            fg_color="#F9A8D4",   # Açık pembe
+            fg_color=SECILI,   # Açık pembe
             corner_radius=3
         )
         bar.pack(side="left", fill="y")
 
         card = ctk.CTkFrame(
             outer,
-            fg_color="#FCFCFD",
+            fg_color=WHITE_CARD,
             corner_radius=20,
             border_width=1,
-            border_color="#E8ECF2"
+            border_color=BORDER
         )
         card.pack(side="left", fill="both", expand=True)
 
@@ -134,8 +136,8 @@ class MailMixin:
             width=42,
             height=42,
             corner_radius=12,
-            fg_color="#F3EDFF",
-            text_color="#6D28D9",
+            fg_color=TAB_BG_INACTIVE,
+            text_color=ACCENT_COLOR,
             font=("Arial", 16, "bold")
         )
         avatar.pack(side="left")
@@ -147,7 +149,7 @@ class MailMixin:
             name_frame,
             text=gonderen,
             font=(UI_FONT, 15, "bold" if okunmamis else "normal"),
-            text_color="#1F2937",
+            text_color=TEXT_COLOR,
             anchor="w"
         )
         sender_lbl.pack(fill="x")
@@ -156,14 +158,14 @@ class MailMixin:
             name_frame,
             text=mail_adres,
             font=(UI_FONT, 11),
-            text_color="#4B5563",
+            text_color=TEXT_LIGHT,
             anchor="w"
         ).pack(fill="x")
 
         saat_lbl = ctk.CTkLabel(
             header,
             text=tarih, # Artık sistem saatini değil, mailin gerçek saatini kullanıyor
-            text_color="#9CA3AF",
+            text_color=SOLUK_YAZI,
             font=(UI_FONT, 11)
         )
         saat_lbl.pack(side="right", padx=(10, 0)) # padx ile yanındaki ok'tan uzaklaştırdık
@@ -190,7 +192,7 @@ class MailMixin:
                     yildizli = yeni_durum
                     star.configure(
                         text="★" if yildizli else "☆",
-                        text_color="#F59E0B" if yildizli else "#C7CBD3"
+                        text_color=YILDIZ if yildizli else SOLUK_YAZI
                     )
                 else:
                     log.debug("API işlemi kabul etmedi. Arayüz güncellenmedi.")
@@ -202,7 +204,7 @@ class MailMixin:
             header,
             text="★" if yildizli else "☆",
             font=(UI_FONT, 16),
-            text_color="#F59E0B" if yildizli else "#C7CBD3",
+            text_color=YILDIZ if yildizli else SOLUK_YAZI,
             cursor="hand2"
         )
         star.pack(side="right", padx=(8,8))
@@ -228,8 +230,8 @@ class MailMixin:
             width=28, 
             height=28,
             fg_color="transparent",
-            hover_color="#96BAE6", # Üzerine gelince hafif kırmızı
-            text_color="#000000",  # Kırmızı çöp kutusu ikonu
+            hover_color=HOVER, # Üzerine gelince hafif kırmızı
+            text_color=TEXT_COLOR,  # Kırmızı çöp kutusu ikonu
             font=("Arial", 14),
             command=maili_sil
         )
@@ -239,7 +241,7 @@ class MailMixin:
         # Eki olan maili (metni + ekleri) yerel belge hafızasına ekle
         if ek_var and mail_id:
             ek_btn = ctk.CTkButton(header, text="📎", width=28, height=28, fg_color="transparent",
-                                   hover_color="#96BAE6", text_color="#000000", font=("Arial", 14))
+                                   hover_color=HOVER, text_color=TEXT_COLOR, font=("Arial", 14))
             def belgelere_ekle(mid=mail_id, b=ek_btn):
                 b.configure(state="disabled", text="⏳")
                 def calis():
@@ -262,7 +264,7 @@ class MailMixin:
             text=konu,
             font=(UI_FONT, 16, "bold" if okunmamis else "normal"),
             anchor="w",
-            text_color="#222221",
+            text_color=TEXT_COLOR,
             wraplength=max(300, self.window_width-180)
         )
         subject_lbl.pack(fill="x", pady=(15,4))
@@ -276,7 +278,7 @@ class MailMixin:
             container,
             text=preview,
             font=("Arial", 12),
-            text_color="#6B7280",
+            text_color=TEXT_LIGHT,
             justify="left",
             anchor="w",
             wraplength=max(300, self.window_width-180)
@@ -285,18 +287,10 @@ class MailMixin:
             preview_lbl.pack(fill="x")
 
         # ----------------- SEPARATOR -----------------
-        ctk.CTkFrame(container, height=1, fg_color="#ECECEC").pack(fill="x", pady=12)
+        ctk.CTkFrame(container, height=1, fg_color=BORDER).pack(fill="x", pady=12)
 
         # ----------------- BADGE -----------------
-        BADGE_COLORS = {
-            "Promosyon":("#DCFCE7","#16A34A"),
-            "Finans":("#FEF3C7","#D97706"),
-            "Eğitim":("#EDE9FE","#7C3AED"),
-            "Güncelleme":("#DBEAFE","#2563EB"),
-            "Diğer":("#F3F4F6","#B989EF")
-        }
-
-        badge_bg, badge_text = BADGE_COLORS.get(kategori, ("#F3F4F6", "#E582F4"))
+        badge_bg, badge_text = MAIL_KATEGORI.get(kategori, MAIL_KATEGORI["Diğer"])
         badge = ctk.CTkLabel(
             container,
             text=kategori,
@@ -317,10 +311,10 @@ class MailMixin:
             anchor="w",
             wraplength=max(320, self.window_width-180),
             font=("Arial", 12),
-            text_color="#555555"
+            text_color=TEXT_LIGHT
         )
         opened = False
-        arrow = ctk.CTkLabel(header, text="▾", font=("Arial", 15), text_color="#A0A0A0", cursor="hand2")
+        arrow = ctk.CTkLabel(header, text="▾", font=("Arial", 15), text_color=SOLUK_YAZI, cursor="hand2")
         arrow.pack(side="right", padx=(12,0))
         
         def toggle(event=None):
@@ -333,7 +327,7 @@ class MailMixin:
                 # ÇÖZÜM: ctk.CTkFont kullanarak "weight" parametresini açıkça "normal" yapıyoruz
                 sender_lbl.configure(font=ctk.CTkFont(family=UI_FONT, size=15, weight="normal"))
                 subject_lbl.configure(font=ctk.CTkFont(family=UI_FONT, size=16, weight="normal"))
-                bar.configure(fg_color="#E5E7EB")
+                bar.configure(fg_color=HOVER)
                 
                 # Arka planda API'ye "okundu" bilgisini gönder
                 try:
@@ -357,10 +351,10 @@ class MailMixin:
                 opened = True
 
         def enter(event):
-            card.configure(fg_color="#F6F8FC")
+            card.configure(fg_color=KART_HOVER)
 
         def leave(event):
-            card.configure(fg_color="white")
+            card.configure(fg_color=WHITE_CARD)
 
         # ----------------- BINDINGS -----------------
         widgets = [card, container, header, avatar, name_frame, arrow]
@@ -382,7 +376,7 @@ class MailMixin:
         # 2. Ekrana "Yükleniyor" animasyonu/yazısı ekle
         loading = ctk.CTkLabel(
             self.mail_scroll, text="⏳ Mailler yükleniyor...",
-            font=("Arial", 11, "italic"), text_color="#6B7280", anchor="w"
+            font=("Arial", 11, "italic"), text_color=TEXT_LIGHT, anchor="w"
         )
         loading.pack(fill="x", pady=10)
 
@@ -419,7 +413,7 @@ class MailMixin:
                 
             except Exception as e:
                 hata_mesaji = str(e)
-                app.after(0, lambda: loading.configure(text=f"Hata: {hata_mesaji}", text_color="red"))
+                app.after(0, lambda: loading.configure(text=f"Hata: {hata_mesaji}", text_color=TEHLIKE))
 
         # Thread'i başlat
         threading.Thread(target=fetch, daemon=True).start()
@@ -455,8 +449,8 @@ class MailMixin:
             width=32,
             height=28,
             corner_radius=14,
-            fg_color="#EDE9FE",
-            text_color="#6D28D9",
+            fg_color=TAB_BG_INACTIVE,
+            text_color=ACCENT_COLOR,
             font=("Arial",11,"bold")
         )
 
@@ -468,8 +462,8 @@ class MailMixin:
             width=34,
             height=34,
             corner_radius=17,
-            fg_color="#F3F4F6",
-            hover_color="#E5E7EB",
+            fg_color=TAB_BG_INACTIVE,
+            hover_color=HOVER,
             text_color=TEXT_COLOR,
             command=self._load_mails
         )
@@ -482,7 +476,7 @@ class MailMixin:
 
         search_frame = ctk.CTkFrame(
             self.mail_frame,
-            fg_color="#F8FAFC",
+            fg_color=WHITE_CARD,
             corner_radius=16,
             height=44,
         
@@ -510,14 +504,14 @@ class MailMixin:
             self.mail_frame,
             values=["Tümü", "Okunmamış", "Yıldızlı"],
 
-            fg_color="#EEF2F7",            # arkaplan
-            selected_color="#97CDF1",      # seçili
-            selected_hover_color="#A374ED",
-            unselected_color="#EEF2F7",
-            unselected_hover_color="#E5E7EB",
+            fg_color=TAB_BG_INACTIVE,            # arkaplan
+            selected_color=SECILI,      # seçili
+            selected_hover_color=SECILI_HOVER,
+            unselected_color=TAB_BG_INACTIVE,
+            unselected_hover_color=HOVER,
 
-            text_color="#030608",
-            text_color_disabled="#9CA3AF",
+            text_color=TEXT_COLOR,
+            text_color_disabled=SOLUK_YAZI,
 
             command=self._tab_degisti
         )
@@ -530,7 +524,7 @@ class MailMixin:
 
         self.mail_scroll = ctk.CTkScrollableFrame(
             self.mail_frame,
-            fg_color="#F8FAFC",
+            fg_color="transparent",
             corner_radius=18
         )
 
@@ -551,27 +545,27 @@ class MailMixin:
             "discount","offer","sale","kampanya","indirim",
             "coupon","promo","deal"
         ]):
-            return "Promosyon", "#22C55E"
+            return "Promosyon", MAIL_KATEGORI["Promosyon"][1]
 
         elif any(x in konu for x in [
             "invoice","payment","bank","ödeme",
             "fatura","account","hesap"
         ]):
-            return "Finans", "#F59E0B"
+            return "Finans", MAIL_KATEGORI["Finans"][1]
 
         elif any(x in konu for x in [
             "github","security","update","verification",
             "code","release"
         ]):
-            return "Güncelleme", "#3B82F6"
+            return "Güncelleme", MAIL_KATEGORI["Güncelleme"][1]
 
         elif any(x in konu for x in [
             "course","academy","lesson",
             "masterclass","udemy","robotics"
         ]):
-            return "Eğitim", "#8B5CF6"
+            return "Eğitim", MAIL_KATEGORI["Eğitim"][1]
 
-        return "Diğer", "#CBD5E1"
+        return "Diğer", SECILI_HOVER
 
     def show_mail_details(self, display_name, mail_addr, konu):
         detay_penceresi = ctk.CTkToplevel(self)
@@ -608,11 +602,11 @@ class MailMixin:
             def arka_plan_gonderimi():
                 try:
                     sonuc = send_email.invoke({"kime": kime, "konu": konu, "icerik": icerik})
-                    self.after(0, lambda: btn_gonder.configure(text="Başarılı!", text_color="green"))
+                    self.after(0, lambda: btn_gonder.configure(text="Başarılı!", text_color=BASARI))
                     self.after(1500, yeni_mail_win.destroy) 
                 except Exception as e:
                     err_msg = str(e)
-                    self.after(0, lambda: btn_gonder.configure(text=f"Hata: {err_msg}", text_color="red", state="normal"))
+                    self.after(0, lambda: btn_gonder.configure(text=f"Hata: {err_msg}", text_color=TEHLIKE, state="normal"))
             threading.Thread(target=arka_plan_gonderimi, daemon=True).start()
 
         btn_gonder = ctk.CTkButton(yeni_mail_win, text="Gönder", font=("Arial", 14, "bold"), command=gonder)

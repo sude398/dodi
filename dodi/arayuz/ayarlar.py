@@ -12,10 +12,11 @@ import customtkinter as ctk
 
 from dodi import ayarlar, dil, saglik, dosya_secici
 from dodi.yollar import KOK
-from dodi.arayuz.tema import ACCENT_COLOR, TAB_BG_INACTIVE, TEXT_COLOR, TEXT_LIGHT
+from dodi.arayuz.tema import (ACCENT_COLOR, BASARI, HOVER, TAB_BG_INACTIVE, TEHLIKE_HOVER, TEXT_COLOR,
+                              TEXT_LIGHT, UYARI)
 
 DILLER = [("Otomatik", "otomatik"), ("Türkçe", "tr"), ("English", "en")]
-RENK = {"tamam": "#2E7D32", "uyari": "#E65100", "eksik": "#C62828"}
+RENK = {"tamam": BASARI, "uyari": UYARI, "eksik": TEHLIKE_HOVER}
 
 
 class AyarlarMixin:
@@ -76,7 +77,7 @@ class AyarlarMixin:
             g.pack(side="left", padx=4)
             if link:
                 ctk.CTkButton(satir, text="al ↗", width=44, fg_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR,
-                              hover_color="#E0E0E0", command=lambda: webbrowser.open(link)).pack(side="left")
+                              hover_color=HOVER, command=lambda: webbrowser.open(link)).pack(side="left")
             girdiler[anahtar] = g
 
         baslik("Groq (mail, takvim, genel sorular)",
@@ -94,11 +95,11 @@ class AyarlarMixin:
         gsatir = ctk.CTkFrame(kutu, fg_color="transparent")
         gsatir.pack(fill="x", padx=12, pady=4)
         ctk.CTkButton(gsatir, text="credentials.json seç…", width=150, fg_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR,
-                      hover_color="#E0E0E0", command=self._google_dosya_sec).pack(side="left")
+                      hover_color=HOVER, command=self._google_dosya_sec).pack(side="left")
         ctk.CTkButton(gsatir, text="Google'a bağlan", width=130, fg_color=ACCENT_COLOR,
                       command=self._google_baglan).pack(side="left", padx=6)
         ctk.CTkButton(gsatir, text="nasıl? ↗", width=70, fg_color="transparent", text_color=TEXT_LIGHT,
-                      hover_color="#F1F3F4", command=lambda: webbrowser.open(
+                      hover_color=HOVER, command=lambda: webbrowser.open(
                           "file://" + os.path.join(KOK, "docs", "KURULUM.md"))).pack(side="left")
         self._google_durum_yenile()
 
@@ -122,7 +123,7 @@ class AyarlarMixin:
         self._kontrol_kutusu = ctk.CTkFrame(kutu, fg_color=TAB_BG_INACTIVE, corner_radius=8)
         self._kontrol_kutusu.pack(fill="x", padx=12, pady=4)
         ctk.CTkButton(kutu, text="Yeniden denetle", width=120, fg_color="transparent", text_color=TEXT_LIGHT,
-                      hover_color="#F1F3F4", command=self._kontrol_yenile).pack(padx=12, anchor="w")
+                      hover_color=HOVER, command=self._kontrol_yenile).pack(padx=12, anchor="w")
         self._kontrol_yenile()
 
         # ---- kaydet

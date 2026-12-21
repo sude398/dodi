@@ -3,7 +3,7 @@ import os
 import threading
 
 from dodi import ses, uyandirma
-from dodi.arayuz.tema import TAB_BG_INACTIVE, TEXT_COLOR, YAZI_IPUCU
+from dodi.arayuz.tema import (ACCENT_YAZI, BASARI_SOFT, TAB_BG_INACTIVE, TEHLIKE, TEXT_COLOR, YAZI_IPUCU)
 
 
 class SesMixin:
@@ -27,7 +27,7 @@ class SesMixin:
                 self.kaydedici = None
                 self.add_message(f"❌ Mikrofon açılamadı: {e}")
                 return
-            self.mikrofon_btn.configure(text="⏹", fg_color="#E53935", text_color="white")
+            self.mikrofon_btn.configure(text="⏹", fg_color=TEHLIKE, text_color=ACCENT_YAZI)
             self.chat_entry.delete(0, "end")
             self.chat_entry.configure(placeholder_text="🎙 Dinliyorum... bitince tekrar bas")
             threading.Thread(target=ses._whisper_al, daemon=True).start()   # konuşurken model yüklensin
@@ -87,7 +87,7 @@ class SesMixin:
                 self.add_message(f"❌ \"Hey Dodi\" başlatılamadı: {e}")
                 return
             threading.Thread(target=ses._whisper_al, daemon=True).start()
-            self.hey_btn.configure(fg_color="#C8E6C9")
+            self.hey_btn.configure(fg_color=BASARI_SOFT)
             if kaydet:
                 self.add_message('👂 "Hey Dodi" açık. Mikrofon bu bilgisayarda dinleniyor; ses hiçbir yere '
                                  'gönderilmiyor, kaydedilmiyor. Kapatmak için 👂 düğmesine tekrar bas.')
@@ -105,12 +105,12 @@ class SesMixin:
         self.toggle_window()                  # küçültülmüşse geri getir, öne al
         self.show_tab("Chat")
         self.update_idletasks()               # sohbet sekmesi hemen çizilsin
-        self.hey_btn.configure(fg_color="#E53935")
+        self.hey_btn.configure(fg_color=TEHLIKE)
         self.chat_entry.delete(0, "end")
         self.chat_entry.configure(placeholder_text="🎙 Dinliyorum...")
 
     def _hey_dodi_komut(self, metin):
-        self.hey_btn.configure(fg_color="#C8E6C9" if self.dinleyici else TAB_BG_INACTIVE)
+        self.hey_btn.configure(fg_color=BASARI_SOFT if self.dinleyici else TAB_BG_INACTIVE)
         self.chat_entry.configure(placeholder_text=YAZI_IPUCU)
         if not metin:
             self.add_message("👂 Seni duydum ama komutu anlayamadım. Tekrar \"Hey Dodi\" diyebilirsin.")

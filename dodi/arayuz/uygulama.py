@@ -13,8 +13,8 @@ from PIL import Image, ImageOps, ImageDraw
 
 from dodi import rag, guvenlik, dosya_bulucu, dil
 from dodi.yollar import VARLIK_DIR
-from dodi.arayuz.tema import (APP_BG_COLOR, WHITE_CARD, TEXT_COLOR, TEXT_LIGHT, TAB_BG_ACTIVE, TAB_BG_INACTIVE,
-                              IS_WINDOWS)
+from dodi.arayuz.tema import (ACCENT_COLOR, ACCENT_YAZI, APP_BG_COLOR, BORDER, HOVER, SAYFA_BG,
+                              TEXT_COLOR, TEXT_LIGHT, WHITE_CARD, temayi_uygula)
 from dodi.arayuz.ayarlar import AyarlarMixin
 from dodi.arayuz.belgeler import BelgelerMixin
 from dodi.arayuz.ekran import EkranMixin
@@ -32,6 +32,7 @@ try:
 except locale.Error:
     pass
 
+temayi_uygula()
 ctk.deactivate_automatic_dpi_awareness()
 ctk.set_window_scaling(1.0)
 ctk.set_widget_scaling(1.0)
@@ -46,7 +47,7 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
             dil.ayarla(dil.secili())          # brifing ve ilk mesajlar ayardaki dilde
         # Normal uygulama penceresi: sistemin başlık çubuğu var.
         # ✕ Dodi'yi tamamen kapatır, – küçültür (arka planda çalışmaya devam eder).
-        self.configure(fg_color=WHITE_CARD)
+        self.configure(fg_color=SAYFA_BG)
         self.protocol("WM_DELETE_WINDOW", self.kapat)
 
         # BOYUTLAR
@@ -71,7 +72,7 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         self._pencere_ikonu_kur()
 
         # GENİŞLETİLMİŞ PANEL
-        self.main_frame = ctk.CTkFrame(self, fg_color=WHITE_CARD, corner_radius=0)
+        self.main_frame = ctk.CTkFrame(self, fg_color=SAYFA_BG, corner_radius=0)
         self.setup_expanded_ui()
         self.main_frame.pack(expand=True, fill="both")
         
@@ -155,7 +156,7 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         except OSError:
             return
         boy = max(200, min(420, self.winfo_height() - 140, self.winfo_width() - 60))
-        pencere = ctk.CTkToplevel(self, fg_color=WHITE_CARD)
+        pencere = ctk.CTkToplevel(self, fg_color=SAYFA_BG)
         self._profil_penceresi = pencere
         pencere.title("Dodi")
         pencere.resizable(False, False)
@@ -207,11 +208,12 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         ctk.CTkLabel(title_frame, text="dodi", font=("Arial", 16, "bold"), text_color=TEXT_COLOR).pack(anchor="w")
         ctk.CTkLabel(title_frame, text="Kişisel asistanın", font=("Arial", 11), text_color=TEXT_LIGHT).pack(anchor="w")
         
-        ctk.CTkButton(self.header_frame, text="⚙", width=30, height=30, fg_color="transparent", hover_color="#F1F3F4",
+        ctk.CTkButton(self.header_frame, text="⚙", width=30, height=30, fg_color="transparent", hover_color=HOVER,
                       text_color=TEXT_COLOR, corner_radius=15, command=self.ayarlar_ac).pack(side="right")
 
         # cursor="hand2" fare üzerine gelince el işareti çıkmasını sağlar
-        self.weather_frame = ctk.CTkFrame(self.header_frame, fg_color=TAB_BG_INACTIVE, corner_radius=12, height=32, cursor="hand2")
+        self.weather_frame = ctk.CTkFrame(self.header_frame, fg_color=WHITE_CARD, border_color=BORDER, border_width=1,
+                                          corner_radius=12, height=32, cursor="hand2")
         self.weather_frame.pack(side="right", padx=(0, 10))
         
         self.top_weather_label = ctk.CTkLabel(self.weather_frame, text="⛅ Yükleniyor...", font=("Arial", 11, "bold"), text_color=TEXT_COLOR, cursor="hand2")
@@ -221,7 +223,8 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         self.top_weather_label.bind("<Button-1>", self.open_weather_website)
         self.weather_frame.bind("<Button-1>", self.open_weather_website)
         # --- NAVİGASYON ---
-        self.nav_frame = ctk.CTkFrame(self.main_frame, fg_color=TAB_BG_INACTIVE, corner_radius=20, height=40)
+        self.nav_frame = ctk.CTkFrame(self.main_frame, fg_color=WHITE_CARD, border_color=BORDER, border_width=1,
+                                      corner_radius=16, height=40)
         self.nav_frame.pack(fill="x", padx=15, pady=(5, 15))
         
         # --- İÇERİK PANELİ ---
@@ -239,14 +242,18 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         for display_name, internal_name in tab_names:
             btn = ctk.CTkButton(
                 self.nav_frame, text=display_name, fg_color="transparent", text_color=TEXT_COLOR,
-                hover_color="#E0E0E0", corner_radius=15, height=30, width=60, command=lambda name=internal_name: self.show_tab(name)
+                hover_color=HOVER, corner_radius=15, height=30, width=60, command=lambda name=internal_name: self.show_tab(name)
             )
-            btn.pack(side="left", expand=True, fill="x", padx=2, pady=2)
+            btn.pack(side="left", expand=True, fill="x", padx=3, pady=4)
             self.tab_buttons[internal_name] = btn
 
     def show_tab(self, tab_name):
         for name, btn in self.tab_buttons.items():
-            btn.configure(fg_color=TAB_BG_ACTIVE if name == tab_name else "transparent", font=("Arial", 12, "bold" if name == tab_name else "normal"))
+            secili = name == tab_name
+            btn.configure(fg_color=ACCENT_COLOR if secili else "transparent",
+                          hover_color=ACCENT_COLOR if secili else HOVER,
+                          text_color=ACCENT_YAZI if secili else TEXT_COLOR,
+                          font=("Arial", 12, "bold" if secili else "normal"))
         for name, frame in self.tabs.items():
             if name == tab_name: frame.pack(expand=True, fill="both")
             else: frame.pack_forget()
