@@ -13,7 +13,7 @@ import os
 import re
 from datetime import date, datetime, time, timedelta
 
-from dodi import rag, dil
+from dodi import rag, dil, gizli
 from dodi.dil import m
 
 AYLAR = ["ocak", "subat", "mart", "nisan", "mayis", "haziran", "temmuz", "agustos", "eylul", "ekim", "kasim", "aralik"]
@@ -100,7 +100,9 @@ def belge_metni(yol):
     uzanti = os.path.splitext(yol)[1].lower()
     if uzanti not in rag.OKUYUCULAR:
         raise ValueError(f"Bu dosya türünü okuyamıyorum: {uzanti or os.path.basename(yol)}")
-    return "\n\n".join(m for m, _ in rag.OKUYUCULAR[uzanti](yol, None))
+    if gizli.gizli_dosya_mi(yol, rag.NOT_DIR):
+        raise ValueError(f"{os.path.basename(yol)} gizli bilgi içeren bir dosya gibi görünüyor; okumuyorum.")
+    return gizli.maskele("\n\n".join(m for m, _ in rag.OKUYUCULAR[uzanti](yol, None)))
 
 
 def _model_cagir(metin, bugun):

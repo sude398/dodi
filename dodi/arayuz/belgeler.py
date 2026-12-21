@@ -7,8 +7,9 @@ import customtkinter as ctk
 
 from dodi import mail_ekleri
 from dodi import pano
-from dodi import rag
+from dodi import rag, gizli, genel_bakis
 from dodi import dosya_secici
+from dodi.arayuz import ceviri
 from dodi.arayuz.ceviri import _
 from dodi.arayuz.tema import (ACCENT_COLOR, ACCENT_YAZI, BORDER, TAB_BG_INACTIVE, TEXT_COLOR, TEXT_LIGHT,
                               WHITE_CARD)
@@ -39,9 +40,15 @@ class BelgelerMixin:
                                              corner_radius=10, height=36, command=self.docs_indeksle)
         self.docs_indeks_btn.pack(side="left", expand=True, fill="x", padx=(5, 0))
 
-        self.docs_durum = ctk.CTkLabel(self.docs_frame, text="", font=("Arial", 11), text_color=TEXT_LIGHT,
-                                       anchor="w", justify="left", wraplength=480)
-        self.docs_durum.pack(fill="x", pady=(0, 5))
+        durum_satiri = ctk.CTkFrame(self.docs_frame, fg_color="transparent")
+        durum_satiri.pack(fill="x", pady=(0, 5))
+        ctk.CTkButton(durum_satiri, text=_("📋  Genel bakış"), fg_color=WHITE_CARD, text_color=TEXT_COLOR,
+                      border_color=BORDER, border_width=1, corner_radius=10, height=28, width=120,
+                      hover_color=TAB_BG_INACTIVE, font=("Arial", 11),
+                      command=lambda: self.sohbete_sor(_("belgelerimi özetle"))).pack(side="right")
+        self.docs_durum = ctk.CTkLabel(durum_satiri, text="", font=("Arial", 11), text_color=TEXT_LIGHT,
+                                       anchor="w", justify="left", wraplength=360)
+        self.docs_durum.pack(side="left", fill="x", expand=True)
 
         self.docs_scroll = ctk.CTkScrollableFrame(self.docs_frame, fg_color="transparent")
         self.docs_scroll.pack(expand=True, fill="both")
@@ -105,8 +112,8 @@ class BelgelerMixin:
                 sil.bind("<Button-1>", lambda e, u=url: self._docs_arkada(lambda: rag.web_cikar(u)))
             ctk.CTkFrame(kart, fg_color="transparent", height=6).pack()
         for klasor in klasorler:
-            dosyalar = sorted((os.path.relpath(y, klasor), d.get("parca", 0)) for y, d in durum.items()
-                              if y.startswith(klasor + os.sep))
+            dosyalar = sorted((os.path.relpath(y, klasor), d.get("parca", 0), y) for y, d in durum.items()
+                              if y.startswith(klasor + os.sep) and not gizli.gizli_dosya_mi(y))
             kart = ctk.CTkFrame(self.docs_scroll, fg_color=TAB_BG_INACTIVE, corner_radius=10)
             kart.pack(fill="x", pady=(0, 8))
             baslik = ctk.CTkFrame(kart, fg_color="transparent")
@@ -117,12 +124,23 @@ class BelgelerMixin:
             sil.pack(side="right")
             sil.bind("<Button-1>", lambda e, k=klasor: self.docs_klasor_cikar(k))
             if dosyalar:
-                gosterilen = "\n".join(_("• {ad}  ({n} parça)").format(ad=ad, n=p) for ad, p in dosyalar[:8])
+                gosterilen = "\n".join(_("• {ad}  ({n} parça)").format(ad=ad, n=p) + self._docs_ozet_satiri(y)
+                                        for ad, p, y in dosyalar[:8])
                 if len(dosyalar) > 8: gosterilen += _("\n… ve {n} dosya daha").format(n=len(dosyalar) - 8)
             else:
                 gosterilen = _("Henüz indekslenmedi.") if os.path.isdir(klasor) else _("⚠ Klasör bu bilgisayarda yok.")
             ctk.CTkLabel(kart, text=gosterilen, font=("Arial", 11), text_color=TEXT_LIGHT, anchor="w",
                          justify="left", wraplength=450).pack(fill="x", padx=12, pady=(0, 8))
+
+    def _docs_ozet_satiri(self, yol):
+        """"📋 Genel bakış"ta hazırlanan kısa özet varsa dosyanın altında gösterilir (yeni model çağrısı yapmaz)."""
+        try:
+            kart = (genel_bakis.kayitli_kart(yol, ceviri.dil())
+                    or genel_bakis.kayitli_kart(yol, "tr" if ceviri.dil() == "en" else "en"))
+        except Exception:
+            kart = None
+        ozet = (kart or {}).get("ozet") or ""
+        return f"\n   ↳ {ozet if len(ozet) <= 110 else ozet[:107] + '…'}" if ozet else ""
 
     def _docs_kart(self, baslik):
         kart = ctk.CTkFrame(self.docs_scroll, fg_color=TAB_BG_INACTIVE, corner_radius=10)

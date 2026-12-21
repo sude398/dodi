@@ -22,7 +22,7 @@ from functools import cached_property
 from typing import Any, Callable, Iterator
 
 from dodi import (rag, hatirlatma, mail_ekleri, brifing, dosya_bulucu, belgeden_takvime, karsilastir, son_dosyalar,
-                  hafiza, sohbetler, calisma)
+                  hafiza, sohbetler, calisma, genel_bakis, oneri)
 from dodi.dil import m
 from dodi.oturum import Oturum
 
@@ -454,6 +454,77 @@ def _quiz_basla(i, _):
              "yol": yol_ if kaynak[0] == "dosya" else None}
     i.oturum.beklet("quiz", durum)
     yield calisma.baslangic_metni(durum)
+
+
+# ---------------------------------------------------------------- belgelere genel bakış
+@yol("genel_bakis", {"belgelerimi özetle": "genel_bakis", "hangi belgelerim var?": "genel_bakis",
+                     "belgelerimde neler var?": "genel_bakis", "what documents do I have?": "genel_bakis",
+                     "summarize my documents": "genel_bakis"})
+def _genel_bakis(i):
+    """"belgelerimi özetle": her belgeye kısa bir kart (yerel model, önbellekli), türe göre gruplu, dikkat isteyenler."""
+    if genel_bakis.komut_mu(i.metin) and not rag.dosya_bul(i.metin):
+        return "genel_bakis", None
+    return None
+
+
+@isleyici("genel_bakis")
+def _genel_bakis_cevap(i, _):
+    yollar = genel_bakis.belgeler()
+    notlar = genel_bakis.not_sayisi()
+    if not yollar:
+        yield genel_bakis.metin({}, [], notlar)
+        return
+    rag._ollama_kontrol()
+    kartlar = genel_bakis.kartlari_hazirla(yollar, i.bildir, en_fazla=genel_bakis.ANLIK_EN_FAZLA)
+    kalan = [y for y in yollar if y not in kartlar]
+    if kalan:
+        genel_bakis.arkada_hazirla(kalan)
+    i.oturum.beklet("genel_bakis", kartlar)
+    yield genel_bakis.metin(kartlar, yollar, notlar, len(kalan))
+
+
+# ---------------------------------------------------------------- belgeye dayalı öneri
+@yol("oneri", {"sinav_programi dosyasına göre nasıl çalışmalıyım, ne önerirsin?": "oneri",
+               "what should I do based on the sinav_programi file?": "oneri"})
+def _oneri(i):
+    """"kira sözleşmeme göre ne yapmalıyım?": belgede yazanlar [kaynaklı] + öneriler (yerel model)."""
+    if not oneri.komut_mu(i.metin) or i.mail_takvim:
+        return None
+    kartlar = i.oturum.bekleyen("genel_bakis")
+    if kartlar and oneri.bunlar_mi(i.metin):
+        return "oneri", ("kart", kartlar)
+    yol_ = belgeden_takvime.hedef_dosya(i.metin, i.oturum.son_dosya) or oneri.adi_gecen_dosya(i.metin)
+    if yol_:
+        return "oneri", ("dosya", yol_)
+    if (i.oturum.son_dosya and i.oturum.son_yol in ("belge", "ozet", "oneri", "quiz", "belgeden_takvime")
+            and (oneri.bunlar_mi(i.metin) or len(i.metin.split()) <= 6)):
+        return "oneri", ("dosya", i.oturum.son_dosya)    # "peki ne yapmalıyım?": az önce konuşulan belge
+    try:
+        sonuclar = rag.ara(i.metin)
+    except Exception:
+        log.exception("Öneri için yerel arama başarısız")
+        return None
+    if sonuclar and belgeyle_ilgili_mi(sonuclar, i.metin):
+        return "oneri", ("parca", [s for s in sonuclar if rag.alakali_mi(s)])
+    return None                                           # belgelerle ilgisiz: genel öneri Groq'a
+
+
+@isleyici("oneri")
+def _oneri_cevap(i, veri):
+    tur, kaynak = veri
+    i.bildir(m("oneri_dusunuyor"))
+    if tur == "dosya":
+        parcalar = oneri.baglam_dosyadan(kaynak)
+    elif tur == "kart":
+        parcalar = oneri.baglam_kartlardan(kaynak)
+    else:
+        parcalar = kaynak
+    cevap = ""
+    for parca in oneri.cevapla_akis(i.metin, parcalar, rag.gecmis_getir()):
+        cevap += parca
+        yield parca
+    rag.gecmis_ekle(i.metin, cevap)
+    _son_kaynagi_hatirla(i, kaynak if tur == "dosya" else None)
 
 
 # ---------------------------------------------------------------- belgeden takvime

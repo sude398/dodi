@@ -26,7 +26,7 @@ from collections import defaultdict
 import logging
 
 from dodi.yollar import KOK as BASE_DIR
-from dodi import dil, saglik
+from dodi import dil, saglik, gizli
 
 log = logging.getLogger(__name__)
 
@@ -714,6 +714,8 @@ def _dosyalari_tara():
                 if ad.startswith("~$") or os.path.splitext(ad)[1].lower() not in DESTEKLENEN:
                     continue
                 yol = os.path.join(kok, ad)
+                if gizli.gizli_dosya_mi(yol, NOT_DIR):           # .env, *api_key*.txt, şifreler.txt ...
+                    continue
                 try:
                     st = os.stat(yol)
                 except OSError:
@@ -767,6 +769,8 @@ def dosyalari_indeksle(yollar):
         durum = _json_oku(DURUM_DOSYASI, {})
         sonuc = {"eklenen": 0, "silinen": 0, "degismeyen": 0, "hatali": [], "parca": 0}
         for yol in yollar:
+            if gizli.gizli_dosya_mi(yol, NOT_DIR):
+                continue
             st = os.stat(yol)
             _dosya_isle(kol, durum, yol, {"mtime": st.st_mtime, "boyut": st.st_size}, sonuc)
         _json_yaz(DURUM_DOSYASI, durum)
@@ -782,7 +786,7 @@ def _dosya_isle(kol, durum, yol, bilgi, sonuc, bildir=None):
         bolumler = OKUYUCULAR[os.path.splitext(yol)[1].lower()](yol, bildir)
         metinler, konumlar = [], []
         for metin, konum in bolumler:
-            for parca in _parcala(metin):
+            for parca in _parcala(gizli.maskele(metin)):        # belgede geçen API anahtarları indekse girmez
                 metinler.append(parca); konumlar.append(konum)
         kol.delete(where={"yol": yol})
         if metinler:

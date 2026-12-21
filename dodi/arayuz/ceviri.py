@@ -201,6 +201,8 @@ EN = {
     "+  Klasör Ekle": "+  Add folder",
     "🌐  Web Sayfası": "🌐  Web page",
     "🔄  İndeksle": "🔄  Index",
+    "📋  Genel bakış": "📋  Overview",
+    "belgelerimi özetle": "summarize my documents",
     "💬 Sohbette: \"dreamer_v3 özetle\", \"belgelerimde X ne diyor?\", \"not al: ...\", bir link yapıştır  ·  "
     "🔁 klasörler izleniyor":
         "💬 In chat: \"summarize dreamer_v3\", \"what do my docs say about X?\", \"take a note: ...\", paste a "

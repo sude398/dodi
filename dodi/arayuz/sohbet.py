@@ -129,6 +129,13 @@ class SohbetMixin:
             self.loading_msg.pack(anchor="w", pady=5, padx=10, ipadx=10, ipady=5)
             self.cevap_baslat(text, text)
 
+    def sohbete_sor(self, text):
+        """Başka bir sekmeden sohbete hazır bir istek gönderir ("📋 Genel bakış" düğmesi gibi)."""
+        self.show_tab("Chat")
+        self.chat_entry.delete(0, "end")
+        self.chat_entry.insert(0, text)
+        self.send_message()
+
     def cevap_baslat(self, text, gosterilen, akis=None):
         """Kullanıcının mesajını sohbet geçmişine yazar ve cevabı arka planda başlatır (ana iş parçacığından)."""
         kimlik = self._gecmise_yaz("user", gosterilen)

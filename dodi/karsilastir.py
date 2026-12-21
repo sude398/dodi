@@ -15,7 +15,7 @@ from difflib import SequenceMatcher
 
 from dodi import rag, dosya_bulucu as DB
 from dodi.dosya_bulucu import katla
-from dodi import dil
+from dodi import dil, gizli
 from dodi.dil import m
 
 AYRINTI_SAYISI = 12           # cevabın sonunda gösterilen en fazla fark
@@ -166,7 +166,7 @@ def metin_oku(yol):
         okuyucu = rag._metin_oku_txt
     else:
         raise ValueError(m("okuyamiyorum", ad=os.path.basename(yol), uzanti=uzanti or "—"))
-    return "\n\n".join(m for m, _ in okuyucu(yol, None))
+    return gizli.maskele("\n\n".join(m for m, _ in okuyucu(yol, None)))   # anahtarlar farkta da görünmez
 
 
 _CUMLE_SONU = re.compile(r"(?<=[.!?])\s+(?=[\"“(\dA-ZÇĞİÖŞÜ])")
