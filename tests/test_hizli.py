@@ -341,3 +341,10 @@ def test_not_guncelle_ve_sabitle(veri, monkeypatch):
     assert rag.sabit_notlar() == set()                            # silinen not sabit listesinde görünmez
     with pytest.raises(ValueError):
         rag.not_guncelle("/etc/passwd", "x")
+
+
+def test_dosya_adindaki_kelime_belgeye_yonlendirir(beyin):
+    """Eşiğe kıl payı yetişmeyen soru, ayırt edici kelimesi ("Eskişehir") dosya adında geçiyorsa belge sorusudur."""
+    s = [{"skor": 0.486, "kapsama": 0.37, "dosya": "kira_sozlesmesi_eskisehir_eski.docx"}]
+    assert beyin.belgeyle_ilgili_mi(s, "Eskişehir'deki evde evcil hayvan beslemek serbest miydi?")
+    assert not beyin.belgeyle_ilgili_mi(s, "Ankara'daki evde evcil hayvan beslemek serbest miydi?")

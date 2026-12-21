@@ -633,14 +633,28 @@ def _web_cevap(i, veri):
 
 
 # ---------------------------------------------------------------- belgeler (yerel RAG)
-def belgeyle_ilgili_mi(sonuclar):
+_ACIK_MAIL_TAKVIM = re.compile(r"mail|e-?posta|gelen kutu|takvim|ajanda|hatırlat|okundu|yıldız|çöp kutu|calendar|"
+                               r"inbox|remind|schedule")
+_KOMUT = re.compile(r"\b(iptal|ekle|sil|oluştur|kur|ayarla|değiştir|ertele|taşı|gönder|yanıtla|cancel|add|delete|"
+                    r"create|move|reschedule|send|reply)\w*")
+
+
+def belgeyle_ilgili_mi(sonuclar, soru=""):
     """Arama sonuçları soruyu "belge sorusu" saydırıyor mu? (degerlendirme/ ile ayarlandı)
     - anlamca yakın bir parça var (skor ≥ eşik), ya da
     - soru kelimelerinin çoğu bir parçada geçiyor ve anlam da makul düzeyde yakın.
+    - ya da soruda geçen ayırt edici bir kelime (≥5 harf, ör. "Eskişehir") parçanın dosya adında geçiyor ve anlam
+      makul düzeyde yakın.
     Yanlışlıkla belgeye gelen genel sorular Groq'a geri düşer, o yüzden sınır biraz cömert."""
     e = rag.BENZERLIK_ESIGI
+    kelimeler = [w for w in dosya_bulucu._icerik_kelimeleri(soru) if len(w) >= 5]
+
+    def adinda(s):
+        ad = dosya_bulucu.katla(s.get("dosya") or "")
+        return any(w[:6] in ad for w in kelimeler)
     return any(s["skor"] >= e or (s["kapsama"] >= 0.9 and s["skor"] >= e * 0.8)
-               or (s["kapsama"] >= 0.5 and s["skor"] >= e * 0.9) for s in sonuclar)
+               or (s["kapsama"] >= 0.5 and s["skor"] >= e * 0.9) or (s["skor"] >= e * 0.9 and adinda(s))
+               for s in sonuclar)
 
 
 @yol("belgeler", {"belgelerimde depozito ne kadar yazıyor?": "belge", "Bu hafta kaç etkinliğim var?": "ajan", "yarınki toplantımı iptal et": "ajan",
@@ -664,12 +678,19 @@ def _belgeler(i):
         if dosya or any(w in ka for w in BELGE_KELIMELERI):
             return "belge", (None, arama)
         if i.mail_takvim:
+            # "dahiliye randevum ne zaman?": yalnızca "randevu" geçiyor, mail ya da takvim açıkça istenmemiş ve
+            # sorunun bütün kelimeleri bir belgede geçiyorsa cevap belgede. Komutlar ("iptal et") hep Groq'a.
+            yumusak = all(w in ("randevu", "appointment") for w in MAIL_TAKVIM_KELIMELERI if w in i.k)
+            if yumusak and not _ACIK_MAIL_TAKVIM.search(i.k) and not _KOMUT.search(i.k):
+                sonuclar = rag.ara(i.metin)
+                if any(s["kapsama"] >= 0.9 and s["skor"] >= rag.BENZERLIK_ESIGI for s in sonuclar):
+                    return "belge", (sonuclar, i.metin)
             return "ajan", None
         # Yerel arama, internete gitmez. Yeniden yazılmış soru tutmazsa kullanıcının kendi cümlesi de denenir.
         for sorgu in dict.fromkeys([arama, i.metin]):
             sonuclar = rag.ara(sorgu)
             # Anlamca çok yakın bir parça var, ya da soru kelimelerinin neredeyse hepsi bir belgede geçiyor
-            if sonuclar and belgeyle_ilgili_mi(sonuclar):
+            if sonuclar and belgeyle_ilgili_mi(sonuclar, sorgu):
                 return "belge", (sonuclar, sorgu)        # sonuclar dolu = arama puanıyla tahmin edildi
     except Exception:
         log.exception("Yerel arama başarısız; istek ajana gidiyor")   # ör. Ollama kapalı
