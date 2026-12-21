@@ -152,7 +152,7 @@ def dodi_cevap_akisi(user_input: str, durum=None):
     oturum.son_yol = yol
     oturum.bekleyenleri_unut()          # onay listeleri tek cevaplık; işleyici gerekirse yeniden kurar
     yield from niyetler.cevapla(_istek(user_input, durum), yol, veri)
-    if not yol.startswith("hafiza"):
+    if not yol.startswith(("hafiza", "quiz")):       # quiz cevapları kalıcı bilgi değil
         oneri = _hafiza_onerisi(user_input)
         if oneri:
             oturum.beklet("hafiza", oneri)

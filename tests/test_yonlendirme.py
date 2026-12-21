@@ -10,7 +10,7 @@ from dodi.oturum import Oturum
 
 DOSYALAR = ["Belgeler/kira_sozlesmesi_2025.txt", "Belgeler/kira_sozlesmesi_2026.txt", "Okul/butce_2026.xlsx",
             "Okul/sinav_programi.pdf", "Is/rapor_v1.md", "Is/rapor_v2.md", "Is/rapor_final.md"]
-DURUM_GEREKTIREN = {"onay_cevabi"}       # örnekleri ancak Dodi bir soru sorduktan sonra anlamlı (ayrı testleri var)
+DURUM_GEREKTIREN = {"onay_cevabi", "quiz_cevap"}       # örnekleri ancak Dodi bir soru sorduktan sonra anlamlı (ayrı testleri var)
 ORNEKLER = [(c, beklenen, y.ad) for y in N.YOLLAR for c, beklenen in y.ornekler.items()]
 
 

@@ -22,7 +22,7 @@ from functools import cached_property
 from typing import Any, Callable, Iterator
 
 from dodi import (rag, hatirlatma, mail_ekleri, brifing, dosya_bulucu, belgeden_takvime, karsilastir, son_dosyalar,
-                  hafiza, sohbetler)
+                  hafiza, sohbetler, calisma)
 from dodi.dil import m
 from dodi.oturum import Oturum
 
@@ -126,6 +126,48 @@ def _son_kaynagi_hatirla(istek, yol=None):
 
 
 # ================================================================ yollar (sıra = öncelik)
+# ---------------------------------------------------------------- süren quiz: cevaplar her şeyden önce
+@yol("quiz_cevap")
+def _quiz_cevap(i):
+    """Dodi soru sorduysa sonraki mesaj cevaptır ("mitokondri", "geç", "bitir").
+    Uzun ve soru işaretiyle biten bir mesaj başka bir istektir: quiz biter, mesaj kendi yoluna gider."""
+    durum = i.oturum.bekleyen("quiz")
+    if not durum:
+        return None
+    if i.metin.strip().endswith("?") and len(i.metin.split()) >= 4 and not calisma.komut(i.metin):
+        return None
+    return "quiz_cevap", durum
+
+
+@isleyici("quiz_cevap")
+def _quiz_cevabi(i, durum):
+    komut = calisma.komut(i.metin)
+    if komut == "bitir":
+        yield calisma.sonuc_metni(durum)
+        return
+    soru = durum["sorular"][durum["sira"]]
+    if komut == "gec":
+        durum["puanlar"].append("yanlis")
+        yield m("quiz_gecildi") + " " + m("quiz_dogru_cevap", cevap=soru["cevap"])
+    else:
+        sonuc, aciklama = calisma.degerlendir(soru, i.metin)
+        durum["puanlar"].append(sonuc)
+        yield calisma.geri_bildirim(sonuc, aciklama, soru)
+    durum["sira"] += 1
+    if durum["sira"] >= len(durum["sorular"]):
+        yield "\n\n" + calisma.sonuc_metni(durum)
+        _quiz_kaynaklari(durum)
+        return
+    i.oturum.beklet("quiz", durum)
+    yield "\n\n" + calisma.soru_metni(durum)
+
+
+def _quiz_kaynaklari(durum):
+    """Quiz bitince kaynak belge "↗ Aç" düğmesiyle gösterilir."""
+    if durum.get("yol"):
+        rag.son_kaynaklar.append({"dosya": durum["kaynaklar"][0], "konum": "", "yol": durum["yol"]})
+
+
 # ---------------------------------------------------------------- brifing
 @yol("brifing", {"brifing": "brifing", "günün özeti": "brifing", "daily brief": "brifing"})
 def _brifing(i):
@@ -381,6 +423,37 @@ def _toplu_geri_al(i, _):
     from dodi.araclar.takvim import etkinlikleri_sil
     kimlikler, i.oturum.son_toplu_ekleme = i.oturum.son_toplu_ekleme, []
     yield m("takvim_geri_aldim", n=etkinlikleri_sil(kimlikler))
+
+
+# ---------------------------------------------------------------- ders çalışma: notlardan soru
+@yol("quiz", {"ML hafta 6'dan bana 5 soru sor": "quiz", "istatistik notlarımdan beni test et": "quiz",
+              "quiz me on dreamer_v3": "quiz", "ask me 3 questions about the lease": "quiz"})
+def _quiz(i):
+    """"ML hafta 6'dan bana 5 soru sor": sorular ve değerlendirme yerel modelle, kaynakta doğrulanarak."""
+    if calisma.komut_mu(i.metin):
+        return "quiz", None
+    return None
+
+
+@isleyici("quiz")
+def _quiz_basla(i, _):
+    kaynak = calisma.kaynak_bul(i.metin, i.oturum.son_dosya)
+    if not kaynak:
+        yield m("quiz_hangi")
+        return
+    n = calisma.soru_sayisi(i.metin)
+    metin, adlar, yol_ = calisma.kaynak_metni(kaynak)
+    i.bildir(m("quiz_okunuyor", ad=", ".join(adlar)))
+    sorular = calisma.uret(metin, n)
+    if not sorular:
+        yield m("quiz_bulamadim")
+        return
+    if kaynak[0] == "dosya":
+        _son_kaynagi_hatirla(i, yol_)
+    durum = {"sorular": sorular, "sira": 0, "puanlar": [], "kaynaklar": adlar,
+             "yol": yol_ if kaynak[0] == "dosya" else None}
+    i.oturum.beklet("quiz", durum)
+    yield calisma.baslangic_metni(durum)
 
 
 # ---------------------------------------------------------------- belgeden takvime
