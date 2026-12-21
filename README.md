@@ -39,7 +39,7 @@ Belge cevapları gerçek yerel modelden gelir; takvim, mail ve kişiler sahtedir
 
 ```mermaid
 flowchart LR
-    K([Kullanıcı<br/>yazı · 🎤 · Hey Dodi]) --> Y{"niyetler.py<br/>sıralı yol kaydı + arama skoru"}
+    K([Kullanıcı<br/>yazı · 🎤 · Hey Dodi]) --> Y{"niyetler.py + anlam.py<br/>kesin kural → anlam (bge-m3) → kural + arama skoru"}
 
     subgraph Yerel["💻 Bilgisayarında"]
         direction TB
@@ -65,12 +65,21 @@ flowchart LR
     BT -->|onaylanan etkinlikler| T
 ```
 
-- **Yönlendirme** (`dodi/niyetler.py`): her özellik bir "yol" olarak kayıtlı: eşleştirici, işleyici ve örnek
-  cümleler. Yollar tanım sırasıyla denenir (`python -m dodi.niyetler` tabloyu yazar): önce açık komutlar (not,
-  hatırlatma, karşılaştırma, dosya...), sonra belge araması. Arama skoru ve sorgu kelimelerinin kapsaması eşiği
-  geçerse soru yerel modele gider; geçmezse Groq'a. Yerel model "bulamadım" derse soru Groq'a devredilir, belge
-  içeriği eklenmeden. `tests/test_yonlendirme.py` her yolun örneklerini dener: yeni bir yol eski bir yolun
-  cümlesini çalarsa test, cümleyi ve onu eşleyen bütün yolları yazar.
+- **Yönlendirme** (`dodi/niyetler.py`, `dodi/anlam.py`): her mesaj üç katmandan geçer.
+  1. **Kesin kurallar**, modelsiz: süren quiz'e cevap, Dodi'nin sorduğu soruya cevap ("hepsini ekle"), link,
+     "not al: …" / "hatırla: …".
+  2. **Anlam katmanı**: mesaj `dodi/niyet_ornekleri.py`'deki ~330 örnek cümleyle bge-m3 vektörleriyle
+     karşılaştırılır (~30 ms). Fark küçükse yerel model adaylar arasından seçer (~0,2 sn). Bir eylemden (not,
+     hatırlatma, quiz, karşılaştırma, dosya aç...) emin olunursa o yol yalnızca veriyi hazırlar (hangi dosya,
+     hangi not metni).
+  3. **Kurallar ve belge araması**: bilgi sorularında, anlam katmanı kapalıyken (Ollama yok) ve 2'de veri
+     çıkmadığında. Arama skoru ve kapsama eşiği geçerse soru yerel modele, geçmezse Groq'a gider. Yerel model
+     "bulamadım" derse soru Groq'a devredilir, belge içeriği eklenmeden.
+
+  Ölçüm (`python -m degerlendirme.niyet`, örneklerden bağımsız 96 cümle): yalnız kurallar %54, yalnız vektör %86,
+  karma %97. Bir istek yanlış tanınıyorsa çözüm çoğu zaman `niyet_ornekleri.py`'ye bir cümle eklemektir, regex
+  değil. `tests/test_yonlendirme.py` kuralları her yolun örnekleriyle dener, `tests/test_anlam.py` anlam
+  katmanını ve niyet → yol eşlemesini.
 - **Güvenlik** (`dodi/guvenlik.py`): ajanın araçları onay katmanıyla sarılır. Mail içerikleri modele
   "güvenilmeyen veri" olarak verilir. Her karar `dodi_data/guvenlik_kaydi.jsonl` dosyasına yazılır.
 - **Ses** (`dodi/uyandirma.py`): sessizlikte işlem yok. Ses yükselince Silero VAD bakar, sadece ilk ~2,5 sn
@@ -148,7 +157,9 @@ sentezlenen konuşmayı Whisper'a verir ("Hey Dolly" uyandırmamalı); modeller 
 ```
 dodi/
   beyin.py            Groq ajanı ve mesajları yollara dağıtan döngü
-  niyetler.py         yol kaydı: hangi mesaj nereye gider (sıra = öncelik), işleyiciler, örnek cümleler
+  niyetler.py         yol kaydı: hangi mesaj nereye gider, işleyiciler, kurallar (yedek ve bilgi soruları)
+  anlam.py            anlam katmanı: bge-m3 benzerliği + kararsızsa yerel model → niyet
+  niyet_ornekleri.py  her niyetin örnek cümleleri (TR/EN) ve tanımı
   oturum.py           sohbetin kısa süreli hafızası: son yol, "bu belge", onay bekleyen listeler
   rag.py              indeksleme, hibrit arama, cevap, özet, notlar, web sayfaları
   guvenlik.py         ajan araçlarına onay katmanı
@@ -183,7 +194,8 @@ docs/                 ayrıntılı özellikler, demo betiği ve görseller
 Ubuntu'da geliştir → `python -m pytest` (arama ya da cevap değiştiyse `python -m degerlendirme`) →
 `git push` → GitHub Actions Linux ve Windows'ta testleri çalıştırır → Windows'ta `git pull`.
 
-Yeni bir özellik = `dodi/niyetler.py`'de bir `@yol` (eşleştirici + örnek cümleler) ve bir `@isleyici`.
+Yeni bir özellik = `dodi/niyet_ornekleri.py`'de bir niyet (12+ örnek cümle ve tanım), `dodi/niyetler.py`'de
+`@yol(..., niyetler=("yeni_niyet",))` ve bir `@isleyici`. Ölçmek için `python -m degerlendirme.niyet --hatalar`.
 Onay bekleyen bir soru gerekiyorsa `istek.oturum.beklet("ad", veri)` / `oturum.bekleyen("ad")`.
 `python -m pytest tests/test_yonlendirme.py` yeni yolun eski cümleleri çalıp çalmadığını söyler.
 

@@ -3,6 +3,7 @@
 Her sekmenin kodu kendi modülünde bir "mixin" sınıfıdır (sohbet.py, takvim.py, mail.py ...). DodiApp
 bunları birleştirir; hepsi aynı pencere nesnesini (self) paylaşır.
 """
+import logging
 import os
 import threading
 from datetime import datetime
@@ -11,7 +12,7 @@ import locale
 import customtkinter as ctk
 from PIL import Image, ImageOps, ImageDraw
 
-from dodi import rag, guvenlik, dosya_bulucu, dil
+from dodi import rag, guvenlik, dosya_bulucu, dil, anlam
 from dodi.yollar import VARLIK_DIR
 from dodi.arayuz.ceviri import _
 from dodi.arayuz.tema import (ACCENT_COLOR, ACCENT_YAZI, APP_BG_COLOR, BORDER, HOVER, SAYFA_BG,
@@ -38,6 +39,18 @@ temayi_uygula()
 ctk.deactivate_automatic_dpi_awareness()
 ctk.set_window_scaling(1.0)
 ctk.set_widget_scaling(1.0)
+
+
+log = logging.getLogger(__name__)
+
+
+def _modelleri_isit():
+    """Modeller belleğe yüklenir, niyet örneklerinin vektörleri hazırlanır: ilk mesaj beklemesin."""
+    rag.isit()
+    try:
+        anlam.hazirla()
+    except Exception:
+        log.warning("Niyet vektörleri hazırlanamadı; kurallar kullanılacak", exc_info=True)
 
 
 class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, HavaMixin, OnayMixin,
@@ -92,7 +105,7 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         self.after(500, self._load_mails)
 
         # Belgeler: modeli önceden yükle, klasörleri izle, kapalıyken değişenleri yakala
-        threading.Thread(target=rag.isit, daemon=True).start()
+        threading.Thread(target=_modelleri_isit, daemon=True).start()
         dosya_bulucu.isit()                       # ev klasöründeki dosya adları arka planda listelenir
         self.izleyici = rag.Izleyici(lambda: self.after(0, lambda: self.docs_indeksle(otomatik=True)))
         self.izleyici.baslat()

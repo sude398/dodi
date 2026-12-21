@@ -1,30 +1,16 @@
 """Yönlendirme tablosu: dodi/niyetler.py'deki her örnek cümle beklediği yola gitmeli.
 
 Yeni bir yol eklendiğinde eski bir yolun cümlesini "çalarsa" bu test, cümleyi ve onu eşleyen bütün yolları
-öncelik sırasıyla yazar. Örnekler sahte bir ev klasöründe denenir; Ollama, Groq ve gerçek dosyalar kullanılmaz.
+öncelik sırasıyla yazar. Örnekler sahte bir ev klasöründe (conftest.sahte_ev) KURALLARLA denenir: anlam katmanı testlerde kapalıdır
+(tests/test_anlam.py ayrıca dener). Ollama, Groq ve gerçek dosyalar kullanılmaz.
 """
 import pytest
 
-from dodi import rag, dosya_bulucu as DB, niyetler as N
+from dodi import niyetler as N
 from dodi.oturum import Oturum
 
-DOSYALAR = ["Belgeler/kira_sozlesmesi_2025.txt", "Belgeler/kira_sozlesmesi_2026.txt", "Okul/butce_2026.xlsx",
-            "Okul/sinav_programi.pdf", "Is/rapor_v1.md", "Is/rapor_v2.md", "Is/rapor_final.md"]
 DURUM_GEREKTIREN = {"onay_cevabi", "quiz_cevap"}       # örnekleri ancak Dodi bir soru sorduktan sonra anlamlı (ayrı testleri var)
 ORNEKLER = [(c, beklenen, y.ad) for y in N.YOLLAR for c, beklenen in y.ornekler.items()]
-
-
-@pytest.fixture
-def sahte_ev(veri, tmp_path, monkeypatch):
-    kok = tmp_path / "ev"
-    for ad in DOSYALAR:
-        (kok / ad).parent.mkdir(parents=True, exist_ok=True)
-        (kok / ad).write_text("x")
-    monkeypatch.setattr(DB, "ARAMA_KOKLERI", [str(kok)])
-    monkeypatch.setattr(DB, "_ev_listesi", [])
-    monkeypatch.setattr(rag, "ara", lambda *a, **k: [])          # belgelerde eşleşme yok: genel sorular Groq'a
-    monkeypatch.setattr(rag, "dosya_bul", lambda q: None)
-    return kok
 
 
 @pytest.mark.parametrize("cumle, beklenen, sahibi", ORNEKLER, ids=[c for c, _, _ in ORNEKLER])

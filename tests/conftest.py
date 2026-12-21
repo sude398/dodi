@@ -18,7 +18,7 @@ import pytest
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, KOK)
 
-from dodi import rag  # noqa: E402
+from dodi import rag, anlam  # noqa: E402
 
 
 def pytest_configure(config):
@@ -121,3 +121,29 @@ def yerel_site(tmp_path):
     threading.Thread(target=sunucu.serve_forever, daemon=True).start()
     yield site, f"http://127.0.0.1:{port}"
     sunucu.shutdown()
+
+
+@pytest.fixture(autouse=True)
+def _anlam_kapali(monkeypatch):
+    """Anlam katmanı (bge-m3 + yerel model) testlerde kapalı: yönlendirme kurallarla, modelsiz ve tekrarlanabilir.
+    tests/test_anlam.py kendisi açar."""
+    monkeypatch.setattr(anlam, "ACIK", False)
+
+
+SAHTE_DOSYALAR = ["Belgeler/kira_sozlesmesi_2025.txt", "Belgeler/kira_sozlesmesi_2026.txt", "Okul/butce_2026.xlsx",
+                  "Okul/sinav_programi.pdf", "Is/rapor_v1.md", "Is/rapor_v2.md", "Is/rapor_final.md"]
+
+
+@pytest.fixture
+def sahte_ev(veri, tmp_path, monkeypatch):
+    """Sahte ev klasörü; belgelerde eşleşme yok (genel sorular Groq'a), dosya bulucu yalnızca bu dosyaları görür."""
+    from dodi import dosya_bulucu as DB
+    kok = tmp_path / "ev"
+    for ad in SAHTE_DOSYALAR:
+        (kok / ad).parent.mkdir(parents=True, exist_ok=True)
+        (kok / ad).write_text("x")
+    monkeypatch.setattr(DB, "ARAMA_KOKLERI", [str(kok)])
+    monkeypatch.setattr(DB, "_ev_listesi", [])
+    monkeypatch.setattr(rag, "ara", lambda *a, **k: [])
+    monkeypatch.setattr(rag, "dosya_bul", lambda q: None)
+    return kok

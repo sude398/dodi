@@ -55,6 +55,18 @@ def komut_mu(metin):
     return bool(_KOMUT.search(rag._kucuk(metin)))
 
 
+# "doktorun önerdiği ilaç neydi?", "what did the doctor recommend?": öneri istenmiyor, belgedeki bir öneri soruluyor
+_GECMIS_ONERI = re.compile(
+    r"\b[öo]ner(di|ildi|ilen|ilmiş|ilmis|miş|mis)\w*|\btavsiye\s+(et(ti|tiği|tigi|miş|mis)|edil)\w*|"
+    r"\b(recommended|suggested|advised|prescribed)\b")
+
+
+def gecmis_oneri_sorusu_mu(metin):
+    """Birinin yaptığı öneriyi soran bilgi sorusu mu? (Öneri isteği de içeriyorsa hayır.)"""
+    k = rag._kucuk(metin)
+    return bool(_GECMIS_ONERI.search(k)) and not _KOMUT.search(k)
+
+
 def bunlar_mi(metin):
     """"bunlar için ne önerirsin?": az önceki listeye/belgeye atıf."""
     return bool(_BUNLAR.search(rag._kucuk(metin)))

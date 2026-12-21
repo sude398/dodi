@@ -40,7 +40,10 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
     adlandırılır, silinir (kayıtları Genel'e geçer).
   - Kullanım: Groq'a giden soruya yalnızca o soruyla anlamca ilgili en fazla 4 kayıt eklenir (bge-m3, eşik 0.52).
     `dodi_data/hafiza.json` içinde saklanır. ("remember that ..." ve "aklında tut" eskisi gibi not alır.)
-- Yönlendirme (`dodi/niyetler.py`; tablo: `python -m dodi.niyetler`): mail/takvim soruları → Groq ajanı; belge soruları → yerel model.
+- Yönlendirme (`dodi/niyetler.py`, `dodi/anlam.py`; tablo: `python -m dodi.niyetler`): mail/takvim soruları → Groq ajanı; belge soruları → yerel model.
+  - Niyet anlamdan bulunur: "bunu bir kenara yaz", "ping me at 8", "tüm dokümanlarıma göz at" gibi farklı söylenişler
+    de tanınır (yerel bge-m3 + kararsızsa yerel model; internete gitmez). Ölçüm: `python -m degerlendirme.niyet`.
+  - Ollama kapalıysa eski kurallar çalışır; `.env`'de `DODI_ANLAM=0` ile anlam katmanı kapatılabilir.
 - İndeks ve klasör listesi `dodi_data/` içinde, her bilgisayarda ayrı (git'e gitmez).
 - Modeli değiştirmek için `.env`: `DODI_LLM=...`, `DODI_EMBED=...`
   Varsayılan `qwen3-vl:8b-instruct` hem cevap hem OCR/ekran için tek model: 8 GB ekran kartında ikinci bir
