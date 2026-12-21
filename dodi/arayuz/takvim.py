@@ -7,6 +7,8 @@ from googleapiclient.discovery import build
 import customtkinter as ctk
 
 from dodi.araclar.takvim import authenticate_google_calendar, create_event, delete_event, get_events_on_date
+from dodi.arayuz import ceviri
+from dodi.arayuz.ceviri import _
 from dodi.arayuz.tema import (ACCENT_COLOR, ACCENT_HOVER, ACCENT_YAZI, BORDER, SECILI, SOLUK_YAZI,
                               TAB_BG_INACTIVE, TEHLIKE, TEHLIKE_SOFT,
                               TEXT_COLOR, TEXT_LIGHT, WHITE_CARD)
@@ -32,7 +34,7 @@ class TakvimMixin:
 
         self.days_frame = ctk.CTkFrame(self.cal_container, fg_color="transparent")
         self.days_frame.pack(fill="x", padx=10)
-        for col, day in enumerate(["P", "P", "S", "Ç", "P", "C", "C"]):
+        for col, day in enumerate(ceviri.gun_harfleri()):
             lbl = ctk.CTkLabel(self.days_frame, text=day, font=("Arial", 12, "bold"), text_color=TEXT_LIGHT)
             lbl.grid(row=0, column=col, sticky="nsew", pady=(0, 5))
             self.days_frame.columnconfigure(col, weight=1)
@@ -42,7 +44,7 @@ class TakvimMixin:
 
         add_frame = ctk.CTkFrame(self.calendar_frame, fg_color=TAB_BG_INACTIVE, corner_radius=10, height=45)
         add_frame.pack(fill="x", pady=(0, 10))
-        self.event_entry = ctk.CTkEntry(add_frame, placeholder_text="Seçili güne etkinlik yaz...", border_width=0, fg_color="transparent", text_color=TEXT_COLOR)
+        self.event_entry = ctk.CTkEntry(add_frame, placeholder_text=_("Seçili güne etkinlik yaz..."), border_width=0, fg_color="transparent", text_color=TEXT_COLOR)
         self.event_entry.pack(side="left", expand=True, fill="x", padx=10)
         self.event_entry.bind('<Return>', lambda e: self.add_calendar_event())
         ctk.CTkButton(add_frame, text="+", width=35, height=35, fg_color=ACCENT_COLOR, text_color=ACCENT_YAZI, corner_radius=8, command=self.add_calendar_event).pack(side="right", padx=5, pady=5)
@@ -68,8 +70,7 @@ class TakvimMixin:
         self.after(10, self.update_events_list)
 
     def render_calendar(self):
-        aylar = ["", "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
-        self.month_year_label.configure(text=f"{aylar[self.cal_month]} {self.cal_year}")
+        self.month_year_label.configure(text=ceviri.ay_yil(self.cal_year, self.cal_month))
         for widget in self.dates_frame.winfo_children(): widget.destroy()
 
         cal = calendar.Calendar(firstweekday=6) 
@@ -93,12 +94,10 @@ class TakvimMixin:
 
     def update_events_list(self):
         for widget in self.events_scroll.winfo_children(): widget.destroy()
-        aylar = ["", "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
-        d = self.selected_date
-        formatted_date = f"{d.day} {aylar[d.month]} {d.year}"
+        formatted_date = ceviri.tarih_yazisi(self.selected_date)
         date_str = self.selected_date.strftime("%Y-%m-%d")
         
-        loading_lbl = ctk.CTkLabel(self.events_scroll, text="⏳ Google Takvim güncelleniyor...", font=("Arial", 11, "italic"), text_color=TEXT_LIGHT, anchor="w")
+        loading_lbl = ctk.CTkLabel(self.events_scroll, text=_("⏳ Google Takvim güncelleniyor..."), font=("Arial", 11, "italic"), text_color=TEXT_LIGHT, anchor="w")
         loading_lbl.pack(fill="x", pady=5)
 
         def fetch():
@@ -106,21 +105,21 @@ class TakvimMixin:
                 events = get_events_on_date.invoke({"tarih": date_str})
                 self.after(0, lambda: self._render_fetched_events(events, formatted_date))
             except Exception as e:
-                self.after(0, lambda msg=str(e): loading_lbl.configure(text=f"Bağlantı hatası: {msg}", text_color=TEHLIKE))
+                self.after(0, lambda msg=str(e): loading_lbl.configure(text=_("Bağlantı hatası: {e}").format(e=msg), text_color=TEHLIKE))
 
         threading.Thread(target=fetch).start()
 
     def _render_fetched_events(self, events, formatted_date):
         for widget in self.events_scroll.winfo_children(): widget.destroy()
-        ctk.CTkLabel(self.events_scroll, text=f"📅 {formatted_date} Programı", font=("Arial", 12, "bold"), text_color=TEXT_COLOR, anchor="w").pack(fill="x", pady=(0,5))
+        ctk.CTkLabel(self.events_scroll, text=_("📅 {tarih} Programı").format(tarih=formatted_date), font=("Arial", 12, "bold"), text_color=TEXT_COLOR, anchor="w").pack(fill="x", pady=(0,5))
 
         if not events:
-            ctk.CTkLabel(self.events_scroll, text="Bu tarihte bir etkinlik bulunmuyor.", text_color=TEXT_LIGHT, font=("Arial", 11, "italic"), anchor="w").pack(fill="x", pady=10)
+            ctk.CTkLabel(self.events_scroll, text=_("Bu tarihte bir etkinlik bulunmuyor."), text_color=TEXT_LIGHT, font=("Arial", 11, "italic"), anchor="w").pack(fill="x", pady=10)
         else:
             for ev in events:
                 tarih_str = ev.get('tarih', '')
-                saat = tarih_str.split("T")[1][:5] if "T" in tarih_str else "Tüm Gün"
-                self.create_event_card(self.events_scroll, ev.get('etkinlik', 'İsimsiz'), saat, ev.get('id'))
+                saat = tarih_str.split("T")[1][:5] if "T" in tarih_str else _("Tüm Gün")
+                self.create_event_card(self.events_scroll, ev.get('etkinlik', _('İsimsiz')), saat, ev.get('id'))
 
     def add_calendar_event(self):
         text = self.event_entry.get().strip()
@@ -150,7 +149,7 @@ class TakvimMixin:
         if not event_id: return
         
         edit_win = ctk.CTkToplevel(self)
-        edit_win.title("Etkinliği Düzenle")
+        edit_win.title(_("Etkinliği Düzenle"))
         edit_win.geometry("320x300")
         edit_win.attributes("-topmost", True)
         edit_win.configure(fg_color=WHITE_CARD)
@@ -158,17 +157,17 @@ class TakvimMixin:
         edit_win.transient(self)
         edit_win.grab_set()
         
-        ctk.CTkLabel(edit_win, text="Etkinlik Adı:", font=("Arial", 12, "bold"), text_color=TEXT_COLOR).pack(pady=(15, 0), padx=20, anchor="w")
+        ctk.CTkLabel(edit_win, text=_("Etkinlik Adı:"), font=("Arial", 12, "bold"), text_color=TEXT_COLOR).pack(pady=(15, 0), padx=20, anchor="w")
         title_entry = ctk.CTkEntry(edit_win, width=280, fg_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR, border_width=0)
         title_entry.insert(0, current_title)
         title_entry.pack(pady=5, padx=20)
         
-        ctk.CTkLabel(edit_win, text="Başlangıç Saati (Örn: 09:00):", font=("Arial", 12, "bold"), text_color=TEXT_COLOR).pack(pady=(10, 0), padx=20, anchor="w")
+        ctk.CTkLabel(edit_win, text=_("Başlangıç Saati (Örn: 09:00):"), font=("Arial", 12, "bold"), text_color=TEXT_COLOR).pack(pady=(10, 0), padx=20, anchor="w")
         start_entry = ctk.CTkEntry(edit_win, width=280, fg_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR, border_width=0)
-        start_entry.insert(0, current_time_str if current_time_str != "Tüm Gün" else "09:00")
+        start_entry.insert(0, current_time_str if current_time_str != _("Tüm Gün") else "09:00")
         start_entry.pack(pady=5, padx=20)
         
-        ctk.CTkLabel(edit_win, text="Bitiş Saati (Örn: 10:00):", font=("Arial", 12, "bold"), text_color=TEXT_COLOR).pack(pady=(10, 0), padx=20, anchor="w")
+        ctk.CTkLabel(edit_win, text=_("Bitiş Saati (Örn: 10:00):"), font=("Arial", 12, "bold"), text_color=TEXT_COLOR).pack(pady=(10, 0), padx=20, anchor="w")
         end_entry = ctk.CTkEntry(edit_win, width=280, fg_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR, border_width=0)
         try:
             h, m = map(int, start_entry.get().split(":"))
@@ -201,7 +200,7 @@ class TakvimMixin:
                     
             threading.Thread(target=run_edit).start()
 
-        ctk.CTkButton(edit_win, text="Değişiklikleri Kaydet", fg_color=ACCENT_COLOR, hover_color=ACCENT_HOVER, text_color=ACCENT_YAZI, command=save_changes).pack(pady=20)
+        ctk.CTkButton(edit_win, text=_("Değişiklikleri Kaydet"), fg_color=ACCENT_COLOR, hover_color=ACCENT_HOVER, text_color=ACCENT_YAZI, command=save_changes).pack(pady=20)
 
     def create_event_card(self, parent, title, time_str, event_id):
         card = ctk.CTkFrame(parent, fg_color=WHITE_CARD, border_color=BORDER, border_width=1, corner_radius=10)

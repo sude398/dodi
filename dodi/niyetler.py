@@ -168,11 +168,15 @@ def _hafiza(i):
     return ("hafiza_ekle", komut) if komut else None
 
 
+def _proje_adi(proje):
+    return m("hafiza_genel") if proje == hafiza.GENEL else proje
+
+
 @isleyici("hafiza_ekle")
 def _hafiza_ekle(i, veri):
     bilgi, proje = veri
     k = hafiza.ekle(bilgi, proje)
-    yield m("hafiza_kaydettim", proje=k["proje"], metin=k["metin"])
+    yield m("hafiza_kaydettim", proje=_proje_adi(k["proje"]), metin=k["metin"])
 
 
 @isleyici("hafiza_liste")
@@ -189,7 +193,7 @@ def _hafiza_liste(i, proje):
         return
     satirlar = [m("hafiza_baslik")]
     for p, ks in gruplar.items():
-        satirlar.append(f"\n📁 {p}")
+        satirlar.append(f"\n📁 {_proje_adi(p)}")
         satirlar += [f"• {k['metin']}" for k in ks]
     yield "\n".join(satirlar)
 
@@ -217,7 +221,7 @@ def _hafiza_onay(i, veri):
         yield m("hafiza_vazgectim")
         return
     k = hafiza.ekle(oneri["metin"], oneri["proje"])
-    yield m("hafiza_kaydettim", proje=k["proje"], metin=k["metin"])
+    yield m("hafiza_kaydettim", proje=_proje_adi(k["proje"]), metin=k["metin"])
 
 
 # ---------------------------------------------------------------- hatırlatmalar

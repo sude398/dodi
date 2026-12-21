@@ -48,7 +48,7 @@ def test_tum_sekmeler_acilir_ve_icerik_gorunur(veri, monkeypatch):
     monkeypatch.setattr(takvim_arayuzu, "get_events_on_date",
                         Sahte([{"etkinlik": "Diş hekimi", "tarih": "2026-12-17T15:00:00+03:00", "id": "e1"}]))
     monkeypatch.setattr(hava, "havayi_getir",
-                        lambda sehir, key: {"basarili": True, "sehir": sehir, "sicaklik": 7.4, "durum": "Bulutlu"})
+                        lambda sehir, key, dil="tr": {"basarili": True, "sehir": sehir, "sicaklik": 7.4, "durum": "Bulutlu"})
     from dodi.arayuz.uygulama import DodiApp
 
     app = DodiApp()
@@ -354,3 +354,49 @@ def test_sohbet_gecmisi_paneli(veri, monkeypatch):
         "depozito ne kadar", "cevap: depozito ne kadar", "peki ne zaman ödenir", "cevap: peki ne zaman ödenir"]
     assert len(sohbetler.listele()) == 2
     assert durum["genislik"] > durum["kapali_genislik"]
+
+
+def test_ingilizce_arayuz(veri, monkeypatch):
+    """Arayüz dili English iken sekmeler, sohbet ve ayarlar İngilizce görünür; mail sekmeleri yine çalışır."""
+    import dodi.arayuz.mail as mail_arayuzu
+    import dodi.arayuz.takvim as takvim_arayuzu
+    from dodi.arayuz import ceviri
+
+    monkeypatch.setenv("DODI_BRIFING", "0")
+    monkeypatch.setattr(ceviri, "_dil", "en")
+    monkeypatch.setattr(mail_arayuzu, "get_emails_by_filter", Sahte(MAIL))
+    monkeypatch.setattr(takvim_arayuzu, "get_events_on_date", Sahte([]))
+    from dodi.arayuz.uygulama import DodiApp
+
+    app = DodiApp()
+    hatalar, durum = [], {}
+    app.report_callback_exception = lambda *a: hatalar.append("".join(traceback.format_exception(*a)))
+
+    def adim(gecikme, f):
+        def calis():
+            try:
+                f()
+            except Exception:
+                hatalar.append(traceback.format_exc())
+        app.after(gecikme, calis)
+
+    adim(800, lambda: durum.update(ana=yazilar(app)))
+    adim(900, lambda: app.show_tab("Calendar"))
+    adim(1300, lambda: durum.update(takvim=yazilar(app.calendar_frame)))
+    adim(1400, lambda: app.show_tab("Mail"))
+    adim(1500, lambda: app.mail_tabs.set("Unread"))
+    adim(1600, lambda: durum.update(sekme=app._mail_sekmesi()))
+    adim(1700, app.ayarlar_ac)
+    adim(2400, lambda: durum.update(ayarlar=yazilar(app._ayar_penceresi)))
+    adim(2500, lambda: app._ayar_penceresi.destroy())
+    adim(2600, app.destroy)
+    app.mainloop()
+
+    assert not hatalar, "\n".join(hatalar)
+    for parca in ("💬 Chat", "🗓 Calendar", "📄 Notes", "📚 Docs", "Your personal assistant", "＋  New chat"):
+        assert parca in durum["ana"], parca
+    assert "Sohbet" not in durum["ana"]
+    assert any(ay in durum["takvim"] for ay in ceviri.AYLAR["en"])
+    assert durum["sekme"] == "Okunmamış"
+    for parca in ("Welcome to Dodi", "Interface language", "Conversation language", "🧠 Memory", "Start"):
+        assert parca in durum["ayarlar"], parca

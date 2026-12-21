@@ -6,6 +6,7 @@ import subprocess
 import customtkinter as ctk
 
 from dodi import hatirlatma
+from dodi.arayuz.ceviri import _
 from dodi.arayuz.tema import (ACCENT_COLOR, BORDER, IS_LINUX, TAB_BG_INACTIVE, TEXT_COLOR, TEXT_LIGHT,
                               WHITE_CARD)
 
@@ -25,7 +26,7 @@ class HatirlatmaMixin:
     def _hatirlatma_goster(self, h):
         self._acik_hatirlatmalar.add(h["id"])
         gec_kaldi = (datetime.now() - datetime.fromisoformat(h["zaman"])).total_seconds() > 300
-        baslik = "⏰ Kaçırılan hatırlatma" if gec_kaldi else "⏰ Hatırlatma"
+        baslik = _("⏰ Kaçırılan hatırlatma") if gec_kaldi else _("⏰ Hatırlatma")
         zaman = datetime.fromisoformat(h["zaman"]).strftime("%d.%m %H:%M")
         if IS_LINUX:
             try:
@@ -53,8 +54,8 @@ class HatirlatmaMixin:
             self._acik_hatirlatmalar.discard(h["id"])
             pencere.destroy()
             self.notes_yenile()
-        ctk.CTkButton(butonlar, text="Tamam", width=110, fg_color=ACCENT_COLOR, command=kapat).pack(side="left", padx=5)
-        ctk.CTkButton(butonlar, text="10 dk ertele", width=110, fg_color=WHITE_CARD, text_color=TEXT_COLOR,
+        ctk.CTkButton(butonlar, text=_("Tamam"), width=110, fg_color=ACCENT_COLOR, command=kapat).pack(side="left", padx=5)
+        ctk.CTkButton(butonlar, text=_("10 dk ertele"), width=110, fg_color=WHITE_CARD, text_color=TEXT_COLOR,
                       border_width=1, border_color=BORDER, hover_color=TAB_BG_INACTIVE,
                       command=lambda: kapat(ertele=True)).pack(side="left", padx=5)
         pencere.protocol("WM_DELETE_WINDOW", kapat)

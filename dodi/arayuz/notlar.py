@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 
 from dodi import hatirlatma
 from dodi import rag
+from dodi.arayuz.ceviri import _
 from dodi.arayuz.tema import (NOT_AYRAC, NOT_BASLIK, NOT_CERCEVE, NOT_HOVER, NOT_MENU, NOT_MENU_HOVER,
                               NOT_MENU_YAZI, NOT_MOR_YAZI, NOT_PENCERE,
                               NOT_RENKLERI, TEXT_COLOR, TEXT_LIGHT, WHITE_CARD, YAZI_MONO)
@@ -55,8 +56,8 @@ class NotlarMixin:
         self._not_defteri_kur(self.notes_frame)
         self.notes_scroll = ctk.CTkScrollableFrame(self.notes_frame, fg_color="transparent")
         self.notes_scroll.pack(expand=True, fill="both", pady=(10, 0))
-        ctk.CTkLabel(self.notes_frame, text="🔒 Notlar sadece bu bilgisayarda saklanır. Sohbette \"not al: ...\" de, "
-                     "sonra \"notlarımda ... var mı?\" diye sor.", font=("Arial", 10, "italic"), text_color=TEXT_LIGHT,
+        ctk.CTkLabel(self.notes_frame, text=_("🔒 Notlar sadece bu bilgisayarda saklanır. Sohbette \"not al: ...\" de, "
+                     "sonra \"notlarımda ... var mı?\" diye sor."), font=("Arial", 10, "italic"), text_color=TEXT_LIGHT,
                      anchor="w", wraplength=480, justify="left").pack(fill="x", pady=(5, 0))
         self.notes_yenile()
 
@@ -70,11 +71,10 @@ class NotlarMixin:
         baslik = ctk.CTkFrame(pencere, fg_color=NOT_BASLIK, corner_radius=0, height=34)
         baslik.pack(fill="x", padx=5, pady=(5, 0))
         ctk.CTkLabel(baslik, text="", image=_piksel_bilgisayar()).pack(side="left", padx=(8, 6), pady=4)
-        self._not_baslik = ctk.CTkLabel(baslik, text="yeni_not.txt", font=(YAZI_MONO, 15, "bold"),
+        self._not_baslik = ctk.CTkLabel(baslik, text=_("yeni_not.txt"), font=(YAZI_MONO, 15, "bold"),
                                         text_color=NOT_MOR_YAZI)
         self._not_baslik.pack(side="left")
-        for simge, komut, ipucu in (("✕", self._not_temizle, "temizle"), ("□", self._not_alan_degistir, "büyüt"),
-                                    ("–", self._not_kucult, "küçült")):
+        for simge, komut in (("✕", self._not_temizle), ("□", self._not_alan_degistir), ("–", self._not_kucult)):
             b = ctk.CTkButton(baslik, text=simge, width=26, height=24, corner_radius=2, fg_color="transparent",
                               hover_color=NOT_HOVER, text_color=NOT_MOR_YAZI, font=(YAZI_MONO, 15, "bold"),
                               command=komut)
@@ -87,17 +87,17 @@ class NotlarMixin:
         self._not_govde = ctk.CTkFrame(pencere, fg_color="transparent", corner_radius=0)
         self._not_govde.pack(fill="x", padx=5, pady=(0, 5))
         menuler = {
-            "Dosya": [("Kaydet", self.not_kaydet, "Ctrl+S"), ("Panodan not al", lambda: self.pano_kaydet("not"), ""),
-                      None, ("Temizle", self._not_temizle, "")],
-            "Düzenle": [("Geri al", lambda: self._not_duzen("<<Undo>>"), "Ctrl+Z"),
-                        ("Yinele", lambda: self._not_duzen("<<Redo>>"), "Ctrl+Y"), None,
-                        ("Kes", lambda: self._not_duzen("<<Cut>>"), "Ctrl+X"),
-                        ("Kopyala", lambda: self._not_duzen("<<Copy>>"), "Ctrl+C"),
-                        ("Yapıştır", lambda: self._not_duzen("<<Paste>>"), "Ctrl+V"), None,
-                        ("Tümünü seç", lambda: self._not_duzen("<<SelectAll>>"), "Ctrl+A")],
-            "Görünüm": [("Yazıyı büyüt", lambda: self._not_yazi(+1), "Ctrl++"),
-                        ("Yazıyı küçült", lambda: self._not_yazi(-1), "Ctrl+-"), None,
-                        ("Yazı alanını büyüt/küçült", self._not_alan_degistir, "")],
+            _("Dosya"): [(_("Kaydet"), self.not_kaydet, "Ctrl+S"), (_("Panodan not al"), lambda: self.pano_kaydet("not"), ""),
+                      None, (_("Temizle"), self._not_temizle, "")],
+            _("Düzenle"): [(_("Geri al"), lambda: self._not_duzen("<<Undo>>"), "Ctrl+Z"),
+                        (_("Yinele"), lambda: self._not_duzen("<<Redo>>"), "Ctrl+Y"), None,
+                        (_("Kes"), lambda: self._not_duzen("<<Cut>>"), "Ctrl+X"),
+                        (_("Kopyala"), lambda: self._not_duzen("<<Copy>>"), "Ctrl+C"),
+                        (_("Yapıştır"), lambda: self._not_duzen("<<Paste>>"), "Ctrl+V"), None,
+                        (_("Tümünü seç"), lambda: self._not_duzen("<<SelectAll>>"), "Ctrl+A")],
+            _("Görünüm"): [(_("Yazıyı büyüt"), lambda: self._not_yazi(+1), "Ctrl++"),
+                        (_("Yazıyı küçült"), lambda: self._not_yazi(-1), "Ctrl+-"), None,
+                        (_("Yazı alanını büyüt/küçült"), self._not_alan_degistir, "")],
         }
         self._not_menuleri = {}
         for ad, ogeler in menuler.items():
@@ -133,17 +133,19 @@ class NotlarMixin:
         alt.pack(fill="x", pady=(5, 0))
         self._not_durum = ctk.CTkLabel(alt, text="", font=(YAZI_MONO, 11), text_color=NOT_MOR_YAZI)
         self._not_durum.pack(side="left", padx=(2, 0))
-        ctk.CTkButton(alt, text="📋 Panodan", width=90, height=28, corner_radius=2, fg_color=WHITE_CARD,
+        ctk.CTkButton(alt, text=_("📋 Panodan"), width=90, height=28, corner_radius=2, fg_color=WHITE_CARD,
                       hover_color=NOT_HOVER, text_color=NOT_MOR_YAZI, border_color=NOT_CERCEVE, border_width=2,
                       font=(YAZI_MONO, 12, "bold"), command=lambda: self.pano_kaydet("not")).pack(side="right")
-        self._not_kaydet_btn = ctk.CTkButton(alt, text="💾 Kaydet", width=90, height=28, corner_radius=2,
+        self._not_kaydet_btn = ctk.CTkButton(alt, text=_("💾 Kaydet"), width=90, height=28, corner_radius=2,
                                              fg_color=NOT_CERCEVE, hover_color=NOT_MOR_YAZI, text_color=WHITE_CARD,
                                              border_color=NOT_CERCEVE, border_width=2, font=(YAZI_MONO, 12, "bold"),
                                              command=self.not_kaydet)
         self._not_kaydet_btn.pack(side="right", padx=6)
         self._not_durum_yenile()
 
-    _IPUCU = "Bir şey yaz… (Ctrl+S kaydeder)"
+    @property
+    def _IPUCU(self):
+        return _("Bir şey yaz… (Ctrl+S kaydeder)")
 
     def _not_ipucu_goster(self):
         if not self.not_alani.get("1.0", "end").strip():
@@ -169,13 +171,13 @@ class NotlarMixin:
 
     def _not_durum_yenile(self, mesaj=None):
         metin = self.not_metni()
-        self._not_baslik.configure(text=("*" if metin else "") + "yeni_not.txt")
-        self._not_durum.configure(text=mesaj or f"{len(metin)} karakter · Ctrl+S kaydeder")
+        self._not_baslik.configure(text=("*" if metin else "") + _("yeni_not.txt"))
+        self._not_durum.configure(text=mesaj or _("{n} karakter · Ctrl+S kaydeder").format(n=len(metin)))
 
     def not_kaydet(self):
         metin = self.not_metni()
         if not metin:
-            self._not_durum_yenile("Boş not kaydedilmez.")
+            self._not_durum_yenile(_("Boş not kaydedilmez."))
             return
         self._not_kaydet_btn.configure(state="disabled", text="⏳")
 
@@ -188,13 +190,13 @@ class NotlarMixin:
                 hata = str(e)
 
             def bitti():
-                self._not_kaydet_btn.configure(state="normal", text="💾 Kaydet")
+                self._not_kaydet_btn.configure(state="normal", text=_("💾 Kaydet"))
                 if hata:
-                    self._not_durum_yenile(f"✗ Kaydedilemedi: {hata}")
+                    self._not_durum_yenile(_("✗ Kaydedilemedi: {e}").format(e=hata))
                     return
                 self.not_alani.delete("1.0", "end")
                 self.not_alani.edit_reset()
-                self._not_durum_yenile("✓ Kaydedildi.")
+                self._not_durum_yenile(_("✓ Kaydedildi."))
                 if self.focus_get() is not self.not_alani._textbox:
                     self._not_ipucu_goster()
                 self.notes_yenile()
@@ -247,7 +249,7 @@ class NotlarMixin:
             w.destroy()
         bekleyen = hatirlatma.listele()
         if bekleyen:
-            govde = self._mini_pencere(self.notes_scroll, f"⏰ hatırlatmalar ({len(bekleyen)})", NOT_BASLIK)
+            govde = self._mini_pencere(self.notes_scroll, _("⏰ hatırlatmalar ({n})").format(n=len(bekleyen)), NOT_BASLIK)
             for h in bekleyen[:10]:
                 satir = ctk.CTkFrame(govde, fg_color="transparent")
                 satir.pack(fill="x", padx=10, pady=(4, 0))
@@ -261,7 +263,7 @@ class NotlarMixin:
             ctk.CTkFrame(govde, fg_color="transparent", height=6).pack()
         notlar = rag.notlari_getir()
         if not notlar and not bekleyen:
-            ctk.CTkLabel(self.notes_scroll, text="Henüz not yok. Yukarıya yaz, 💾 Kaydet'e bas.",
+            ctk.CTkLabel(self.notes_scroll, text=_("Henüz not yok. Yukarıya yaz, 💾 Kaydet'e bas."),
                          font=("Arial", 12, "italic"), text_color=TEXT_LIGHT).pack(pady=20)
             return
         for yol, metin in notlar[::-1]:

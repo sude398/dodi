@@ -14,6 +14,8 @@ from dodi import beyin
 from dodi import sohbetler
 from dodi.beyin import dodi_cevap_akisi
 from dodi.oturum import Oturum
+from dodi.arayuz import ceviri
+from dodi.arayuz.ceviri import _
 from dodi.arayuz.tema import (BOT_BUBBLE, ACCENT_COLOR, ACCENT_HOVER, ACCENT_YAZI, BORDER, HOVER, SECILI,
                               SOLUK_YAZI, TAB_BG_INACTIVE, TEHLIKE, TEHLIKE_SOFT, TEXT_COLOR, TEXT_LIGHT, USER_BUBBLE,
                               WHITE_CARD, YAZI_IPUCU)
@@ -39,11 +41,11 @@ class SohbetMixin:
 
         ust = ctk.CTkFrame(self.sohbet_govde, fg_color="transparent")
         ust.pack(fill="x", pady=(0, 4))
-        self.gecmis_btn = ctk.CTkButton(ust, text="☰  Geçmiş", width=90, height=28, corner_radius=14,
+        self.gecmis_btn = ctk.CTkButton(ust, text=_("☰  Geçmiş"), width=90, height=28, corner_radius=14,
                                         fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_width=1,
                                         border_color=BORDER, hover_color=HOVER, command=self.gecmis_ac_kapa)
         self.gecmis_btn.pack(side="left")
-        ctk.CTkButton(ust, text="＋  Yeni sohbet", width=110, height=28, corner_radius=14, fg_color=WHITE_CARD,
+        ctk.CTkButton(ust, text=_("＋  Yeni sohbet"), width=110, height=28, corner_radius=14, fg_color=WHITE_CARD,
                       text_color=TEXT_COLOR, border_width=1, border_color=BORDER, hover_color=HOVER,
                       command=self.yeni_sohbet).pack(side="right")
         self.sohbet_basligi = ctk.CTkLabel(ust, text="", font=("Arial", 12, "bold"), text_color=TEXT_LIGHT)
@@ -51,11 +53,11 @@ class SohbetMixin:
 
         self.chat_area = ctk.CTkScrollableFrame(self.sohbet_govde, fg_color="transparent")
         self.chat_area.pack(expand=True, fill="both", pady=(0, 10))
-        self.add_message(KARSILAMA, is_user=False)
+        self.add_message(_(KARSILAMA), is_user=False)
 
         self.bottom_frame = ctk.CTkFrame(self.sohbet_govde, fg_color="transparent", height=50)
         self.bottom_frame.pack(fill="x")
-        self.chat_entry = ctk.CTkEntry(self.bottom_frame, placeholder_text=YAZI_IPUCU, height=40, corner_radius=10, fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_width=1, border_color=BORDER)
+        self.chat_entry = ctk.CTkEntry(self.bottom_frame, placeholder_text=_(YAZI_IPUCU), height=40, corner_radius=10, fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_width=1, border_color=BORDER)
         self.chat_entry.pack(side="left", expand=True, fill="x", padx=(0, 10))
         self.chat_entry.bind('<Return>', lambda e: self.send_message())
         self.chat_entry.bind('<KeyRelease>', self.canli_harf_duzelt)
@@ -108,9 +110,9 @@ class SohbetMixin:
         """Ctrl+Shift+V, 📋 butonu ya da "panodakini not al": panodaki metni not/belge olarak kaydeder."""
         pano_metni = self._pano_metni()                        # pano sadece ana iş parçacığından okunur
         self.show_tab("Chat")
-        gosterilen = soru or "📋 Panodakini not al"
+        gosterilen = soru or _("📋 Panodakini not al")
         self.add_message(gosterilen, is_user=True)
-        self.loading_msg = ctk.CTkLabel(self.chat_area, text="⏳ Kaydediyorum...", fg_color="transparent",
+        self.loading_msg = ctk.CTkLabel(self.chat_area, text=_("⏳ Kaydediyorum..."), fg_color="transparent",
                                         text_color=TEXT_LIGHT)
         self.loading_msg.pack(anchor="w", pady=5, padx=10, ipadx=10, ipady=5)
         self.cevap_baslat(soru or "pano", gosterilen, akis=pano.isle_akis(tur, pano_metni))
@@ -123,7 +125,7 @@ class SohbetMixin:
             return self.pano_kaydet(pano_turu, soru=text)
         if text:
             self.add_message(text, is_user=True); self.chat_entry.delete(0, 'end')
-            self.loading_msg = ctk.CTkLabel(self.chat_area, text="⏳ Dodi düşünüyor...", fg_color="transparent", text_color=TEXT_LIGHT)
+            self.loading_msg = ctk.CTkLabel(self.chat_area, text=_("⏳ Dodi düşünüyor..."), fg_color="transparent", text_color=TEXT_LIGHT)
             self.loading_msg.pack(anchor="w", pady=5, padx=10, ipadx=10, ipady=5)
             self.cevap_baslat(text, text)
 
@@ -165,7 +167,7 @@ class SohbetMixin:
                     son = time.monotonic()
                     self.after(0, self._akis_goster, kutu, metin)
         except Exception as e:
-            metin += f"\nHata: {e}"
+            metin += _("\nHata: {e}").format(e=e)
         self.after(0, self._akis_goster, kutu, metin.strip() or "…")
         if kimlik:
             self._gecmise_yaz("dodi", metin, kimlik)
@@ -206,7 +208,7 @@ class SohbetMixin:
         try:
             kaynak_ac.klasorde_goster(k["yol"])
         except Exception as e:
-            self.add_message(f"❌ Klasör açılamadı: {e}")
+            self.add_message(_("❌ Klasör açılamadı: {e}").format(e=e))
 
     def _kaynak_ac(self, k):
         try:
@@ -214,7 +216,7 @@ class SohbetMixin:
             if sonuc == "not":
                 self.show_tab("Notes")
         except Exception as e:
-            self.add_message(f"❌ Kaynak açılamadı: {e}")
+            self.add_message(_("❌ Kaynak açılamadı: {e}").format(e=e))
 
     def _akis_goster(self, kutu, metin):
         if kutu.get("sohbet", self.aktif_sohbet) != self.aktif_sohbet:
@@ -263,15 +265,15 @@ class SohbetMixin:
     # ---------------------------------------------------------------- geçmiş paneli
     def _gecmis_paneli_kur(self):
         p = self.gecmis_panel
-        ctk.CTkLabel(p, text="💬 Sohbetler", font=("Arial", 13, "bold"), text_color=TEXT_COLOR,
+        ctk.CTkLabel(p, text=_("💬 Sohbetler"), font=("Arial", 13, "bold"), text_color=TEXT_COLOR,
                      anchor="w").pack(fill="x", padx=12, pady=(10, 4))
-        self.gecmis_arama = ctk.CTkEntry(p, placeholder_text="🔍 Ara", height=28, corner_radius=14,
+        self.gecmis_arama = ctk.CTkEntry(p, placeholder_text=_("🔍 Ara"), height=28, corner_radius=14,
                                          fg_color=TAB_BG_INACTIVE, border_width=0, text_color=TEXT_COLOR)
         self.gecmis_arama.pack(fill="x", padx=10, pady=(0, 6))
         self.gecmis_arama.bind("<KeyRelease>", lambda e: self._gecmis_yenile())
         self.gecmis_liste = ctk.CTkScrollableFrame(p, fg_color="transparent")
         self.gecmis_liste.pack(fill="both", expand=True, padx=2)
-        self._gecmis_alt = ctk.CTkLabel(p, text="🔒 Bu bilgisayarda saklanır", font=("Arial", 10, "italic"),
+        self._gecmis_alt = ctk.CTkLabel(p, text=_("🔒 Bu bilgisayarda saklanır"), font=("Arial", 10, "italic"),
                                         text_color=TEXT_LIGHT)
         self._gecmis_alt.pack(pady=(2, 8))
 
@@ -302,9 +304,9 @@ class SohbetMixin:
         sorgu = self.gecmis_arama.get()
         liste = sohbetler.listele(sorgu)
         if not sohbetler.acik_mi():
-            metin = "Sohbet kaydı kapalı (⚙ Ayarlar)."
+            metin = _("Sohbet kaydı kapalı (⚙ Ayarlar).")
         elif not liste:
-            metin = "Eşleşen sohbet yok." if sorgu.strip() else "Henüz kayıtlı sohbet yok."
+            metin = _("Eşleşen sohbet yok.") if sorgu.strip() else _("Henüz kayıtlı sohbet yok.")
         else:
             metin = None
         if metin:
@@ -312,7 +314,7 @@ class SohbetMixin:
                          wraplength=160).pack(pady=12)
         grup = None
         for s in liste:
-            g = sohbetler.grup_adi(s["guncelleme"])
+            g = ceviri.grup_adi(sohbetler.grup_adi(s["guncelleme"]))
             if g != grup:
                 grup = g
                 ctk.CTkLabel(self.gecmis_liste, text=g, font=("Arial", 10, "bold"), text_color=SOLUK_YAZI,
@@ -331,9 +333,9 @@ class SohbetMixin:
         sil = ctk.CTkLabel(satir, text="🗑", width=22, text_color=SOLUK_YAZI, cursor="hand2")
         sil.pack(side="right", padx=(0, 4))
         def sil_tikla(e, k=s["id"]):
-            if sil.cget("text") == "sil?":                  # ikinci tık: gerçekten sil
+            if sil.cget("text") == _("sil?"):                  # ikinci tık: gerçekten sil
                 return self._sohbet_sil(k)
-            sil.configure(text="sil?", text_color=TEHLIKE, width=34)
+            sil.configure(text=_("sil?"), text_color=TEHLIKE, width=34)
             self.after(3000, lambda: sil.winfo_exists() and sil.configure(text="🗑", text_color=SOLUK_YAZI, width=22))
         sil.bind("<Button-1>", sil_tikla)
         sil.bind("<Enter>", lambda e: sil.configure(fg_color=TEHLIKE_SOFT))
@@ -364,7 +366,7 @@ class SohbetMixin:
     def yeni_sohbet(self):
         self._sohbeti_temizle()
         self.aktif_sohbet = None
-        self.add_message(KARSILAMA, is_user=False)
+        self.add_message(_(KARSILAMA), is_user=False)
         self._gecmis_yenile()
         self.chat_entry.focus_set()
 

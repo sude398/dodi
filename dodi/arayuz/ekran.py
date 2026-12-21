@@ -5,6 +5,7 @@ import threading
 import customtkinter as ctk
 
 from dodi import ekran
+from dodi.arayuz.ceviri import _
 from dodi.arayuz.tema import (ACCENT_YAZI, IS_WINDOWS, SECIM_CIZGISI, TEXT_COLOR, TEXT_LIGHT, USER_BUBBLE)
 
 
@@ -31,7 +32,7 @@ class EkranMixin:
                 except ekran.Iptal:
                     self.after(0, bitti)
                 except Exception as e:
-                    self.after(0, lambda m=str(e): bitti(hata=f"Ekran görüntüsü alınamadı: {m}"))
+                    self.after(0, lambda m=str(e): bitti(hata=_("Ekran görüntüsü alınamadı: {e}").format(e=m)))
             threading.Thread(target=calis, daemon=True).start()
         else:
             self.withdraw()                                   # Dodi görüntüye girmesin
@@ -42,7 +43,7 @@ class EkranMixin:
         try:
             goruntu = ekran.tum_ekran()
         except Exception as e:
-            self.deiconify(); return bitti(hata=f"Ekran görüntüsü alınamadı: {e}")
+            self.deiconify(); return bitti(hata=_("Ekran görüntüsü alınamadı: {e}").format(e=e))
         import tkinter as tk
         from PIL import ImageTk, ImageEnhance
         katman = tk.Toplevel(self)
@@ -53,7 +54,7 @@ class EkranMixin:
         tuval.pack(fill="both", expand=True)
         koyu = ImageTk.PhotoImage(ImageEnhance.Brightness(goruntu).enhance(0.6))
         tuval.create_image(0, 0, image=koyu, anchor="nw"); tuval._koyu = koyu
-        tuval.create_text(goruntu.width // 2, 30, text="Sormak istediğin alanı seç  ·  Esc: iptal",
+        tuval.create_text(goruntu.width // 2, 30, text=_("Sormak istediğin alanı seç  ·  Esc: iptal"),
                           fill=ACCENT_YAZI, font=("Arial", 16, "bold"))
         durum = {"bas": None, "kutu": None}
         def bas(e): durum["bas"] = (e.x, e.y)
@@ -81,8 +82,8 @@ class EkranMixin:
         etiket = ctk.CTkLabel(self.chat_area, image=resim, text=f"\n{soru}" if soru else "", compound="top",
                               fg_color=USER_BUBBLE, corner_radius=10, text_color=TEXT_COLOR)
         etiket.pack(anchor="e", pady=5, padx=10, ipadx=8, ipady=8); etiket._resim = resim
-        self.loading_msg = ctk.CTkLabel(self.chat_area, text="⏳ Görüntüye bakıyorum (yerel model)...",
+        self.loading_msg = ctk.CTkLabel(self.chat_area, text=_("⏳ Görüntüye bakıyorum (yerel model)..."),
                                         fg_color="transparent", text_color=TEXT_LIGHT)
         self.loading_msg.pack(anchor="w", pady=5, padx=10, ipadx=10, ipady=5)
-        self.cevap_baslat(soru or "bu ne diyor?", "📷 " + (soru or "Ekran görüntüsü: bu ne diyor?"),
+        self.cevap_baslat(soru or _("bu ne diyor?"), "📷 " + (soru or _("Ekran görüntüsü: bu ne diyor?")),
                           akis=ekran.sor_akis(png_bayt, soru))

@@ -3,6 +3,7 @@ import os
 import threading
 
 from dodi import ses, uyandirma
+from dodi.arayuz.ceviri import _
 from dodi.arayuz.tema import (ACCENT_YAZI, BASARI_SOFT, TAB_BG_INACTIVE, TEHLIKE, TEXT_COLOR, YAZI_IPUCU)
 
 
@@ -25,11 +26,11 @@ class SesMixin:
                 self.kaydedici.baslat()
             except Exception as e:
                 self.kaydedici = None
-                self.add_message(f"❌ Mikrofon açılamadı: {e}")
+                self.add_message(_("❌ Mikrofon açılamadı: {e}").format(e=e))
                 return
             self.mikrofon_btn.configure(text="⏹", fg_color=TEHLIKE, text_color=ACCENT_YAZI)
             self.chat_entry.delete(0, "end")
-            self.chat_entry.configure(placeholder_text="🎙 Dinliyorum... bitince tekrar bas")
+            self.chat_entry.configure(placeholder_text=_("🎙 Dinliyorum... bitince tekrar bas"))
             threading.Thread(target=ses._whisper_al, daemon=True).start()   # konuşurken model yüklensin
             kayit = self.kaydedici
             self.after(ses.EN_UZUN_KAYIT * 1000, lambda: self.kaydedici is kayit and self.mikrofon_tikla())
@@ -38,28 +39,28 @@ class SesMixin:
         if getattr(self, "dinleyici", None):
             self.dinleyici.duraklat(False)
         self.mikrofon_btn.configure(text="⏳", fg_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR, state="disabled")
-        self.chat_entry.configure(placeholder_text="⏳ Yazıya çevriliyor (yerel)...")
+        self.chat_entry.configure(placeholder_text=_("⏳ Yazıya çevriliyor (yerel)..."))
         def calis():
             metin, hata = "", None
             try:
                 yol = kaydedici.bitir()
                 try:
                     if ses.gurultu_mu(yol):
-                        hata = ("Mikrofondan sadece gürültü geliyor. Ayarlar > Ses > Giriş'ten doğru mikrofonu "
-                                "seçip seviyesini kontrol et.")
+                        hata = (_("Mikrofondan sadece gürültü geliyor. Ayarlar > Ses > Giriş'ten doğru mikrofonu "
+                                "seçip seviyesini kontrol et."))
                     else:
                         metin = ses.yaziya_cevir(yol)
                 finally:
                     os.remove(yol)
             except Exception as e:
-                hata = f"Ses yazıya çevrilemedi: {e}"
+                hata = _("Ses yazıya çevrilemedi: {e}").format(e=e)
             def bitti():
                 self.mikrofon_btn.configure(text="🎤", state="normal")
-                self.chat_entry.configure(placeholder_text=YAZI_IPUCU)
+                self.chat_entry.configure(placeholder_text=_(YAZI_IPUCU))
                 if hata:
                     self.add_message(f"❌ {hata}")
                 elif not metin:
-                    self.add_message("🎤 Bir şey duyamadım, tekrar dener misin?")
+                    self.add_message(_("🎤 Bir şey duyamadım, tekrar dener misin?"))
                 else:
                     self.chat_entry.delete(0, "end")
                     self.chat_entry.insert(0, metin)
@@ -84,19 +85,19 @@ class SesMixin:
                     hata=lambda m: self.after(0, self._hey_dodi_hata, m)).baslat()
             except Exception as e:
                 self.dinleyici = None
-                self.add_message(f"❌ \"Hey Dodi\" başlatılamadı: {e}")
+                self.add_message(_("❌ \"Hey Dodi\" başlatılamadı: {e}").format(e=e))
                 return
             threading.Thread(target=ses._whisper_al, daemon=True).start()
             self.hey_btn.configure(fg_color=BASARI_SOFT)
             if kaydet:
-                self.add_message('👂 "Hey Dodi" açık. Mikrofon bu bilgisayarda dinleniyor; ses hiçbir yere '
-                                 'gönderilmiyor, kaydedilmiyor. Kapatmak için 👂 düğmesine tekrar bas.')
+                self.add_message(_('👂 "Hey Dodi" açık. Mikrofon bu bilgisayarda dinleniyor; ses hiçbir yere '
+                                 'gönderilmiyor, kaydedilmiyor. Kapatmak için 👂 düğmesine tekrar bas.'))
         else:
             self.dinleyici.durdur()
             self.dinleyici = None
             self.hey_btn.configure(fg_color=TAB_BG_INACTIVE)
             if kaydet:
-                self.add_message('👂 "Hey Dodi" kapalı.')
+                self.add_message(_('👂 "Hey Dodi" kapalı.'))
         if kaydet:
             uyandirma.ayar_kaydet(self.dinleyici is not None)
 
@@ -107,13 +108,13 @@ class SesMixin:
         self.update_idletasks()               # sohbet sekmesi hemen çizilsin
         self.hey_btn.configure(fg_color=TEHLIKE)
         self.chat_entry.delete(0, "end")
-        self.chat_entry.configure(placeholder_text="🎙 Dinliyorum...")
+        self.chat_entry.configure(placeholder_text=_("🎙 Dinliyorum..."))
 
     def _hey_dodi_komut(self, metin):
         self.hey_btn.configure(fg_color=BASARI_SOFT if self.dinleyici else TAB_BG_INACTIVE)
-        self.chat_entry.configure(placeholder_text=YAZI_IPUCU)
+        self.chat_entry.configure(placeholder_text=_(YAZI_IPUCU))
         if not metin:
-            self.add_message("👂 Seni duydum ama komutu anlayamadım. Tekrar \"Hey Dodi\" diyebilirsin.")
+            self.add_message(_("👂 Seni duydum ama komutu anlayamadım. Tekrar \"Hey Dodi\" diyebilirsin."))
             return
         self._sesli_tek_sefer = True              # sesle sorulana sesle cevap ver
         self.chat_entry.delete(0, "end")

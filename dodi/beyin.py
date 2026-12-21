@@ -156,7 +156,8 @@ def dodi_cevap_akisi(user_input: str, durum=None):
         oneri = _hafiza_onerisi(user_input)
         if oneri:
             oturum.beklet("hafiza", oneri)
-            yield dil.m("hafiza_oneri", metin=oneri["metin"], proje=oneri["proje"])
+            proje = dil.m("hafiza_genel") if oneri["proje"] == hafiza.GENEL else oneri["proje"]
+            yield dil.m("hafiza_oneri", metin=oneri["metin"], proje=proje)
 
 
 def _hafiza_onerisi(user_input):

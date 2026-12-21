@@ -137,7 +137,12 @@ eski `llama-3.3-70b-versatile` Groq'tan kaldırıldı).
   belgeden takvime ("all except 2", "undo"), brifing, mail eki.
 - Yerel model ve Groq ajanı kullanıcının dilinde cevap verir. Yerel modelin "I couldn't find" cevabı da ret
   sayılır ve soru Groq'a devredilir.
-- ⚙ Ayarlar → Konuşma dili: Otomatik / Türkçe / English. Sekme ve düğme adları Türkçe kalır.
+- ⚙ Ayarlar → Konuşma dili: Otomatik / Türkçe / English.
+- ⚙ Ayarlar → Arayüz dili: Türkçe / English. Sekmeler, düğmeler, pencereler, takvim ay ve gün adları, sohbet
+  geçmişi grupları ve sistem kontrolü bu dilde görünür; değişince Dodi tek tıkla yeniden başlar. Varsayılan Türkçe
+  (sistem dili İngilizce olsa da). Konuşma dilinden bağımsızdır: İngilizce arayüzde Türkçe yazarsan Türkçe cevap
+  gelir. Kodda yazılar Türkçe `_("...")` ile sarılı; İngilizceleri `dodi/arayuz/ceviri.py` → `EN` sözlüğünde.
+  `tests/test_ceviri.py` eksik çeviriyi, farklı `{yer tutucuyu}` ve `_()` dışında kalmış Türkçe yazıyı yakalar.
 
 ## Platform farkları
 - Windows: yuvarlak, şeffaf köşeli ikon (`-transparentcolor`), font Segoe UI.

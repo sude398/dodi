@@ -115,7 +115,7 @@ def sahteleri_kur():
     takvim_arayuzu.get_events_on_date = SahteArac(_gun)
     takvim.get_events_on_date = SahteArac(_gun)
     takvim.etkinlik_ekle = _etkinlik_ekle
-    hava.havayi_getir = lambda sehir, key: {"basarili": True, "sehir": sehir, "sicaklik": 9.2, "hissedilen": 6.1,
+    hava.havayi_getir = lambda sehir, key, dil="tr": {"basarili": True, "sehir": sehir, "sicaklik": 9.2, "hissedilen": 6.1,
                                              "durum": "Parçalı bulutlu"}
     groqa = []
     beyin._ajan_cevabi = lambda q: groqa.append(q) or "(demo: Groq kapalı)"

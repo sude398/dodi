@@ -121,6 +121,7 @@ MESAJLAR = {
                          "görebilir, taşıyabilir ya da silebilirsin.)",
                          "🧠 Added to my memory ({proje}): {metin}\n(Stored on this computer; see, move or delete "
                          "it in ⚙ Settings → Memory.)"),
+    "hafiza_genel": ("Genel", "General"),
     "hafiza_bos": ("Hafızamda henüz bir şey yok. \"hatırla: ...\" diyerek ekleyebilirsin.",
                    "My memory is empty. Say \"remember: ...\" to add something."),
     "hafiza_proje_bos": ("\"{proje}\" projesi için hatırladığım bir şey yok.",

@@ -13,6 +13,7 @@ from PIL import Image, ImageOps, ImageDraw
 
 from dodi import rag, guvenlik, dosya_bulucu, dil
 from dodi.yollar import VARLIK_DIR
+from dodi.arayuz.ceviri import _
 from dodi.arayuz.tema import (ACCENT_COLOR, ACCENT_YAZI, APP_BG_COLOR, BORDER, HOVER, SAYFA_BG,
                               TEXT_COLOR, TEXT_LIGHT, WHITE_CARD, temayi_uygula)
 from dodi.arayuz.ayarlar import AyarlarMixin
@@ -138,6 +139,14 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
                 pass
         self.destroy()
 
+    def yeniden_baslat(self):
+        """Dodi'yi aynı Python ile baştan açar (arayüz dili değişince)."""
+        import sys
+        from dodi.yollar import KOK
+        self.kapat()
+        os.chdir(KOK)
+        os.execv(sys.executable, [sys.executable, "-m", "dodi"])
+
     def _pencere_ikonu_kur(self):
         try:
             img = Image.open(self.icon_path).convert("RGBA").resize((64, 64), Image.Resampling.LANCZOS)
@@ -207,7 +216,7 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         title_frame.pack(side="left", padx=10)
         
         ctk.CTkLabel(title_frame, text="dodi", font=("Arial", 16, "bold"), text_color=TEXT_COLOR).pack(anchor="w")
-        ctk.CTkLabel(title_frame, text="Kişisel asistanın", font=("Arial", 11), text_color=TEXT_LIGHT).pack(anchor="w")
+        ctk.CTkLabel(title_frame, text=_("Kişisel asistanın"), font=("Arial", 11), text_color=TEXT_LIGHT).pack(anchor="w")
         
         ctk.CTkButton(self.header_frame, text="⚙", width=30, height=30, fg_color="transparent", hover_color=HOVER,
                       text_color=TEXT_COLOR, corner_radius=15, command=self.ayarlar_ac).pack(side="right")
@@ -217,7 +226,7 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
                                           corner_radius=12, height=32, cursor="hand2")
         self.weather_frame.pack(side="right", padx=(0, 10))
         
-        self.top_weather_label = ctk.CTkLabel(self.weather_frame, text="⛅ Yükleniyor...", font=("Arial", 11, "bold"), text_color=TEXT_COLOR, cursor="hand2")
+        self.top_weather_label = ctk.CTkLabel(self.weather_frame, text=_("⛅ Yükleniyor..."), font=("Arial", 11, "bold"), text_color=TEXT_COLOR, cursor="hand2")
         self.top_weather_label.pack(padx=12, pady=4)
         
         # Hem yazıya hem de arka planındaki çerçeveye tıklama özelliğini bağlıyoruz (bind)
@@ -239,7 +248,7 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         self.init_docs_ui()
 
     def setup_tabs(self):
-        tab_names = [("💬 Sohbet", "Chat"), ("🗓 Takvim", "Calendar"), ("📄 Notlar", "Notes"), ("✉ Mail", "Mail"), ("📚 Belgeler", "Docs")]
+        tab_names = [(_("💬 Sohbet"), "Chat"), (_("🗓 Takvim"), "Calendar"), (_("📄 Notlar"), "Notes"), (_("✉ Mail"), "Mail"), (_("📚 Belgeler"), "Docs")]
         for display_name, internal_name in tab_names:
             btn = ctk.CTkButton(
                 self.nav_frame, text=display_name, fg_color="transparent", text_color=TEXT_COLOR,

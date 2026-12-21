@@ -6,11 +6,15 @@ import customtkinter as ctk
 
 from dodi import mail_ekleri
 from dodi.araclar.gmail import get_emails_by_filter, mark_as_read, send_email, toggle_mail_star, trash_email
+from dodi.arayuz.ceviri import _
 from dodi.arayuz.tema import (ACCENT_COLOR, BASARI, BORDER, HOVER, KART_HOVER, MAIL_KATEGORI, SECILI,
                               SECILI_HOVER, SOLUK_YAZI, TAB_BG_INACTIVE, TEHLIKE, TEXT_COLOR, TEXT_LIGHT,
                               UI_FONT, WHITE_CARD, YILDIZ)
 
 log = logging.getLogger(__name__)
+
+
+MAIL_SEKMELERI = ("Tümü", "Okunmamış", "Yıldızlı")     # kodda Türkçe anahtarlar; ekranda arayüz dilinde
 
 
 class MailMixin:
@@ -23,7 +27,7 @@ class MailMixin:
         # vardır - mail içeriğinde "hata" kelimesi geçmesiyle (ör. "sistemde bir
         # hata oluştu" gibi bir e-posta metni) karışmasın diye önce buna bakıyoruz.
         if "===DODI_MAIL_AYIRICI===" not in raw:
-            mesaj = "📭 Mail bulunamadı." if "bulunmuyor" in raw else f"⚠️ {raw.strip()}"
+            mesaj = _("📭 Mail bulunamadı.") if "bulunmuyor" in raw else f"⚠️ {raw.strip()}"
             ctk.CTkLabel(self.mail_scroll, text=mesaj, font=("Arial", 12, "italic")).pack(pady=20)
             return
 
@@ -37,10 +41,10 @@ class MailMixin:
             lines = block.splitlines()
             mail_id = None
             tarih = ""
-            gonderen = "Bilinmiyor"
+            gonderen = _("Bilinmiyor")
             mail_adres = ""
-            konu = "Konu Yok"
-            icerik = "İçerik bulunamadı"
+            konu = _("Konu Yok")
+            icerik = _("İçerik bulunamadı")
             okunmamis_durum = False
             yildizli_durum = False
             ek_durum = False
@@ -75,7 +79,7 @@ class MailMixin:
 
             # Kartı sadece bir kez ve parametre sırasına göre oluşturuyoruz
             if mail_id:
-                secili_sekme = self.mail_tabs.get() if hasattr(self, 'mail_tabs') else "Okunmamış"
+                secili_sekme = self._mail_sekmesi() if hasattr(self, 'mail_tabs') else "Okunmamış"
                 # Eğer "Yıldızlı" sekmesindeysek, kartın yıldızı sarı yansın
                 is_starred_tab = (secili_sekme != "Okunmamış")
                 self.create_mail_card(
@@ -248,10 +252,10 @@ class MailMixin:
                     try:
                         s = mail_ekleri.maili_belgelere_ekle(mid)
                         ekler = [d for d in s["dosyalar"] if d != "mail.md"]
-                        mesaj = f"📎 Belgelere eklendi: {s['konu']}" + (f" ({', '.join(ekler)})" if ekler else "")
+                        mesaj = _("📎 Belgelere eklendi: {konu}").format(konu=s['konu']) + (f" ({', '.join(ekler)})" if ekler else "")
                         self.after(0, lambda: b.configure(text="✅"))
                     except Exception as e:
-                        mesaj = f"❌ Mail belgelere eklenemedi: {e}"
+                        mesaj = _("❌ Mail belgelere eklenemedi: {e}").format(e=e)
                         self.after(0, lambda: b.configure(state="normal", text="📎"))
                     self.after(0, lambda: (self.add_message(mesaj), self.docs_listeyi_yenile()))
                 threading.Thread(target=calis, daemon=True).start()
@@ -293,7 +297,7 @@ class MailMixin:
         badge_bg, badge_text = MAIL_KATEGORI.get(kategori, MAIL_KATEGORI["Diğer"])
         badge = ctk.CTkLabel(
             container,
-            text=kategori,
+            text=_(kategori),
             fg_color=badge_bg,
             text_color=badge_text,
             corner_radius=12,
@@ -375,7 +379,7 @@ class MailMixin:
             
         # 2. Ekrana "Yükleniyor" animasyonu/yazısı ekle
         loading = ctk.CTkLabel(
-            self.mail_scroll, text="⏳ Mailler yükleniyor...",
+            self.mail_scroll, text=_("⏳ Mailler yükleniyor..."),
             font=("Arial", 11, "italic"), text_color=TEXT_LIGHT, anchor="w"
         )
         loading.pack(fill="x", pady=10)
@@ -389,7 +393,7 @@ class MailMixin:
                 
                 # Sekme butonunun değerini alıyoruz ("Tümü", "Okunmamış", "Yıldızlı")
                 if hasattr(app, 'mail_tabs'):
-                    secili_sekme = app.mail_tabs.get()
+                    secili_sekme = app._mail_sekmesi()
                 else:
                     secili_sekme = "Tümü" # Varsayılan artık Tümü oldu
                 
@@ -413,7 +417,7 @@ class MailMixin:
                 
             except Exception as e:
                 hata_mesaji = str(e)
-                app.after(0, lambda: loading.configure(text=f"Hata: {hata_mesaji}", text_color=TEHLIKE))
+                app.after(0, lambda: loading.configure(text=_("Hata: {e}").format(e=hata_mesaji), text_color=TEHLIKE))
 
         # Thread'i başlat
         threading.Thread(target=fetch, daemon=True).start()
@@ -437,7 +441,7 @@ class MailMixin:
 
         self.mail_title = ctk.CTkLabel(
             top,
-            text="📥 Gelen Kutusu",
+            text=_("📥 Gelen Kutusu"),
             font=("Arial",18,"bold"),
             text_color=TEXT_COLOR
         )
@@ -486,7 +490,7 @@ class MailMixin:
 
         self.mail_search = ctk.CTkEntry(
             search_frame,
-            placeholder_text="🔍  Maillerde ara...",
+            placeholder_text=_("🔍  Maillerde ara..."),
             border_width=0,
             fg_color="transparent",
             text_color=TEXT_COLOR
@@ -502,7 +506,7 @@ class MailMixin:
 
         self.mail_tabs = ctk.CTkSegmentedButton(
             self.mail_frame,
-            values=["Tümü", "Okunmamış", "Yıldızlı"],
+            values=[_(k) for k in MAIL_SEKMELERI],
 
             fg_color=TAB_BG_INACTIVE,            # arkaplan
             selected_color=SECILI,      # seçili
@@ -515,7 +519,7 @@ class MailMixin:
 
             command=self._tab_degisti
         )
-        self.mail_tabs.set("Tümü")
+        self.mail_tabs.set(_("Tümü"))
         self.mail_tabs.pack(fill="x", pady=(0,12))
 
         ####################################################
@@ -534,6 +538,11 @@ class MailMixin:
         )
 
         self._load_mails()
+
+    def _mail_sekmesi(self):
+        """Seçili sekmenin Türkçe anahtarı ("Tümü", "Okunmamış", "Yıldızlı"), arayüz dili ne olursa olsun."""
+        gorunen = self.mail_tabs.get()
+        return next((k for k in MAIL_SEKMELERI if _(k) == gorunen), gorunen)
 
     def _tab_degisti(self, secilen_sekme):
         # Sekme değişince eski mailleri temizleyip yenilerini yükle
@@ -569,27 +578,27 @@ class MailMixin:
 
     def show_mail_details(self, display_name, mail_addr, konu):
         detay_penceresi = ctk.CTkToplevel(self)
-        detay_penceresi.title("Mail Detayı")
+        detay_penceresi.title(_("Mail Detayı"))
         detay_penceresi.geometry("400x300")
         detay_penceresi.attributes("-topmost", True)
-        ctk.CTkLabel(detay_penceresi, text=f"Kimden:\n{display_name} <{mail_addr}>", font=("Arial", 14, "bold"), justify="left").pack(pady=15, padx=20, anchor="w")
-        ctk.CTkLabel(detay_penceresi, text=f"Konu:\n{konu}", font=("Arial", 14), justify="left", wraplength=350).pack(pady=10, padx=20, anchor="w")
+        ctk.CTkLabel(detay_penceresi, text=_("Kimden:\n{kimden}").format(kimden=f"{display_name} <{mail_addr}>"), font=("Arial", 14, "bold"), justify="left").pack(pady=15, padx=20, anchor="w")
+        ctk.CTkLabel(detay_penceresi, text=_("Konu:\n{konu}").format(konu=konu), font=("Arial", 14), justify="left", wraplength=350).pack(pady=10, padx=20, anchor="w")
 
     def open_new_mail_window(self):
         yeni_mail_win = ctk.CTkToplevel(self)
-        yeni_mail_win.title("Yeni Mail Gönder")
+        yeni_mail_win.title(_("Yeni Mail Gönder"))
         yeni_mail_win.geometry("450x400")
         yeni_mail_win.attributes("-topmost", True)
 
-        ctk.CTkLabel(yeni_mail_win, text="Kime (E-posta):", font=("Arial", 13, "bold")).pack(pady=(15,0), padx=20, anchor="w")
+        ctk.CTkLabel(yeni_mail_win, text=_("Kime (E-posta):"), font=("Arial", 13, "bold")).pack(pady=(15,0), padx=20, anchor="w")
         entry_kime = ctk.CTkEntry(yeni_mail_win, width=400, font=("Arial", 13))
         entry_kime.pack(pady=5, padx=20)
 
-        ctk.CTkLabel(yeni_mail_win, text="Konu:", font=("Arial", 13, "bold")).pack(pady=(10,0), padx=20, anchor="w")
+        ctk.CTkLabel(yeni_mail_win, text=_("Konu:"), font=("Arial", 13, "bold")).pack(pady=(10,0), padx=20, anchor="w")
         entry_konu = ctk.CTkEntry(yeni_mail_win, width=400, font=("Arial", 13))
         entry_konu.pack(pady=5, padx=20)
 
-        ctk.CTkLabel(yeni_mail_win, text="İçerik:", font=("Arial", 13, "bold")).pack(pady=(10,0), padx=20, anchor="w")
+        ctk.CTkLabel(yeni_mail_win, text=_("İçerik:"), font=("Arial", 13, "bold")).pack(pady=(10,0), padx=20, anchor="w")
         txt_icerik = ctk.CTkTextbox(yeni_mail_win, width=400, height=120, font=("Arial", 13))
         txt_icerik.pack(pady=5, padx=20)
 
@@ -597,17 +606,17 @@ class MailMixin:
             kime = entry_kime.get()
             konu = entry_konu.get()
             icerik = txt_icerik.get("1.0", "end-1c")
-            btn_gonder.configure(text="Gönderiliyor...", state="disabled")
+            btn_gonder.configure(text=_("Gönderiliyor..."), state="disabled")
 
             def arka_plan_gonderimi():
                 try:
                     sonuc = send_email.invoke({"kime": kime, "konu": konu, "icerik": icerik})
-                    self.after(0, lambda: btn_gonder.configure(text="Başarılı!", text_color=BASARI))
+                    self.after(0, lambda: btn_gonder.configure(text=_("Başarılı!"), text_color=BASARI))
                     self.after(1500, yeni_mail_win.destroy) 
                 except Exception as e:
                     err_msg = str(e)
-                    self.after(0, lambda: btn_gonder.configure(text=f"Hata: {err_msg}", text_color=TEHLIKE, state="normal"))
+                    self.after(0, lambda: btn_gonder.configure(text=_("Hata: {e}").format(e=err_msg), text_color=TEHLIKE, state="normal"))
             threading.Thread(target=arka_plan_gonderimi, daemon=True).start()
 
-        btn_gonder = ctk.CTkButton(yeni_mail_win, text="Gönder", font=("Arial", 14, "bold"), command=gonder)
+        btn_gonder = ctk.CTkButton(yeni_mail_win, text=_("Gönder"), font=("Arial", 14, "bold"), command=gonder)
         btn_gonder.pack(pady=15)
