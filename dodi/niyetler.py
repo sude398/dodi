@@ -22,7 +22,7 @@ from functools import cached_property
 from typing import Any, Callable, Iterator
 
 from dodi import (rag, hatirlatma, mail_ekleri, brifing, dosya_bulucu, belgeden_takvime, karsilastir, son_dosyalar,
-                  hafiza)
+                  hafiza, sohbetler)
 from dodi.dil import m
 from dodi.oturum import Oturum
 
@@ -222,6 +222,66 @@ def _hafiza_onay(i, veri):
         return
     k = hafiza.ekle(oneri["metin"], oneri["proje"])
     yield m("hafiza_kaydettim", proje=_proje_adi(k["proje"]), metin=k["metin"])
+
+
+# ---------------------------------------------------------------- geçmiş sohbetler
+# Katlanmış metinde: "konuşmuştuk", "bahsetmiştik", "sana sormuştum", "geçen sohbetimizde", "did we talk about"
+_SOHBET_ARA = re.compile(
+    r"\b(konus(tuk|mustuk|tugumuz\w*|tuklarimiz\w*|mustum|mus\s*tuk)|bahset(tik|mistik|tigimiz\w*|mistim|tigim\w*)|"
+    r"sor(mustum|mustuk|dugum\w*)|(de|soyle)mistim|sana\s+(sordum|dedim|soyledim)|"
+    r"(gecmis|onceki|eski|gecen)\s+(sohbet|konusma)\w*|sohbet(imiz|lerimiz)\w*|konusma(miz|larimiz)\w*)|"
+    r"\b(did\s+we\s+(talk|chat|discuss)|we\s+(talked|discussed|chatted)|i\s+(asked|told)\s+you|"
+    r"(past|previous|earlier|old|last)\s+(chats?|conversations?)|our\s+(chats?|conversations?))\b")
+_SOHBET_DOLGU = re.compile(r"^(konus\w*|bahset\w*|sohbet\w*|sor\w*|de(dim|mistim|digim)\w*|soyle\w*|ne|neler|"
+                           r"nelerden|hakkinda|ile|seninle|sana|biz|bizim|mi|mu|miydi|muydu|neydi|sey\w*|gecmis\w*|"
+                           r"onceki|eski|konu\w*|ilgili|uzerine|talk\w*|chat\w*|discuss\w*|conversations?|asked|"
+                           r"told|you|we|our|about|did|what|regarding|the|any|anything|ago|earlier|previous|past|old|"
+                           r"tell|remind|me|i|did|do)$")
+
+
+def sohbet_ara_kelimeleri(metin):
+    """Konuyu anlatan kelimeler: zaman, soru ve "konuşmak" kelimeleri çıkarılır ("geçen hafta dişçi hakkında ne
+    konuşmuştuk?" → ["disci"])."""
+    return [w for w in dosya_bulucu._icerik_kelimeleri(metin) if len(w) >= 3 and not _SOHBET_DOLGU.match(w)
+            and not son_dosyalar._SON_DOLGU.match(w)]
+
+
+@yol("sohbet_ara", {"geçen hafta dişçi hakkında ne konuşmuştuk?": "sohbet_ara",
+                    "kira konusunu daha önce konuşmuştuk": "sohbet_ara",
+                    "sana dün tez hakkında ne sormuştum?": "sohbet_ara",
+                    "geçmiş sohbetlerimizde staj geçiyor mu?": "sohbet_ara",
+                    "what did we talk about yesterday?": "sohbet_ara",
+                    "did we discuss the lease?": "sohbet_ara"})
+def _sohbet_ara(i):
+    """Geçmiş sohbetlerde arama: "geçen hafta X hakkında ne konuşmuştuk?" (yerel, Groq'a gitmez)."""
+    if _SOHBET_ARA.search(dosya_bulucu.katla(i.metin)):
+        return "sohbet_ara", None
+    return None
+
+
+@isleyici("sohbet_ara")
+def _sohbet_ara_cevap(i, _):
+    if not sohbetler.acik_mi():
+        yield m("sohbet_ara_kapali")
+        return
+    zaman = son_dosyalar.aralik(i.metin)
+    bas, son, etiket = zaman if zaman else (None, None, "")
+    sonuc = sohbetler.ara(sohbet_ara_kelimeleri(i.metin), bas, son, haric=sohbetler.aktif)
+    aralik = f" ({etiket})" if etiket else ""
+    if not sonuc:
+        yield m("sohbet_ara_yok", aralik=aralik)
+        return
+    def kisa(t, n=140):
+        t = re.sub(r"\s+", " ", t).strip()
+        return t if len(t) <= n else t[:n - 1].rstrip() + "…"
+    satirlar = [m("sohbet_ara_baslik", aralik=aralik)]
+    for s in sonuc:
+        baslik = "" if s["soru"].startswith(s["baslik"].rstrip("…")) else f" · {s['baslik']}"
+        satirlar.append(f"\n• {son_dosyalar.zaman_yazisi(s['zaman'])}{baslik}\n"
+                        f"   {m('sohbet_ara_sen')}: “{kisa(s['soru'])}”" +
+                        (f"\n   dodi: “{kisa(s['cevap'])}”" if s["cevap"] else ""))
+        rag.son_kaynaklar.append({"dosya": s["baslik"], "konum": "", "yol": None, "sohbet": s["id"]})
+    yield "\n".join(satirlar) + "\n" + m("sohbet_ara_ipucu")
 
 
 # ---------------------------------------------------------------- hatırlatmalar

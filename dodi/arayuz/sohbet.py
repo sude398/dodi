@@ -132,6 +132,7 @@ class SohbetMixin:
     def cevap_baslat(self, text, gosterilen, akis=None):
         """Kullanıcının mesajını sohbet geçmişine yazar ve cevabı arka planda başlatır (ana iş parçacığından)."""
         kimlik = self._gecmise_yaz("user", gosterilen)
+        sohbetler.aktif = kimlik or self.aktif_sohbet      # "ne konuşmuştuk?" araması bu sohbeti atlasın
         threading.Thread(target=self.process_response, args=(text,), kwargs={"akis": akis, "kimlik": kimlik},
                          daemon=True).start()
 
@@ -193,7 +194,7 @@ class SohbetMixin:
         for k in kaynaklar[:6]:
             etiket = k["dosya"] + (f" · {k['konum']}" if k["konum"] else "")
             if len(etiket) > 48: etiket = etiket[:45] + "…"
-            ctk.CTkButton(satir, text=f"↗ {etiket}", height=24, corner_radius=12, font=("Arial", 11),
+            ctk.CTkButton(satir, text=("💬 " if k.get("sohbet") else "↗ ") + etiket, height=24, corner_radius=12, font=("Arial", 11),
                           fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_width=1, border_color=BORDER,
                           hover_color=TAB_BG_INACTIVE,
                           command=lambda k=k: self._kaynak_ac(k)).pack(side="left", padx=(0, 5))
@@ -211,6 +212,14 @@ class SohbetMixin:
             self.add_message(_("❌ Klasör açılamadı: {e}").format(e=e))
 
     def _kaynak_ac(self, k):
+        if k.get("sohbet"):                           # geçmiş sohbet araması: o sohbeti aç
+            try:
+                sohbetler.yukle(k["sohbet"])
+            except (KeyError, ValueError):
+                self.add_message(_("❌ Bu sohbet artık yok."))
+                return
+            self.sohbet_ac(k["sohbet"])
+            return
         try:
             sonuc = kaynak_ac.ac(k["yol"], k["konum"])
             if sonuc == "not":

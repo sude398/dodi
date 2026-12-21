@@ -278,9 +278,45 @@ def notlari_getir():
     return notlar
 
 
-def not_sil(yol):
-    if not yol.startswith(NOT_DIR + os.sep):
+def _not_mu(yol):
+    if not (yol.startswith(NOT_DIR + os.sep) and yol.endswith(".md")):
         raise ValueError("Bu bir not değil.")
+
+
+def not_guncelle(yol, metin):
+    """Kayıtlı notun metnini değiştirir (ilk satırdaki tarih ve dosya adı korunur) ve yeniden indeksler."""
+    _not_mu(yol)
+    metin = metin.strip()
+    if not metin:
+        raise ValueError("Not boş.")
+    with open(yol, encoding="utf-8") as f:
+        ilk = f.read().split("\n", 1)[0]
+    with open(yol, "w", encoding="utf-8") as f:
+        f.write(f"{ilk}\n{metin}\n")
+    try:
+        dosyalari_indeksle([yol])
+    except OllamaYok:
+        pass
+
+
+def _sabit_dosyasi():
+    return os.path.join(DATA_DIR, "not_sabitleri.json")
+
+
+def sabit_notlar():
+    """📌 sabitlenmiş notların dosya adları (var olanlar)."""
+    return {a for a in _json_oku(_sabit_dosyasi(), []) if os.path.exists(os.path.join(NOT_DIR, a))}
+
+
+def not_sabitle(yol, sabit=True):
+    _not_mu(yol)
+    adlar = sabit_notlar()
+    (adlar.add if sabit else adlar.discard)(os.path.basename(yol))
+    _json_yaz(_sabit_dosyasi(), sorted(adlar))
+
+
+def not_sil(yol):
+    _not_mu(yol)
     try:
         os.remove(yol)
     except FileNotFoundError:

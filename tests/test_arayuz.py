@@ -400,3 +400,51 @@ def test_ingilizce_arayuz(veri, monkeypatch):
     assert durum["sekme"] == "Okunmamış"
     for parca in ("Welcome to Dodi", "Interface language", "Conversation language", "🧠 Memory", "Start"):
         assert parca in durum["ayarlar"], parca
+
+
+def test_not_duzenle_ve_sabitle(veri, monkeypatch):
+    """Karta tıklayınca not defterinde açılır, Kaydet aynı notu günceller; 📌 sabitlenen not en üstte durur."""
+    import dodi.arayuz.mail as mail_arayuzu
+    import dodi.arayuz.takvim as takvim_arayuzu
+    from dodi import rag
+
+    monkeypatch.setenv("DODI_BRIFING", "0")
+    monkeypatch.setattr(mail_arayuzu, "get_emails_by_filter", Sahte(""))
+    monkeypatch.setattr(takvim_arayuzu, "get_events_on_date", Sahte([]))
+    monkeypatch.setattr(rag, "_gom", lambda m: [[0.1] * 8 for _ in m])
+    eski = rag.not_ekle("eski not: süt al")
+    rag.not_ekle("yeni not: kargo kodu 9911")
+    from dodi.arayuz.uygulama import DodiApp
+
+    app = DodiApp()
+    hatalar, durum = [], {}
+    app.report_callback_exception = lambda *a: hatalar.append("".join(traceback.format_exception(*a)))
+
+    def adim(gecikme, f):
+        def calis():
+            try:
+                f()
+            except Exception:
+                hatalar.append(traceback.format_exc())
+        app.after(gecikme, calis)
+
+    def duzenle():
+        app.show_tab("Notes")
+        app.not_duzenle(eski, "eski not: süt al")
+        durum["baslik"] = app._not_baslik.cget("text")
+        app.not_alani.insert("end", ", ekmek al")
+        app.not_kaydet()
+
+    adim(1200, duzenle)
+    adim(3000, lambda: app.not_sabitle(eski))
+    adim(3300, lambda: durum.update(kartlar=yazilar(app.notes_scroll), alan=app.not_metni()))
+    adim(3500, app.destroy)
+    app.mainloop()
+
+    assert not hatalar, "\n".join(hatalar)
+    assert durum["baslik"].startswith("✎")
+    metinler = [m for _, m in rag.notlari_getir()]
+    assert metinler == ["eski not: süt al, ekmek al", "yeni not: kargo kodu 9911"]     # yeni not açılmadı
+    assert durum["alan"] == ""
+    assert durum["kartlar"].index("ekmek al") < durum["kartlar"].index("kargo kodu")    # sabit olan önce
+    assert "📌" in durum["kartlar"]

@@ -142,3 +142,59 @@ def groq_gecmisi(kimlik, n=6):
     return [("user" if m["rol"] == "user" else "assistant", m["metin"][:2000]) for m in veri["mesajlar"][-n:]]
 
 
+
+
+# ---------------------------------------------------------------- geçmiş sohbetlerde arama
+aktif = None      # ekrandaki sohbetin kimliği (arayüz yazar); "ne konuşmuştuk?" araması bu sohbeti atlar
+
+
+def _kokler(kelimeler):
+    """Türkçe ekler için kaba kök: "dişçiye" → "disci" (katlanmış, en çok 5 harf; kısa kelimeler olduğu gibi)."""
+    return [k[:5] if len(k) > 5 else k for k in kelimeler]
+
+
+def _eslesen(metin, kokler):
+    from dodi.dosya_bulucu import katla
+    kelimeler = re.findall(r"[0-9a-z]+", katla(metin))
+    return sum(1 for kok in kokler if any(w.startswith(kok) for w in kelimeler))
+
+
+def ara(kelimeler, baslangic=None, bitis=None, haric=None, n=5):
+    """Geçmiş sohbetlerde arar (yerel; hiçbir şey dışarı gitmez).
+    kelimeler: konuyu anlatan katlanmış kelimeler (boşsa zaman aralığındaki sohbetler listelenir).
+    baslangic/bitis: datetime; mesajın zamanı bu aralıkta olmalı. haric: atlanacak sohbet kimliği.
+    [{id, baslik, zaman (datetime), soru, cevap, skor}] en iyi eşleşen, sonra en yeni önce."""
+    kokler = _kokler(kelimeler)
+    try:
+        adlar = os.listdir(klasor())
+    except FileNotFoundError:
+        return []
+    sonuc = []
+    for ad in adlar:
+        if not ad.endswith(".json") or ad[:-5] == haric:
+            continue
+        veri = rag._json_oku(os.path.join(klasor(), ad), None)
+        if not veri or not veri.get("mesajlar"):
+            continue
+        en_iyi = None
+        mesajlar = veri["mesajlar"]
+        for i, msj in enumerate(mesajlar):
+            zaman = datetime.fromisoformat(msj.get("zaman") or veri["guncelleme"])
+            if (baslangic and zaman < baslangic) or (bitis and zaman >= bitis):
+                continue
+            skor = _eslesen(msj["metin"], kokler) if kokler else 1
+            if kokler and skor == 0:
+                continue
+            # kullanıcının sorusu ve Dodi'nin cevabı birlikte gösterilir
+            soru_i = i if msj["rol"] == "user" else max((j for j in range(i, -1, -1) if mesajlar[j]["rol"] == "user"),
+                                                         default=i)
+            cevap = next((mesajlar[j]["metin"] for j in range(soru_i + 1, len(mesajlar))
+                          if mesajlar[j]["rol"] == "dodi"), "")
+            aday = {"id": veri["id"], "baslik": veri["baslik"], "zaman": zaman, "soru": mesajlar[soru_i]["metin"],
+                    "cevap": cevap, "skor": skor}
+            if en_iyi is None or skor > en_iyi["skor"]:
+                en_iyi = aday
+        if en_iyi:
+            sonuc.append(en_iyi)
+    sonuc.sort(key=lambda s: (-s["skor"], -s["zaman"].timestamp()))
+    return sonuc[:n]

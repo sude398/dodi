@@ -132,6 +132,15 @@ MESAJLAR = {
     "hafiza_oneri": ("\n\n💡 Bunu hafızama ekleyeyim mi? “{metin}” ({proje})  (evet / hayır)",
                      "\n\n💡 Shall I remember this? “{metin}” ({proje})  (yes / no)"),
     "hafiza_vazgectim": ("Tamam, hafızama eklemedim.", "Okay, I won't remember it."),
+    # ---- geçmiş sohbetler
+    "sohbet_ara_baslik": ("💬 Geçmiş sohbetlerde buldum{aralik}:", "💬 Here's what I found in our past chats{aralik}:"),
+    "sohbet_ara_yok": ("💬 Geçmiş sohbetlerde bununla ilgili bir şey bulamadım{aralik}.",
+                       "💬 I couldn't find anything about this in our past chats{aralik}."),
+    "sohbet_ara_kapali": ("💬 Sohbet kaydı kapalı, geçmiş sohbetlere bakamıyorum. (⚙ Ayarlar → Sohbet geçmişi)",
+                          "💬 Chat history is off, so I can't look at past chats. (⚙ Settings → Chat history)"),
+    "sohbet_ara_sen": ("sen", "you"),
+    "sohbet_ara_ipucu": ("\nAşağıdan sohbeti açıp kaldığın yerden devam edebilirsin.",
+                         "\nOpen a chat below to continue where you left off."),
     # ---- notlar
     "not_aldim": ("📝 Not aldım: {metin}\n(Sadece bu bilgisayarda saklanıyor; sonra \"notlarımda ... var mı?\" diye sorabilirsin.)",
                   "📝 Noted: {metin}\n(Stored only on this computer; later you can ask \"is there ... in my notes?\")"),

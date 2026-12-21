@@ -20,10 +20,15 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
   boyu). Başlıktaki – yazı alanını gizler, □ büyütür, ✕ temizler (Ctrl+Z geri getirir).
   Her not bilgisayarda ayrı bir `.md` dosyasıdır; 📂 Klasör düğmesi (ya da Dosya → Notlar klasörünü aç) o
   klasörü dosya yöneticisinde açar. Renkler bordo ve beyaz.
+  Bir nota (ya da ✎ düzenle'ye) tıklayınca not defterinde açılır; 💾 Kaydet aynı notu günceller, ✕ vazgeçer.
+  📌 sabitle ile not listenin en üstünde durur (dodi_data/not_sabitleri.json).
 - **Sohbet geçmişi:** her sohbet `dodi_data/sohbetler/` içinde saklanır (Ayarlar'dan kapatılabilir). Sohbet
   sekmesindeki ☰ Geçmiş yan paneli açar: tarihe göre gruplu liste, arama (başlıkta ve mesajlarda), 🗑 iki tıkla
   silme. Eski bir sohbet açılınca mesajlar geri gelir ve devam edilebilir; Groq o sohbetin son 6 mesajını bilir.
   ＋ Yeni sohbet ekranı ve sohbetin kısa süreli hafızasını sıfırlar.
+  Sohbette "geçen hafta dişçi hakkında ne konuşmuştuk?", "did we discuss the lease?" gibi sorular eski
+  sohbetlerde yerel olarak aranır (zaman aralığı ve konu kelimeleri; o anki sohbet atlanır). Sonuçların altındaki
+  💬 düğmesi o sohbeti açar. Bu arama Groq'a gitmez.
 - **Hafıza:** Dodi'nin senin hakkında hatırladıkları; notlardan farkı, Dodi'nin cevap verirken kendiliğinden kullanması.
   - Kaydetme: `hatırla: kahvemi sütsüz içerim`, `Dodi projesi için hatırla: ikon kuzu`, `remember: I prefer short answers`.
     Sohbette kalıcı bir bilgi geçerse ("ben vejetaryenim, ne pişireyim?") cevabın sonunda yerel model

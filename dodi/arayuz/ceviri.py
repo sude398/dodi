@@ -94,6 +94,7 @@ EN = {
     "Eşleşen sohbet yok.": "No matching chats.",
     "Henüz kayıtlı sohbet yok.": "No saved chats yet.",
     "sil?": "delete?",
+    "❌ Bu sohbet artık yok.": "❌ This chat no longer exists.",
     "Bugün": "Today", "Dün": "Yesterday", "Son 7 gün": "Last 7 days", "Son 30 gün": "Last 30 days",
     "ör. cuma 14'te dişçi · kira sözleşmem nerede?": "e.g. dentist Friday at 2pm · where is my lease?",
     # ---- ses
@@ -154,7 +155,9 @@ EN = {
     "Boş not kaydedilmez.": "An empty note isn't saved.",
     "✗ Kaydedilemedi: {e}": "✗ Couldn't save: {e}",
     "✓ Bilgisayara kaydedildi (📂)": "✓ Saved on this computer (📂)",
-    "Notlar klasörünü aç": "Open notes folder", "📂 Klasör": "📂 Folder",
+    "Notlar klasörünü aç": "Open notes folder",
+    "Düzenleniyor · ✕ vazgeç": "Editing · ✕ cancel",
+    "✓ Güncellendi.": "✓ Updated.", "✎ düzenle": "✎ edit", "📌 sabitle": "📌 pin", "çöz": "unpin", "📂 Klasör": "📂 Folder",
     "✗ Klasör açılamadı: {e}": "✗ Couldn't open the folder: {e}",
     "⏰ hatırlatmalar ({n})": "⏰ reminders ({n})",
     "Henüz not yok. Yukarıya yaz, 💾 Kaydet'e bas.": "No notes yet. Write above and press 💾 Save.",

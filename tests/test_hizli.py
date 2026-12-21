@@ -323,3 +323,21 @@ def test_ret_cevabi(cevap, ret):
 def test_atifli_ret_de_groqa_duser(beyin, monkeypatch):
     _sahte_belge(monkeypatch, beyin, ["Belgelerinde bununla ilgili bir bilgi bulamadım. [1]", "\n\n📚 Kaynaklar:\n• a.md"])
     assert "".join(beyin.dodi_cevap_akisi("D vitamini eksikliği neden olur?")).endswith("(GROQ)")
+
+
+def test_not_guncelle_ve_sabitle(veri, monkeypatch):
+    from dodi import rag
+    monkeypatch.setattr(rag, "_gom", lambda m: [[0.1] * 8 for _ in m])
+    yol = rag.not_ekle("ilk hali")
+    with open(yol, encoding="utf-8") as f:
+        ilk_satir = f.readline()
+    rag.not_guncelle(yol, "ikinci hali")
+    with open(yol, encoding="utf-8") as f:
+        assert f.read() == ilk_satir + "ikinci hali\n"            # tarih satırı korunur
+    assert rag.notlari_getir() == [(yol, "ikinci hali")]
+    rag.not_sabitle(yol)
+    assert rag.sabit_notlar() == {os.path.basename(yol)}
+    rag.not_sil(yol)
+    assert rag.sabit_notlar() == set()                            # silinen not sabit listesinde görünmez
+    with pytest.raises(ValueError):
+        rag.not_guncelle("/etc/passwd", "x")

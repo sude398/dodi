@@ -4,6 +4,7 @@ Notlar kalıcıdır ve yerel RAG'de aranabilir ("dolap şifrem neydi?"). Pencere
 panodan, temizle), Düzenle (geri al, kes, kopyala...), Görünüm (yazı ve alan boyutu).
 """
 import logging
+import os
 import threading
 import tkinter as tk
 
@@ -182,8 +183,14 @@ class NotlarMixin:
 
     def _not_durum_yenile(self, mesaj=None):
         metin = self.not_metni()
-        self._not_baslik.configure(text=("*" if metin else "") + _("yeni_not.txt"))
-        self._not_durum.configure(text=mesaj or _("{n} karakter · Ctrl+S kaydeder").format(n=len(metin)))
+        duzenlenen = getattr(self, "_duzenlenen", None)
+        if duzenlenen:
+            self._not_baslik.configure(text="✎ " + rag.kaynak_adi(duzenlenen).removeprefix("📝 Not – "))
+            varsayilan = _("Düzenleniyor · ✕ vazgeç")
+        else:
+            self._not_baslik.configure(text=("*" if metin else "") + _("yeni_not.txt"))
+            varsayilan = _("{n} karakter · Ctrl+S kaydeder").format(n=len(metin))
+        self._not_durum.configure(text=mesaj or varsayilan)
 
     def not_kaydet(self):
         metin = self.not_metni()
@@ -191,10 +198,14 @@ class NotlarMixin:
             self._not_durum_yenile(_("Boş not kaydedilmez."))
             return
         self._not_kaydet_btn.configure(state="disabled", text="⏳")
+        duzenlenen = getattr(self, "_duzenlenen", None)
 
         def calis():
             try:
-                rag.not_ekle(metin)
+                if duzenlenen:
+                    rag.not_guncelle(duzenlenen, metin)
+                else:
+                    rag.not_ekle(metin)
                 hata = None
             except Exception as e:
                 log.warning("Not kaydedilemedi: %s", e)
@@ -207,7 +218,8 @@ class NotlarMixin:
                     return
                 self.not_alani.delete("1.0", "end")
                 self.not_alani.edit_reset()
-                self._not_durum_yenile(_("✓ Bilgisayara kaydedildi (📂)"))
+                self._duzenlenen = None
+                self._not_durum_yenile(_("✓ Güncellendi.") if duzenlenen else _("✓ Bilgisayara kaydedildi (📂)"))
                 if self.focus_get() is not self.not_alani._textbox:
                     self._not_ipucu_goster()
                 self.notes_yenile()
@@ -215,6 +227,7 @@ class NotlarMixin:
         threading.Thread(target=calis, daemon=True).start()
 
     def _not_temizle(self):
+        self._duzenlenen = None                       # düzenlemeden vazgeç: not dosyası değişmez
         self._not_ipucu_gizle()
         self.not_alani.delete("1.0", "end")          # Ctrl+Z ile geri gelir
         self._not_durum_yenile()
@@ -277,12 +290,15 @@ class NotlarMixin:
             ctk.CTkLabel(self.notes_scroll, text=_("Henüz not yok. Yukarıya yaz, 💾 Kaydet'e bas."),
                          font=("Arial", 12, "italic"), text_color=TEXT_LIGHT).pack(pady=20)
             return
-        for yol, metin in notlar[::-1]:
+        sabitler = rag.sabit_notlar()
+        sirali = sorted(notlar[::-1], key=lambda n: os.path.basename(n[0]) not in sabitler)   # 📌 önce, sonra yeni
+        for yol, metin in sirali:
             tarih = rag.kaynak_adi(yol).removeprefix("📝 Not – ")
             renk = NOT_RENKLERI[sum(map(ord, yol)) % len(NOT_RENKLERI)]
-            self.create_note_card(self.notes_scroll, "Not", metin, tarih, renk, yol)
+            self.create_note_card(self.notes_scroll, "Not", metin, tarih, renk, yol,
+                                  sabit=os.path.basename(yol) in sabitler)
 
-    def _mini_pencere(self, parent, baslik, renk, kapat=None):
+    def _mini_pencere(self, parent, baslik, renk, kapat=None, dugmeler=()):
         """Not kartı: not defterinin küçük kopyası (renkli başlık çubuğu + beyaz gövde). Gövde çerçevesini döner."""
         kart = ctk.CTkFrame(parent, fg_color=NOT_PENCERE, border_color=NOT_CERCEVE, border_width=2, corner_radius=3)
         kart.pack(fill="x", pady=(0, 10))
@@ -293,15 +309,48 @@ class NotlarMixin:
             x = ctk.CTkLabel(ust, text="✕", font=(YAZI_MONO, 13, "bold"), text_color=NOT_BASLIK_YAZI, cursor="hand2")
             x.pack(side="right", padx=8)
             x.bind("<Button-1>", lambda e: kapat(kart))
+        for yazi, komut in reversed(dugmeler):         # başlık çubuğunda ✕'in solunda küçük yazı düğmeleri
+            d = ctk.CTkLabel(ust, text=yazi, font=(YAZI_MONO, 11, "bold"), text_color=NOT_BASLIK_YAZI, cursor="hand2",
+                             corner_radius=2)
+            d.pack(side="right", padx=2)
+            d.bind("<Button-1>", lambda e, k=komut: k())
+            d.bind("<Enter>", lambda e, w=d: w.configure(fg_color=NOT_BASLIK_HOVER))
+            d.bind("<Leave>", lambda e, w=d: w.configure(fg_color="transparent"))
         govde = ctk.CTkFrame(kart, fg_color=WHITE_CARD, corner_radius=0)
         govde.pack(fill="x", padx=4, pady=(0, 4))
         return govde
 
-    def create_note_card(self, parent, title, body, date_str, bg_color, yol):
+    def create_note_card(self, parent, title, body, date_str, bg_color, yol, sabit=False):
         def sil(kart):
             kart.destroy()
+            if getattr(self, "_duzenlenen", None) == yol:
+                self._not_temizle()
             threading.Thread(target=lambda: rag.not_sil(yol), daemon=True).start()
-        govde = self._mini_pencere(parent, f"📄 {date_str}", bg_color, kapat=sil)
-        ctk.CTkLabel(govde, text=body if len(body) <= 400 else body[:397] + "…", font=("Arial", 12),
-                     text_color=TEXT_COLOR, justify="left", anchor="w", wraplength=450).pack(fill="x", padx=10,
-                                                                                            pady=8)
+        dugmeler = [(_("✎ düzenle"), lambda: self.not_duzenle(yol, body)),
+                    (_("çöz") if sabit else _("📌 sabitle"), lambda: self.not_sabitle(yol, not sabit))]
+        govde = self._mini_pencere(parent, ("📌 " if sabit else "📄 ") + date_str, bg_color, kapat=sil,
+                                   dugmeler=dugmeler)
+        yazi = ctk.CTkLabel(govde, text=body if len(body) <= 400 else body[:397] + "…", font=("Arial", 12),
+                            text_color=TEXT_COLOR, justify="left", anchor="w", wraplength=450, cursor="hand2")
+        yazi.pack(fill="x", padx=10, pady=8)
+        yazi.bind("<Button-1>", lambda e: self.not_duzenle(yol, body))
+
+    def not_duzenle(self, yol, metin):
+        """Kayıtlı notu not defterinde açar; 💾 Kaydet aynı notu günceller (yeni not açmaz)."""
+        if not self._not_govde.winfo_ismapped():
+            self._not_kucult()
+        self._not_ipucu_gizle()
+        self._duzenlenen = yol
+        self.not_alani.delete("1.0", "end")
+        self.not_alani.insert("1.0", metin)
+        self.not_alani.edit_reset()
+        self.not_alani.focus_set()
+        self._not_durum_yenile()
+
+    def not_sabitle(self, yol, sabit=True):
+        """📌: sabitlenen notlar listenin en üstünde durur."""
+        try:
+            rag.not_sabitle(yol, sabit)
+        except Exception as e:
+            self._not_durum_yenile(_("✗ Kaydedilemedi: {e}").format(e=e))
+        self.notes_yenile()
