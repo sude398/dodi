@@ -40,3 +40,13 @@ def test_portal_yoksa_zenity(linux, monkeypatch):
 def test_iptal_none_doner(linux, monkeypatch):
     monkeypatch.setattr(ds, "_portal", lambda *a: None)
     assert _bekle(lambda f: ds.klasor_sec(SahteTk(), "x", f)) is None
+
+
+def test_notlar_klasoru_acilir(tmp_path, monkeypatch):
+    """📂 Klasör: klasör yoksa oluşturulur ve sistemin dosya yöneticisiyle açılır."""
+    from dodi import kaynak_ac
+    acilan = []
+    monkeypatch.setattr(kaynak_ac, "_sistemle_ac", acilan.append)
+    hedef = tmp_path / "notlar"
+    kaynak_ac.klasoru_ac(str(hedef))
+    assert hedef.is_dir() and acilan == [str(hedef)]

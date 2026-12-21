@@ -153,7 +153,9 @@ EN = {
     "{n} karakter · Ctrl+S kaydeder": "{n} characters · Ctrl+S saves",
     "Boş not kaydedilmez.": "An empty note isn't saved.",
     "✗ Kaydedilemedi: {e}": "✗ Couldn't save: {e}",
-    "✓ Kaydedildi.": "✓ Saved.",
+    "✓ Bilgisayara kaydedildi (📂)": "✓ Saved on this computer (📂)",
+    "Notlar klasörünü aç": "Open notes folder", "📂 Klasör": "📂 Folder",
+    "✗ Klasör açılamadı: {e}": "✗ Couldn't open the folder: {e}",
     "⏰ hatırlatmalar ({n})": "⏰ reminders ({n})",
     "Henüz not yok. Yukarıya yaz, 💾 Kaydet'e bas.": "No notes yet. Write above and press 💾 Save.",
     # ---- hatırlatma penceresi

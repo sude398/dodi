@@ -60,6 +60,12 @@ def _sistemle_ac(hedef):
         _baslat(["open" if IS_MAC else "xdg-open", hedef])
 
 
+def klasoru_ac(yol):
+    """Klasörü dosya yöneticisinde açar (yoksa önce oluşturur)."""
+    os.makedirs(yol, exist_ok=True)
+    _sistemle_ac(os.path.normpath(yol))
+
+
 def klasorde_goster(yol):
     """Dosyanın klasörünü açar ve (mümkünse) dosyayı seçili gösterir."""
     yol = os.path.normpath(yol)

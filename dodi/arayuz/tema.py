@@ -44,16 +44,18 @@ MAIL_KATEGORI = {
     "Diğer": ("#F1E2E6", "#8E3B4F"),
 }
 # Notlar sekmesi: retro "not defteri penceresi" (pembe-lila başlık, mor çerçeve, beyaz kâğıt)
-NOT_PENCERE = "#F2B3CF"        # pencerenin pembe gövdesi
-NOT_CERCEVE = "#945C81"        # koyu mor dış çizgi
-NOT_BASLIK = "#E3A0D3"         # başlık çubuğu (lila)
-NOT_MENU = "#8E3B4F"           # menü çubuğu (bordo; eskiden canlı pembe #F19DBF)
-NOT_MENU_HOVER = "#74303F"
+NOT_PENCERE = "#FFFFFF"        # pencere gövdesi (beyaz)
+NOT_CERCEVE = "#8E3B4F"        # bordo dış çizgi
+NOT_BASLIK = "#8E3B4F"         # başlık çubuğu (bordo)
+NOT_BASLIK_YAZI = "#FFFFFF"    # bordo çubuklardaki yazı
+NOT_BASLIK_HOVER = "#74303F"
+NOT_MENU = "#74303F"           # menü çubuğu (koyu bordo)
+NOT_MENU_HOVER = "#5E2632"
 NOT_MENU_YAZI = "#FFFFFF"
-NOT_AYRAC = "#E095B8"
-NOT_MOR_YAZI = "#8C5687"       # başlık ve menü yazısı
-NOT_HOVER = "#F7C6DC"
-NOT_RENKLERI = ["#E3A0D3", "#E8B4C6", "#D8B0E3", "#F2B3CF"]   # not kartlarının başlık çubukları
+NOT_AYRAC = "#E8D3D9"
+NOT_MOR_YAZI = "#8E3B4F"       # beyaz zemindeki not yazıları (durum satırı, menü)
+NOT_HOVER = "#F1E2E6"          # beyaz düğmelerin üzerine gelince
+NOT_RENKLERI = ["#8E3B4F", "#7A3346", "#9C4A5D", "#74303F"]   # not kartlarının başlık çubukları (bordo tonları)
 NOT_KARTI = NOT_BASLIK
 YAZI_MONO = "DejaVu Sans Mono" if IS_LINUX else ("Consolas" if IS_WINDOWS else "Menlo")
 

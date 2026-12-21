@@ -16,8 +16,10 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
 - **Notlar:** `not al: spor salonu dolap şifresi 4821`, `notlarımı göster`, `son notumu sil`.
   Notes sekmesinde de görünür, `dodi_data/notlar/` içinde saklanır ve aranabilir ("dolap şifrem neydi?").
   Notlar sekmesinin üstünde retro bir not defteri penceresi var: yaz, 💾 Kaydet ya da Ctrl+S. Menüler: Dosya
-  (kaydet, panodan, temizle), Düzenle (geri al/yinele, kes/kopyala/yapıştır), Görünüm (Ctrl +/- yazı boyu, alan
+  (kaydet, panodan, notlar klasörünü aç, temizle), Düzenle (geri al/yinele, kes/kopyala/yapıştır), Görünüm (Ctrl +/- yazı boyu, alan
   boyu). Başlıktaki – yazı alanını gizler, □ büyütür, ✕ temizler (Ctrl+Z geri getirir).
+  Her not bilgisayarda ayrı bir `.md` dosyasıdır; 📂 Klasör düğmesi (ya da Dosya → Notlar klasörünü aç) o
+  klasörü dosya yöneticisinde açar. Renkler bordo ve beyaz.
 - **Sohbet geçmişi:** her sohbet `dodi_data/sohbetler/` içinde saklanır (Ayarlar'dan kapatılabilir). Sohbet
   sekmesindeki ☰ Geçmiş yan paneli açar: tarihe göre gruplu liste, arama (başlıkta ve mesajlarda), 🗑 iki tıkla
   silme. Eski bir sohbet açılınca mesajlar geri gelir ve devam edilebilir; Groq o sohbetin son 6 mesajını bilir.

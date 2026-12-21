@@ -10,10 +10,10 @@ import tkinter as tk
 import customtkinter as ctk
 from PIL import Image, ImageDraw
 
-from dodi import hatirlatma
-from dodi import rag
+from dodi import hatirlatma, kaynak_ac, rag
 from dodi.arayuz.ceviri import _
-from dodi.arayuz.tema import (NOT_AYRAC, NOT_BASLIK, NOT_CERCEVE, NOT_HOVER, NOT_MENU, NOT_MENU_HOVER,
+from dodi.arayuz.tema import (NOT_AYRAC, NOT_BASLIK, NOT_BASLIK_HOVER, NOT_BASLIK_YAZI, NOT_CERCEVE, NOT_HOVER,
+                              NOT_MENU, NOT_MENU_HOVER,
                               NOT_MENU_YAZI, NOT_MOR_YAZI, NOT_PENCERE,
                               NOT_RENKLERI, TEXT_COLOR, TEXT_LIGHT, WHITE_CARD, YAZI_MONO)
 
@@ -27,17 +27,17 @@ def _piksel_bilgisayar(boy=22):
     """Başlık çubuğundaki küçük pikselli bilgisayar ikonu (11x10 piksel, büyütülmüş)."""
     k = Image.new("RGBA", (11, 10), (0, 0, 0, 0))
     d = ImageDraw.Draw(k)
-    d.rectangle([0, 0, 10, 7], fill=NOT_CERCEVE)          # ekran çerçevesi
-    d.rectangle([1, 1, 9, 6], fill="#C9A3E6")              # ekran
-    d.rectangle([2, 2, 4, 3], fill="#E9D7F5")              # parıltı
-    d.rectangle([4, 8, 6, 8], fill=NOT_CERCEVE)           # ayak
-    d.rectangle([2, 9, 8, 9], fill=NOT_CERCEVE)
+    d.rectangle([0, 0, 10, 7], fill=NOT_BASLIK_YAZI)      # ekran çerçevesi (bordo çubukta beyaz)
+    d.rectangle([1, 1, 9, 6], fill=NOT_AYRAC)              # ekran
+    d.rectangle([2, 2, 4, 3], fill=NOT_BASLIK_YAZI)        # parıltı
+    d.rectangle([4, 8, 6, 8], fill=NOT_BASLIK_YAZI)       # ayak
+    d.rectangle([2, 9, 8, 9], fill=NOT_BASLIK_YAZI)
     buyuk = k.resize((boy, boy * 10 // 11), Image.NEAREST)
     return ctk.CTkImage(light_image=buyuk, dark_image=buyuk, size=buyuk.size)
 
 
 def _menu(parent, ogeler):
-    """Pembe, düz bir açılır menü; ogeler: [(etiket, komut, kısayol) | None (ayraç)]."""
+    """Beyaz, düz bir açılır menü; ogeler: [(etiket, komut, kısayol) | None (ayraç)]."""
     m = tk.Menu(parent, tearoff=0, bg=WHITE_CARD, fg=NOT_MOR_YAZI, activebackground=NOT_MENU,
                 activeforeground=WHITE_CARD, relief="flat", bd=1, font=(YAZI_MONO, 11))
     for oge in ogeler:
@@ -72,12 +72,12 @@ class NotlarMixin:
         baslik.pack(fill="x", padx=5, pady=(5, 0))
         ctk.CTkLabel(baslik, text="", image=_piksel_bilgisayar()).pack(side="left", padx=(8, 6), pady=4)
         self._not_baslik = ctk.CTkLabel(baslik, text=_("yeni_not.txt"), font=(YAZI_MONO, 15, "bold"),
-                                        text_color=NOT_MOR_YAZI)
+                                        text_color=NOT_BASLIK_YAZI)
         self._not_baslik.pack(side="left")
         for simge, komut in (("✕", self._not_temizle), ("□", self._not_alan_degistir), ("–", self._not_kucult)):
             b = ctk.CTkButton(baslik, text=simge, width=26, height=24, corner_radius=2, fg_color="transparent",
-                              hover_color=NOT_HOVER, text_color=NOT_MOR_YAZI, font=(YAZI_MONO, 15, "bold"),
-                              command=komut)
+                              hover_color=NOT_BASLIK_HOVER, text_color=NOT_BASLIK_YAZI,
+                              font=(YAZI_MONO, 15, "bold"), command=komut)
             b.pack(side="right", padx=(0, 4))
         ctk.CTkFrame(pencere, fg_color=NOT_AYRAC, corner_radius=0, height=3).pack(fill="x", padx=5)
 
@@ -88,7 +88,8 @@ class NotlarMixin:
         self._not_govde.pack(fill="x", padx=5, pady=(0, 5))
         menuler = {
             _("Dosya"): [(_("Kaydet"), self.not_kaydet, "Ctrl+S"), (_("Panodan not al"), lambda: self.pano_kaydet("not"), ""),
-                      None, (_("Temizle"), self._not_temizle, "")],
+                      (_("Notlar klasörünü aç"), self.notlar_klasorunu_ac, ""), None,
+                      (_("Temizle"), self._not_temizle, "")],
             _("Düzenle"): [(_("Geri al"), lambda: self._not_duzen("<<Undo>>"), "Ctrl+Z"),
                         (_("Yinele"), lambda: self._not_duzen("<<Redo>>"), "Ctrl+Y"), None,
                         (_("Kes"), lambda: self._not_duzen("<<Cut>>"), "Ctrl+X"),
@@ -116,7 +117,7 @@ class NotlarMixin:
         self.not_alani = ctk.CTkTextbox(kagit, height=ALAN_BOYLARI[self._not_alan_boyu], corner_radius=0,
                                         border_width=0, fg_color=WHITE_CARD, text_color=TEXT_COLOR, wrap="word",
                                         font=("Arial", YAZI_BOYLARI[self._not_yazi_boyu]), undo=True,
-                                        scrollbar_button_color=NOT_BASLIK, scrollbar_button_hover_color=NOT_AYRAC)
+                                        scrollbar_button_color=NOT_AYRAC, scrollbar_button_hover_color=NOT_BASLIK)
         self.not_alani.pack(fill="x", padx=2, pady=2)
         self._not_ipucu_goster()
         self.not_alani.bind("<FocusIn>", lambda e: self._not_ipucu_gizle())
@@ -133,11 +134,14 @@ class NotlarMixin:
         alt.pack(fill="x", pady=(5, 0))
         self._not_durum = ctk.CTkLabel(alt, text="", font=(YAZI_MONO, 11), text_color=NOT_MOR_YAZI)
         self._not_durum.pack(side="left", padx=(2, 0))
+        ctk.CTkButton(alt, text=_("📂 Klasör"), width=90, height=28, corner_radius=2, fg_color=WHITE_CARD,
+                      hover_color=NOT_HOVER, text_color=NOT_MOR_YAZI, border_color=NOT_CERCEVE, border_width=2,
+                      font=(YAZI_MONO, 12, "bold"), command=self.notlar_klasorunu_ac).pack(side="right", padx=(6, 0))
         ctk.CTkButton(alt, text=_("📋 Panodan"), width=90, height=28, corner_radius=2, fg_color=WHITE_CARD,
                       hover_color=NOT_HOVER, text_color=NOT_MOR_YAZI, border_color=NOT_CERCEVE, border_width=2,
                       font=(YAZI_MONO, 12, "bold"), command=lambda: self.pano_kaydet("not")).pack(side="right")
         self._not_kaydet_btn = ctk.CTkButton(alt, text=_("💾 Kaydet"), width=90, height=28, corner_radius=2,
-                                             fg_color=NOT_CERCEVE, hover_color=NOT_MOR_YAZI, text_color=WHITE_CARD,
+                                             fg_color=NOT_CERCEVE, hover_color=NOT_BASLIK_HOVER, text_color=WHITE_CARD,
                                              border_color=NOT_CERCEVE, border_width=2, font=(YAZI_MONO, 12, "bold"),
                                              command=self.not_kaydet)
         self._not_kaydet_btn.pack(side="right", padx=6)
@@ -146,6 +150,13 @@ class NotlarMixin:
     @property
     def _IPUCU(self):
         return _("Bir şey yaz… (Ctrl+S kaydeder)")
+
+    def notlar_klasorunu_ac(self):
+        """Notların .md dosyalarının durduğu klasörü (dodi_data/notlar) dosya yöneticisinde açar."""
+        try:
+            kaynak_ac.klasoru_ac(rag.NOT_DIR)
+        except Exception as e:
+            self._not_durum_yenile(_("✗ Klasör açılamadı: {e}").format(e=e))
 
     def _not_ipucu_goster(self):
         if not self.not_alani.get("1.0", "end").strip():
@@ -196,7 +207,7 @@ class NotlarMixin:
                     return
                 self.not_alani.delete("1.0", "end")
                 self.not_alani.edit_reset()
-                self._not_durum_yenile(_("✓ Kaydedildi."))
+                self._not_durum_yenile(_("✓ Bilgisayara kaydedildi (📂)"))
                 if self.focus_get() is not self.not_alani._textbox:
                     self._not_ipucu_goster()
                 self.notes_yenile()
@@ -277,9 +288,9 @@ class NotlarMixin:
         kart.pack(fill="x", pady=(0, 10))
         ust = ctk.CTkFrame(kart, fg_color=renk, corner_radius=0, height=26)
         ust.pack(fill="x", padx=4, pady=(4, 0))
-        ctk.CTkLabel(ust, text=baslik, font=(YAZI_MONO, 12, "bold"), text_color=NOT_MOR_YAZI).pack(side="left", padx=8)
+        ctk.CTkLabel(ust, text=baslik, font=(YAZI_MONO, 12, "bold"), text_color=NOT_BASLIK_YAZI).pack(side="left", padx=8)
         if kapat:
-            x = ctk.CTkLabel(ust, text="✕", font=(YAZI_MONO, 13, "bold"), text_color=NOT_MOR_YAZI, cursor="hand2")
+            x = ctk.CTkLabel(ust, text="✕", font=(YAZI_MONO, 13, "bold"), text_color=NOT_BASLIK_YAZI, cursor="hand2")
             x.pack(side="right", padx=8)
             x.bind("<Button-1>", lambda e: kapat(kart))
         govde = ctk.CTkFrame(kart, fg_color=WHITE_CARD, corner_radius=0)
