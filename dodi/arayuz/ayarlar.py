@@ -7,11 +7,10 @@ import os
 import shutil
 import threading
 import webbrowser
-from tkinter import filedialog
 
 import customtkinter as ctk
 
-from dodi import ayarlar, dil, saglik
+from dodi import ayarlar, dil, saglik, dosya_secici
 from dodi.yollar import KOK
 from dodi.arayuz.tema import ACCENT_COLOR, TAB_BG_INACTIVE, TEXT_COLOR, TEXT_LIGHT
 
@@ -167,10 +166,11 @@ class AyarlarMixin:
         self._google_durum.configure(text=metin, text_color=renk)
 
     def _google_dosya_sec(self):
-        yol = filedialog.askopenfilename(title="credentials.json", filetypes=[("JSON", "*.json")])
-        if yol:
-            shutil.copyfile(yol, os.path.join(KOK, "credentials.json"))
-            self._google_durum_yenile()
+        def secildi(yol):
+            if yol:
+                shutil.copyfile(yol, os.path.join(KOK, "credentials.json"))
+                self._google_durum_yenile()
+        dosya_secici.dosya_sec(self, "credentials.json", secildi, desenler=[("JSON", ["*.json"])])
 
     def _google_baglan(self):
         if not os.path.exists(os.path.join(KOK, "credentials.json")):

@@ -131,7 +131,8 @@ def test_hey_dodi_pencereyi_acar_komutu_gonderir_sesli_cevaplar(veri, monkeypatc
 
     adim(300, app.hey_dodi_degistir)                                      # 👂 (pencere hâlâ simge)
     adim(600, lambda: durum["dinleyici"].uyandi())                        # "Hey Dodi"
-    adim(900, lambda: durum.update(acik=app.is_expanded, sekme=app.chat_frame.winfo_ismapped()))
+    # uyanma olayı after(0) ile kuyruğa girer; kontrol de kuyruğa girsin ki ondan sonra çalışsın
+    adim(900, lambda: app.after(0, lambda: durum.update(acik=app.is_expanded, sekme=app.chat_frame.winfo_ismapped())))
     adim(1000, lambda: durum["dinleyici"].komut("not al: hey dodi notu 5512"))
 
     def bitince_kapat(kalan=60):                                          # cevap bitip okunana kadar bekle (en çok ~18 sn)

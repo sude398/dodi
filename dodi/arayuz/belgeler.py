@@ -3,12 +3,12 @@ import logging
 import os
 import threading
 
-from tkinter import filedialog
 import customtkinter as ctk
 
 from dodi import mail_ekleri
 from dodi import pano
 from dodi import rag
+from dodi import dosya_secici
 from dodi.arayuz.tema import ACCENT_COLOR, TAB_BG_INACTIVE, TEXT_COLOR, TEXT_LIGHT, WHITE_CARD
 
 log = logging.getLogger(__name__)
@@ -154,11 +154,7 @@ class BelgelerMixin:
 
     def docs_web_ekle(self):
         if self._indeksleniyor: return
-        self.attributes("-topmost", False)
-        try:
-            url = ctk.CTkInputDialog(text="Web sayfasının adresi (https://...):", title="Dodi: web sayfası ekle").get_input()
-        finally:
-            self.attributes("-topmost", True)
+        url = ctk.CTkInputDialog(text="Web sayfasının adresi (https://...):", title="Dodi: web sayfası ekle").get_input()
         if not url or not url.strip(): return
         self._indeksleniyor = True
         self.docs_indeks_btn.configure(state="disabled", text="⏳ Ekleniyor...")
@@ -178,17 +174,13 @@ class BelgelerMixin:
         threading.Thread(target=calis, daemon=True).start()
 
     def docs_klasor_ekle(self):
-        self.attributes("-topmost", False)          # seçim penceresi Dodi'nin arkasında kalmasın
-        try:
-            klasor = filedialog.askdirectory(parent=self, title="Dodi hangi klasörü okusun?",
-                                             initialdir=os.path.expanduser("~"))
-        finally:
-            self.attributes("-topmost", True)
-        if klasor:
-            rag.klasor_ekle(klasor)
-            self.izleyici.baslat()
-            self.docs_listeyi_yenile()
-            self.docs_indeksle()
+        def secildi(klasor):
+            if klasor:
+                rag.klasor_ekle(klasor)
+                self.izleyici.baslat()
+                self.docs_listeyi_yenile()
+                self.docs_indeksle()
+        dosya_secici.klasor_sec(self, "Dodi hangi klasörü okusun?", secildi)
 
     def docs_klasor_cikar(self, klasor):
         if self._indeksleniyor: return

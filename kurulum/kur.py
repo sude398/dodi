@@ -167,7 +167,7 @@ def modelleri_indir(evet):
 
 # ---------------------------------------------------------------- 5. kısayollar
 def _ikon(uzanti):
-    """Dodi ikonunu (varliklar/lamb.jpg) png/ico olarak dodi_data'ya üretir (sanal ortamdaki Pillow ile)."""
+    """Dodi ikonunu (varliklar/dodi.png) png/ico olarak dodi_data'ya üretir (sanal ortamdaki Pillow ile)."""
     hedef = os.path.join(KOK, "dodi_data", f"dodi{uzanti}")
     if os.path.exists(hedef):
         return hedef
@@ -177,7 +177,7 @@ def _ikon(uzanti):
            "m=Image.new('L',(256,256),0);ImageDraw.Draw(m).ellipse((0,0,255,255),fill=255);g.putalpha(m);"
            "g.save(sys.argv[2],sizes=[(256,256),(64,64),(32,32),(16,16)]) if sys.argv[2].endswith('.ico') "
            "else g.save(sys.argv[2])")
-    kaynak = os.path.join(KOK, "dodi", "varliklar", "lamb.jpg")
+    kaynak = os.path.join(KOK, "dodi", "varliklar", "dodi.png")
     if subprocess.run([saglik.venv_python(KOK), "-c", kod, kaynak, hedef], capture_output=True).returncode != 0:
         return None
     return hedef
@@ -188,7 +188,7 @@ def linux_desktop_icerigi(kok, ikon):
     return ("[Desktop Entry]\nType=Application\nName=Dodi\nGenericName=Kişisel asistan\n"
             "Comment=Türkçe/İngilizce masaüstü asistanı: belgeler, notlar, takvim, mail\n"
             f"Exec=\"{calistir_yolu}\"\nPath={kok}\n" + (f"Icon={ikon}\n" if ikon else "") +
-            "Terminal=false\nCategories=Office;Utility;\nStartupNotify=false\n")
+            "Terminal=false\nCategories=Office;Utility;\nStartupNotify=false\nStartupWMClass=Dodi\n")
 
 
 def _linux_yollari():

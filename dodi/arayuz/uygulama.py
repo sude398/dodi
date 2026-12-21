@@ -1,4 +1,4 @@
-"""Dodi'nin ana penceresi: köşedeki yüzen ikon, açılan panel, sekmeler.
+"""Dodi'nin ana penceresi (normal uygulama penceresi) ve sekmeler.
 
 Her sekmenin kodu kendi modülünde bir "mixin" sınıfıdır (sohbet.py, takvim.py, mail.py ...). DodiApp
 bunları birleştirir; hepsi aynı pencere nesnesini (self) paylaşır.
@@ -14,7 +14,7 @@ from PIL import Image, ImageOps, ImageDraw
 from dodi import rag, guvenlik, dosya_bulucu, dil
 from dodi.yollar import VARLIK_DIR
 from dodi.arayuz.tema import (APP_BG_COLOR, WHITE_CARD, TEXT_COLOR, TEXT_LIGHT, TAB_BG_ACTIVE, TAB_BG_INACTIVE,
-                              TRANSPARENT_KEY, IS_WINDOWS, IS_MAC)
+                              IS_WINDOWS)
 from dodi.arayuz.ayarlar import AyarlarMixin
 from dodi.arayuz.belgeler import BelgelerMixin
 from dodi.arayuz.ekran import EkranMixin
@@ -40,40 +40,24 @@ ctk.set_widget_scaling(1.0)
 class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, HavaMixin, OnayMixin,
               HatirlatmaMixin, EkranMixin, SesMixin, AyarlarMixin, ctk.CTk):
     def __init__(self):
-        super().__init__()
+        super().__init__(className="Dodi")   # WM_CLASS: dock ikonu .desktop ile eşleşsin (StartupWMClass=Dodi)
         self.title("Dodi AI")
         if dil.secili() in dil.DILLER:
             dil.ayarla(dil.secili())          # brifing ve ilk mesajlar ayardaki dilde
-        self.overrideredirect(True)
-        self.attributes('-topmost', True)
-        self.configure(fg_color=TRANSPARENT_KEY)
-        if IS_WINDOWS:
-            self.attributes("-transparentcolor", TRANSPARENT_KEY)
-        elif IS_MAC:
-            self.attributes("-transparent", True)
-        else:
-            # Linux: çerçevesiz pencereler klavye odağını kendiliğinden almaz,
-            # tıklanan kutuya odağı zorla veriyoruz ki yazı yazılabilsin.
-            self.bind_all("<Button-1>", self._linux_focus_fix, add="+")
-        self.is_expanded = False
-        
-        # BOYUTLAR
-        self.icon_size = 75
-        self.window_width = 550 
-        self.window_height = 620
+        # Normal uygulama penceresi: sistemin başlık çubuğu var.
+        # ✕ Dodi'yi tamamen kapatır, – küçültür (arka planda çalışmaya devam eder).
+        self.configure(fg_color=WHITE_CARD)
+        self.protocol("WM_DELETE_WINDOW", self.kapat)
 
-        # KONUM
+        # BOYUTLAR
+        self.window_width = 550
+        self.window_height = 620
+        self.minsize(400, 500)
         screen_w = self.winfo_screenwidth()
         screen_h = self.winfo_screenheight()
-        margin_right = 20
-        margin_bottom = 60
-        
-        self.icon_x = int(screen_w - self.icon_size - margin_right)
-        self.icon_y = int(screen_h - self.icon_size - margin_bottom)
-        self.expanded_x = int(screen_w - self.window_width - margin_right)
-        self.expanded_y = int(screen_h - self.window_height - margin_bottom)
-
-        self.geometry(f"{self.icon_size}x{self.icon_size}+{self.icon_x}+{self.icon_y}")
+        x = max(0, (screen_w - self.window_width) // 2)
+        y = max(0, (screen_h - self.window_height) // 2)
+        self.geometry(f"{self.window_width}x{self.window_height}+{x}+{y}")
 
         # TAKVİM DEĞİŞKENLERİ
         self.now = datetime.now()
@@ -81,23 +65,15 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         self.cal_month = self.now.month
         self.selected_date = self.now.date()
 
-        # ANA YÜZEN İKON
-        self.icon_button = ctk.CTkButton(
-            self, text="",font=("Arial", 30), width=self.icon_size, height=self.icon_size,
-            corner_radius=int(self.icon_size / 2), fg_color=APP_BG_COLOR, bg_color=TRANSPARENT_KEY,
-            hover_color="#D811CF", command=self.toggle_window
-        )
-        self.icon_button.pack(expand=True, fill="both")
-        self.icon_button.bind("<Button-3>", lambda e: self.destroy())
-
         # GÖRSEL YÜKLEME
-        self.icon_path = os.path.join(VARLIK_DIR, "lamb.jpg")
-        self.dodi_mini_img = self.create_circular_image(self.icon_path, 40)
+        self.icon_path = os.path.join(VARLIK_DIR, "dodi.png")
+        self.dodi_mini_img = self.create_circular_image(self.icon_path, 44)
+        self._pencere_ikonu_kur()
 
         # GENİŞLETİLMİŞ PANEL
-        self.main_frame = ctk.CTkFrame(self, fg_color=WHITE_CARD, bg_color=TRANSPARENT_KEY, corner_radius=15, border_width=1, border_color="#E0E0E0")
-        
+        self.main_frame = ctk.CTkFrame(self, fg_color=WHITE_CARD, corner_radius=0)
         self.setup_expanded_ui()
+        self.main_frame.pack(expand=True, fill="both")
         
         self.tabs = {
             "Chat": self.chat_frame,
@@ -108,8 +84,9 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         }
         self.tab_buttons = {}
         self.setup_tabs()
-        self.show_tab("Calendar") 
+        self.show_tab("Chat")
         self.update_weather()
+        self.after(500, self._load_mails)
 
         # Belgeler: modeli önceden yükle, klasörleri izle, kapalıyken değişenleri yakala
         threading.Thread(target=rag.isit, daemon=True).start()
@@ -138,12 +115,61 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         # İlk açılış: dil, anahtarlar, Google hesabı ve modeller için kurulum penceresi
         self.ilk_acilis_kontrol()
 
-    def _linux_focus_fix(self, event):
+    @property
+    def is_expanded(self):
+        """Pencere görünür mü (küçültülmemiş)?"""
+        return self.state() == "normal"
+
+    def toggle_window(self):
+        """Küçültülmüşse pencereyi geri getirir ve öne alır ("Hey Dodi" ve testler kullanır)."""
+        self.deiconify()
+        self.lift()
+        self.focus_force()
+
+    def kapat(self):
+        """✕: arka plan işlerini durdurup Dodi'yi tamamen kapatır."""
+        for durdur in (lambda: self.izleyici.durdur(),
+                       lambda: self.dinleyici and self.dinleyici.durdur()):
+            try:
+                durdur()
+            except Exception:
+                pass
+        self.destroy()
+
+    def _pencere_ikonu_kur(self):
         try:
-            if event.widget.winfo_class() in ("Entry", "Text"):
-                event.widget.focus_force()
+            img = Image.open(self.icon_path).convert("RGBA").resize((64, 64), Image.Resampling.LANCZOS)
+            from PIL import ImageTk
+            self._ikon_foto = ImageTk.PhotoImage(img)
+            self.iconphoto(True, self._ikon_foto)
         except Exception:
             pass
+
+    def profil_buyut(self):
+        """Profil resmine tıklanınca büyük hâlini ayrı bir pencerede gösterir; tıklayınca ya da Esc ile kapanır."""
+        if getattr(self, "_profil_penceresi", None) and self._profil_penceresi.winfo_exists():
+            self._profil_penceresi.lift()
+            return
+        try:
+            resim = Image.open(self.icon_path).convert("RGBA")
+        except OSError:
+            return
+        boy = max(200, min(420, self.winfo_height() - 140, self.winfo_width() - 60))
+        pencere = ctk.CTkToplevel(self, fg_color=WHITE_CARD)
+        self._profil_penceresi = pencere
+        pencere.title("Dodi")
+        pencere.resizable(False, False)
+        pencere.transient(self)
+        x = self.winfo_rootx() + (self.winfo_width() - boy - 40) // 2
+        y = self.winfo_rooty() + max(0, (self.winfo_height() - boy - 40) // 2)
+        pencere.geometry(f"{boy + 40}x{boy + 40}+{max(0, x)}+{max(0, y)}")
+        self._profil_buyuk = ctk.CTkImage(light_image=resim, dark_image=resim, size=(boy, boy))
+        etiket = ctk.CTkLabel(pencere, image=self._profil_buyuk, text="", cursor="hand2")
+        etiket.pack(expand=True, padx=20, pady=20)
+        kapat = lambda e=None: pencere.destroy()  # noqa: E731
+        etiket.bind("<Button-1>", kapat)
+        pencere.bind("<Escape>", kapat)
+        pencere.after(100, lambda: pencere.winfo_exists() and (pencere.lift(), pencere.focus_force()))
 
     def create_circular_image(self, image_path, size):
         try:
@@ -168,25 +194,19 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
 
     def setup_expanded_ui(self):
         # --- HEADER ---
-        self.header_frame = ctk.CTkFrame(self.main_frame, fg_color="transparent", height=60, cursor="fleur")
+        self.header_frame = ctk.CTkFrame(self.main_frame, fg_color="transparent", height=60)
         self.header_frame.pack(fill="x", padx=15, pady=(15, 5))
-        self.header_frame.bind("<ButtonPress-1>", self.start_move)
-        self.header_frame.bind("<B1-Motion>", self.do_move)
         
-        self.dodi_portrait = ctk.CTkLabel(self.header_frame, image=self.dodi_mini_img, text="")
+        self.dodi_portrait = ctk.CTkLabel(self.header_frame, image=self.dodi_mini_img, text="", cursor="hand2")
         self.dodi_portrait.pack(side="left")
-        self.dodi_portrait.bind("<ButtonPress-1>", self.start_move)
-        self.dodi_portrait.bind("<B1-Motion>", self.do_move)
+        self.dodi_portrait.bind("<Button-1>", lambda e: self.profil_buyut())
         
         title_frame = ctk.CTkFrame(self.header_frame, fg_color="transparent")
         title_frame.pack(side="left", padx=10)
-        title_frame.bind("<ButtonPress-1>", self.start_move)
-        title_frame.bind("<B1-Motion>", self.do_move)
         
         ctk.CTkLabel(title_frame, text="dodi", font=("Arial", 16, "bold"), text_color=TEXT_COLOR).pack(anchor="w")
         ctk.CTkLabel(title_frame, text="Kişisel asistanın", font=("Arial", 11), text_color=TEXT_LIGHT).pack(anchor="w")
         
-        ctk.CTkButton(self.header_frame, text="✕", width=30, height=30, fg_color="transparent", hover_color="#F1F3F4", text_color=TEXT_COLOR, corner_radius=15, command=self.toggle_window).pack(side="right")
         ctk.CTkButton(self.header_frame, text="⚙", width=30, height=30, fg_color="transparent", hover_color="#F1F3F4",
                       text_color=TEXT_COLOR, corner_radius=15, command=self.ayarlar_ac).pack(side="right")
 
@@ -214,40 +234,6 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         self.init_mail_ui()
         self.init_docs_ui()
 
-        # --- YENİDEN BOYUTLANDIRMA TUTAMACI ---
-        self.sizegrip = ctk.CTkFrame(self.main_frame, fg_color="transparent", cursor="sizing")
-        self.sizegrip.place(relx=1.0, rely=1.0, anchor="se", x=-5, y=-5)
-        grip_label = ctk.CTkLabel(self.sizegrip, text="↘", font=("Arial", 16), text_color="#BDBDBD")
-        grip_label.pack(padx=2, pady=2)
-        self.sizegrip.bind("<ButtonPress-1>", self.start_resize)
-        self.sizegrip.bind("<B1-Motion>", self.do_resize)
-        grip_label.bind("<ButtonPress-1>", self.start_resize)
-        grip_label.bind("<B1-Motion>", self.do_resize)
-
-    def start_move(self, event):
-        self._drag_start_x = event.x
-        self._drag_start_y = event.y
-
-    def do_move(self, event):
-        x = self.winfo_x() + event.x - self._drag_start_x
-        y = self.winfo_y() + event.y - self._drag_start_y
-        self.geometry(f"+{x}+{y}")
-        self.expanded_x, self.expanded_y = x, y
-
-    def start_resize(self, event):
-        self._resize_start_x = event.x_root
-        self._resize_start_y = event.y_root
-        self._resize_start_width = self.winfo_width()
-        self._resize_start_height = self.winfo_height()
-
-    def do_resize(self, event):
-        delta_x = event.x_root - self._resize_start_x
-        delta_y = event.y_root - self._resize_start_y
-        new_width = max(400, self._resize_start_width + delta_x)
-        new_height = max(500, self._resize_start_height + delta_y)
-        self.geometry(f"{new_width}x{new_height}")
-        self.window_width, self.window_height = new_width, new_height
-
     def setup_tabs(self):
         tab_names = [("💬 Sohbet", "Chat"), ("🗓 Takvim", "Calendar"), ("📄 Notlar", "Notes"), ("✉ Mail", "Mail"), ("📚 Belgeler", "Docs")]
         for display_name, internal_name in tab_names:
@@ -264,16 +250,3 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         for name, frame in self.tabs.items():
             if name == tab_name: frame.pack(expand=True, fill="both")
             else: frame.pack_forget()
-
-    def toggle_window(self):
-        if not self.is_expanded:
-            self.icon_button.pack_forget()
-            self.geometry(f"{self.window_width}x{self.window_height}+{self.expanded_x}+{self.expanded_y}")
-            self.main_frame.pack(expand=True, fill="both", padx=5, pady=5)
-            self.is_expanded = True
-            self._load_mails()
-        else:
-            self.main_frame.pack_forget()
-            self.geometry(f"{self.icon_size}x{self.icon_size}+{self.icon_x}+{self.icon_y}")
-            self.icon_button.pack(expand=True, fill="both")
-            self.is_expanded = False

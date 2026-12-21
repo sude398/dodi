@@ -102,10 +102,9 @@ class SesMixin:
 
     def _hey_dodi_uyandi(self):
         ses.sustur()
-        if not self.is_expanded:
-            self.toggle_window()
+        self.toggle_window()                  # küçültülmüşse geri getir, öne al
         self.show_tab("Chat")
-        self.lift()
+        self.update_idletasks()               # sohbet sekmesi hemen çizilsin
         self.hey_btn.configure(fg_color="#E53935")
         self.chat_entry.delete(0, "end")
         self.chat_entry.configure(placeholder_text="🎙 Dinliyorum...")
