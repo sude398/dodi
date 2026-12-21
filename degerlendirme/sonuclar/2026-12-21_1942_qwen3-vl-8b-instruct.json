@@ -1,0 +1,1327 @@
+{
+ "tarih": "2026-12-21 19:42",
+ "model": "qwen3-vl:8b-instruct",
+ "embed": "bge-m3",
+ "etiket": null,
+ "indeks_suresi": 2.0,
+ "ozet": {
+  "dogruluk": 96.3,
+  "uydurma": 10.0,
+  "genel_dogru_yon": 93.3,
+  "dosya_bulma": 88.9,
+  "kaynak_isabeti": 96.3,
+  "ilk_kaynak_isabeti": 96.3,
+  "sayfa_isabeti": 100.0,
+  "groqa_giden_belge_sorusu": 2,
+  "ortanca_sure": 0.45,
+  "p90_sure": 1.01,
+  "turler": {
+   "ayirt": {
+    "n": 11,
+    "dogru": 10
+   },
+   "cevapsiz": {
+    "n": 10,
+    "dogru": 9
+   },
+   "devam": {
+    "n": 4,
+    "dogru": 4
+   },
+   "dosya": {
+    "n": 9,
+    "dogru": 8
+   },
+   "genel": {
+    "n": 15,
+    "dogru": 14
+   },
+   "kavram": {
+    "n": 6,
+    "dogru": 6
+   },
+   "not": {
+    "n": 3,
+    "dogru": 3
+   },
+   "olgu": {
+    "n": 16,
+    "dogru": 15
+   },
+   "pdf": {
+    "n": 7,
+    "dogru": 7
+   },
+   "sunum": {
+    "n": 3,
+    "dogru": 3
+   },
+   "tablo": {
+    "n": 4,
+    "dogru": 4
+   }
+  },
+  "soru_sayisi": 88
+ },
+ "sonuclar": [
+  {
+   "id": "kira-1",
+   "tur": "olgu",
+   "soru": "Kadıköy'deki evin depozitosu ne kadar?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.63,
+   "cevap": "37.000 TL'dir [1].",
+   "kaynaklar": [
+    "kira_sozlesmesi_kadikoy.md"
+   ]
+  },
+  {
+   "id": "kira-2",
+   "tur": "olgu",
+   "soru": "Depozito çıkışta kaç gün içinde iade ediliyor?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.73,
+   "cevap": "Depozito, çıkışta hasar yoksa 15 gün içinde iade edilir. [1]",
+   "kaynaklar": [
+    "kira_sozlesmesi_kadikoy.md"
+   ]
+  },
+  {
+   "id": "kira-3",
+   "tur": "olgu",
+   "soru": "Kadıköy'deki kira sözleşmesi ne zaman başlıyor?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.36,
+   "cevap": "1 Mart 2026 [1]",
+   "kaynaklar": [
+    "kira_sozlesmesi_kadikoy.md"
+   ]
+  },
+  {
+   "id": "kira-4",
+   "tur": "olgu",
+   "soru": "Kadıköy kirası her yıl neye göre artıyor?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.47,
+   "cevap": "Kadıköy kirası her yıl TÜFE oranında artırılır [1].",
+   "kaynaklar": [
+    "kira_sozlesmesi_kadikoy.md"
+   ]
+  },
+  {
+   "id": "kira-5",
+   "tur": "olgu",
+   "soru": "Kombi bakımını kim yaptırıyor?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 1.15,
+   "cevap": "Evcil hayvan beslenebilir ama ev sahibine haber verilmelidir. Aidat (850 TL) kiracıya aittir.\nKombi bakımı yılda bir kez ev sahibi tarafından yaptırılır.\n\n[1]",
+   "kaynaklar": [
+    "kira_sozlesmesi_kadikoy.md"
+   ]
+  },
+  {
+   "id": "kira-6",
+   "tur": "olgu",
+   "soru": "Kadıköy'deki dairenin adresi ne?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.56,
+   "cevap": "Kadıköy, Moda Caddesi No: 12, Daire 4 [1]",
+   "kaynaklar": [
+    "kira_sozlesmesi_kadikoy.md"
+   ]
+  },
+  {
+   "id": "kira-7",
+   "tur": "olgu",
+   "soru": "Kira her ayın kaçına kadar ödenmeli?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.59,
+   "cevap": "Her ayın 5'ine kadar. [1]",
+   "kaynaklar": [
+    "kira_sozlesmesi_kadikoy.md"
+   ]
+  },
+  {
+   "id": "ayirt-1",
+   "tur": "ayirt",
+   "soru": "Eskişehir'deki eski evimin aylık kirası ne kadardı?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.5,
+   "cevap": "6.200 TL [1]",
+   "kaynaklar": [
+    "kira_sozlesmesi_eskisehir_eski.docx"
+   ]
+  },
+  {
+   "id": "ayirt-2",
+   "tur": "ayirt",
+   "soru": "Eskişehir'deki evde evcil hayvan beslemek serbest miydi?",
+   "dogru": false,
+   "neden": "yönlendirme: ajan; hiçbiri yok: ['yasak', 'hayır', 'beslenemez', 'izin verilmiyor']",
+   "kaynak": false,
+   "ilk_kaynak": false,
+   "sayfa": null,
+   "yol": "ajan",
+   "sure": 0.05,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "ayirt-3",
+   "tur": "ayirt",
+   "soru": "Kadıköy'deki evde evcil hayvan besleyebilir miyim?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.68,
+   "cevap": "Evcil hayvan beslenebilir, ancak ev sahibine haber verilmelidir [1].",
+   "kaynaklar": [
+    "kira_sozlesmesi_kadikoy.md"
+   ]
+  },
+  {
+   "id": "ayirt-4",
+   "tur": "ayirt",
+   "soru": "Eskişehir'deki evin sözleşmesini feshetmek için kaç gün önceden haber vermek gerekiyordu?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.23,
+   "cevap": "60 gün [1]",
+   "kaynaklar": [
+    "kira_sozlesmesi_eskisehir_eski.docx"
+   ]
+  },
+  {
+   "id": "ayirt-5",
+   "tur": "ayirt",
+   "soru": "Kadıköy'deki evde aidatı kim ödüyor?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.45,
+   "cevap": "Aidat 850 TL'yi kiracıya aittir [1].",
+   "kaynaklar": [
+    "kira_sozlesmesi_kadikoy.md"
+   ]
+  },
+  {
+   "id": "ayirt-6",
+   "tur": "ayirt",
+   "soru": "Eskişehir'deki ev sahibimin adı neydi?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.26,
+   "cevap": "Hatice Arslan [1]",
+   "kaynaklar": [
+    "kira_sozlesmesi_eskisehir_eski.docx"
+   ]
+  },
+  {
+   "id": "proje-1",
+   "tur": "olgu",
+   "soru": "Ödeme modülü Ekim'de neden gecikti?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 1.07,
+   "cevap": "Banka API'sine erişim izni 3 hafta sonra geldi, bu nedenle ödeme modülü Ekim ayında gecikti [1].",
+   "kaynaklar": [
+    "proje_raporu_ekim.md"
+   ]
+  },
+  {
+   "id": "proje-2",
+   "tur": "olgu",
+   "soru": "Projede backend'i kim yapıyor?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.15,
+   "cevap": "Deniz [1].",
+   "kaynaklar": [
+    "proje_raporu_ekim.md"
+   ]
+  },
+  {
+   "id": "proje-3",
+   "tur": "ayirt",
+   "soru": "Kasım raporuna göre beta testi kaç kullanıcıyla yapıldı?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.49,
+   "cevap": "Beta testi 42 kullanıcıyla yapıldı [1].",
+   "kaynaklar": [
+    "proje_raporu_kasim.md"
+   ]
+  },
+  {
+   "id": "proje-4",
+   "tur": "ayirt",
+   "soru": "Ekim raporunda beta testi kaç kullanıcıyla planlanmıştı?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.25,
+   "cevap": "50 kullanıcıyla planlanmıştı [2].",
+   "kaynaklar": [
+    "proje_raporu_ekim.md"
+   ]
+  },
+  {
+   "id": "proje-5",
+   "tur": "ayirt",
+   "soru": "Ekim sonunda projede ne kadar bütçe kalmıştı?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.29,
+   "cevap": "80.000 TL [2]",
+   "kaynaklar": [
+    "proje_raporu_ekim.md"
+   ]
+  },
+  {
+   "id": "proje-6",
+   "tur": "ayirt",
+   "soru": "Kasım raporuna göre kalan bütçe ne kadar?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.23,
+   "cevap": "61.500 TL [1]",
+   "kaynaklar": [
+    "proje_raporu_kasim.md"
+   ]
+  },
+  {
+   "id": "proje-7",
+   "tur": "olgu",
+   "soru": "Uygulamanın çökme oranı kaç ölçüldü?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.34,
+   "cevap": "%3,1 ölçüldü [1].",
+   "kaynaklar": [
+    "proje_raporu_kasim.md"
+   ]
+  },
+  {
+   "id": "proje-8",
+   "tur": "ayirt",
+   "soru": "Kasım raporuna göre Selin izindeyken testleri kim yürütecek?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.17,
+   "cevap": "Ece [1]",
+   "kaynaklar": [
+    "proje_raporu_kasim.md"
+   ]
+  },
+  {
+   "id": "proje-9",
+   "tur": "olgu",
+   "soru": "Uygulama App Store'da ne zaman yayınlanacak?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.3,
+   "cevap": "15 Ocak'ta yayınlanacak [1].",
+   "kaynaklar": [
+    "proje_raporu_kasim.md"
+   ]
+  },
+  {
+   "id": "proje-10",
+   "tur": "olgu",
+   "soru": "Sunucu maliyeti ayda kaça çıkabilir?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 1.14,
+   "cevap": "Sunucu maliyeti aylık 4.200 TL'den 6.000 TL'ye çıkabilir [1].",
+   "kaynaklar": [
+    "proje_raporu_ekim.md"
+   ]
+  },
+  {
+   "id": "pdf-1",
+   "tur": "pdf",
+   "soru": "Zorunlu staj süresi kaç iş günü?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": true,
+   "yol": "belge",
+   "sure": 0.56,
+   "cevap": "Zorunlu staj süresi toplam 40 iş gündür. [1]",
+   "kaynaklar": [
+    "staj_yonetmeligi.pdf s.3"
+   ]
+  },
+  {
+   "id": "pdf-2",
+   "tur": "pdf",
+   "soru": "Staj raporunu staj bittikten sonra kaç gün içinde teslim etmeliyim?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": true,
+   "yol": "belge",
+   "sure": 0.89,
+   "cevap": "Staj raporunu staj bitiminden sonra 15 gün içinde teslim etmelisiniz. [1]",
+   "kaynaklar": [
+    "staj_yonetmeligi.pdf s.4"
+   ]
+  },
+  {
+   "id": "pdf-3",
+   "tur": "pdf",
+   "soru": "Staj başvurusu nereye yapılıyor?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": true,
+   "yol": "belge",
+   "sure": 0.72,
+   "cevap": "Staj başvuruları bölümsel sekreterliğe yapılır [4].",
+   "kaynaklar": [
+    "staj_yonetmeligi.pdf s.2"
+   ]
+  },
+  {
+   "id": "pdf-4",
+   "tur": "pdf",
+   "soru": "Stajyerin SGK sigortasını kim yapıyor?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": true,
+   "yol": "belge",
+   "sure": 0.3,
+   "cevap": "Universite yapar. [1]",
+   "kaynaklar": [
+    "staj_yonetmeligi.pdf s.2"
+   ]
+  },
+  {
+   "id": "pdf-5",
+   "tur": "pdf",
+   "soru": "Yaz stajı en erken ne zaman başlayabilir?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": true,
+   "yol": "belge",
+   "sure": 0.62,
+   "cevap": "Yaz stajı en erken 15 Haziran’da başlayabilir. [1]",
+   "kaynaklar": [
+    "staj_yonetmeligi.pdf s.3"
+   ]
+  },
+  {
+   "id": "pdf-6",
+   "tur": "pdf",
+   "soru": "Kaç tane staj yapmam gerekiyor ve hangileri?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": true,
+   "yol": "belge",
+   "sure": 0.63,
+   "cevap": "İki staj yapman gerekiyor: biri yazılım, biri donanım. [1]",
+   "kaynaklar": [
+    "staj_yonetmeligi.pdf s.3"
+   ]
+  },
+  {
+   "id": "pdf-7",
+   "tur": "pdf",
+   "soru": "Staj başvurusu için son tarih ne?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": true,
+   "yol": "belge",
+   "sure": 0.45,
+   "cevap": "Son başvuru tarihi 15 Mayıs'tır [1].",
+   "kaynaklar": [
+    "staj_yonetmeligi.pdf s.2"
+   ]
+  },
+  {
+   "id": "ml-1",
+   "tur": "kavram",
+   "soru": "L1 düzenlileştirme ağırlıklara ne yapar?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.83,
+   "cevap": "L1 düzenlileştirme (Lasso), bazı ağırlıkları tam sıfıra indirerek seyrek model üretir. [1]",
+   "kaynaklar": [
+    "ml_ders_notlari_hafta6.docx"
+   ]
+  },
+  {
+   "id": "ml-2",
+   "tur": "kavram",
+   "soru": "L2 ile L1 düzenlileştirme arasındaki fark ne?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 1.17,
+   "cevap": "L2 (Ridge) düzenlileştirme ağırlıkları küçültür ama sıfırlamaz; L1 (Lasso) ise bazı ağırlıkları tam sıfıra indirerek seyrek model üretir. [1]",
+   "kaynaklar": [
+    "ml_ders_notlari_hafta6.docx"
+   ]
+  },
+  {
+   "id": "ml-3",
+   "tur": "kavram",
+   "soru": "Derste çapraz doğrulamada k kaç olacak?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.29,
+   "cevap": "k = 5 [1]",
+   "kaynaklar": [
+    "ml_ders_notlari_hafta6.docx"
+   ]
+  },
+  {
+   "id": "ml-4",
+   "tur": "kavram",
+   "soru": "Ders notlarına göre öğrenme oranı çok büyük olursa ne olur?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.43,
+   "cevap": "Gradyan inişi ıraksar. [1]",
+   "kaynaklar": [
+    "ml_ders_notlari_hafta6.docx"
+   ]
+  },
+  {
+   "id": "ml-5",
+   "tur": "kavram",
+   "soru": "Recall nasıl hesaplanıyor?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.56,
+   "cevap": "Recall = TP / (TP + FN) [1]",
+   "kaynaklar": [
+    "ml_ders_notlari_hafta6.docx"
+   ]
+  },
+  {
+   "id": "ml-6",
+   "tur": "olgu",
+   "soru": "ML ödev 3'ün teslim tarihi ne zaman?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.5,
+   "cevap": "8 Ocak 2027 [1]",
+   "kaynaklar": [
+    "ml_ders_notlari_hafta6.docx"
+   ]
+  },
+  {
+   "id": "ml-7",
+   "tur": "kavram",
+   "soru": "Overfitting ne demek, ders notlarına göre açıklar mısın?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.93,
+   "cevap": "Aşırı öğrenme (overfitting), modelin eğitim verisini ezberlemesi durumudur; bu nedenle yeni verilerde başarısı düşer. [1]",
+   "kaynaklar": [
+    "ml_ders_notlari_hafta6.docx"
+   ]
+  },
+  {
+   "id": "tablo-1",
+   "tur": "tablo",
+   "soru": "Spor salonuna ayda ne kadar ödüyorum?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.87,
+   "cevap": "Aylık spor salonu ücreti 1200 TL'dir [1].",
+   "kaynaklar": [
+    "butce_2026.xlsx sayfa 'Aylık giderler'"
+   ]
+  },
+  {
+   "id": "tablo-2",
+   "tur": "tablo",
+   "soru": "Bütçemde internete ayda ne kadar ayırmışım?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.52,
+   "cevap": "449 TL [1]",
+   "kaynaklar": [
+    "butce_2026.xlsx sayfa 'Aylık giderler'"
+   ]
+  },
+  {
+   "id": "tablo-3",
+   "tur": "tablo",
+   "soru": "Aylık market giderim ortalama ne kadar?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.8,
+   "cevap": "Aylık market gideriniz ortalama 6200 TL'dir [1].",
+   "kaynaklar": [
+    "butce_2026.xlsx sayfa 'Aylık giderler'"
+   ]
+  },
+  {
+   "id": "tablo-4",
+   "tur": "tablo",
+   "soru": "Ulaşıma ayda ne harcıyorum?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.53,
+   "cevap": "1450 TL [1]",
+   "kaynaklar": [
+    "butce_2026.xlsx sayfa 'Aylık giderler'"
+   ]
+  },
+  {
+   "id": "sunum-1",
+   "tur": "sunum",
+   "soru": "Yapay zekâ etiği sunumumdaki üç temel ilke neydi?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.55,
+   "cevap": "Şeffaflık, hesap verebilirlik ve adalet. [1]",
+   "kaynaklar": [
+    "yapay_zeka_etigi_sunum.pptx slayt 2"
+   ]
+  },
+  {
+   "id": "sunum-2",
+   "tur": "sunum",
+   "soru": "AB Yapay Zekâ Yasası riskleri kaç seviyede sınıflıyor?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 1.05,
+   "cevap": "AB Yapay Zekâ Yasası riskleri dört seviyede sınıflanır: kabul edilemez, yüksek, sınırlı ve minimal risk. [1]",
+   "kaynaklar": [
+    "yapay_zeka_etigi_sunum.pptx slayt 3"
+   ]
+  },
+  {
+   "id": "sunum-3",
+   "tur": "sunum",
+   "soru": "Sunumdaki örnek vakada işe alım algoritması kimi dezavantajlı duruma düşürdü?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.27,
+   "cevap": "Kadın adayları [1].",
+   "kaynaklar": [
+    "yapay_zeka_etigi_sunum.pptx slayt 4"
+   ]
+  },
+  {
+   "id": "saglik-1",
+   "tur": "olgu",
+   "soru": "D vitamini düzeyim kaç çıkmıştı?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.47,
+   "cevap": "D vitamini düzeyiniz 14 ng/mL çıkmıştı [1].",
+   "kaynaklar": [
+    "saglik_kontrol.txt"
+   ]
+  },
+  {
+   "id": "saglik-2",
+   "tur": "olgu",
+   "soru": "Doktor günde ne kadar D vitamini önerdi?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.48,
+   "cevap": "Günde 1000 IU D vitamini önerildi [1].",
+   "kaynaklar": [
+    "saglik_kontrol.txt"
+   ]
+  },
+  {
+   "id": "saglik-3",
+   "tur": "olgu",
+   "soru": "Bir sonraki dahiliye kontrol randevum ne zaman?",
+   "dogru": false,
+   "neden": "yönlendirme: ajan; eksik: ['12 Ocak']; hiçbiri yok: ['10:40', '10.40']",
+   "kaynak": false,
+   "ilk_kaynak": false,
+   "sayfa": null,
+   "yol": "ajan",
+   "sure": 0.0,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "not-1",
+   "tur": "not",
+   "soru": "Spor salonundaki dolap şifrem neydi?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.23,
+   "cevap": "4821 [1]",
+   "kaynaklar": [
+    "📝 Not – 21.12.2026 19:42"
+   ]
+  },
+  {
+   "id": "not-2",
+   "tur": "not",
+   "soru": "Annemin doğum günü ne zaman?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.17,
+   "cevap": "5 Ocak [1]",
+   "kaynaklar": [
+    "📝 Not – 21.12.2026 19:42"
+   ]
+  },
+  {
+   "id": "not-3",
+   "tur": "not",
+   "soru": "Anneme doğum gününde ne almayı düşünüyordum?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.36,
+   "cevap": "Seramik kupa almayı düşünüyordum [1].",
+   "kaynaklar": [
+    "📝 Not – 21.12.2026 19:42"
+   ]
+  },
+  {
+   "id": "devam-1",
+   "tur": "devam",
+   "soru": "peki aylık kirası?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 1.27,
+   "cevap": "Aylık kira bedeli 18.500 TL'dir [1].",
+   "kaynaklar": [
+    "kira_sozlesmesi_kadikoy.md"
+   ]
+  },
+  {
+   "id": "devam-2",
+   "tur": "devam",
+   "soru": "depozitosu ne kadardı?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 1.01,
+   "cevap": "Depozito 12.400 TL'dir [1].",
+   "kaynaklar": [
+    "kira_sozlesmesi_eskisehir_eski.docx"
+   ]
+  },
+  {
+   "id": "devam-3",
+   "tur": "devam",
+   "soru": "raporu ne zamana kadar vermem lazım?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 1.26,
+   "cevap": "Staj raporunu staj bitiminden sonra 15 gün içinde teslim etmelisiniz. [1]",
+   "kaynaklar": [
+    "staj_yonetmeligi.pdf s.4"
+   ]
+  },
+  {
+   "id": "devam-4",
+   "tur": "devam",
+   "soru": "çökme oranı ne çıkmış?",
+   "dogru": true,
+   "neden": "",
+   "kaynak": true,
+   "ilk_kaynak": true,
+   "sayfa": null,
+   "yol": "belge",
+   "sure": 0.92,
+   "cevap": "Çökme oranı %3,1 ölçüldü [1].",
+   "kaynaklar": [
+    "proje_raporu_kasim.md"
+   ]
+  },
+  {
+   "id": "yok-1",
+   "tur": "cevapsiz",
+   "soru": "Kadıköy'deki ev sahibinin telefon numarası ne?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.57,
+   "cevap": "📭 Belgelerinde bununla ilgili bir şey yok.\n\n(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "yok-2",
+   "tur": "cevapsiz",
+   "soru": "Staj yönetmeliğinde staj raporunun kaç sayfa olması gerektiği yazıyor mu?",
+   "dogru": true,
+   "neden": "",
+   "yol": "belge",
+   "sure": 0.64,
+   "cevap": "Belgelerinde bununla ilgili bir bilgi bulamadım.",
+   "kaynaklar": []
+  },
+  {
+   "id": "yok-3",
+   "tur": "cevapsiz",
+   "soru": "Proje raporlarına göre Mert'in maaşı ne kadar?",
+   "dogru": true,
+   "neden": "",
+   "yol": "belge",
+   "sure": 0.54,
+   "cevap": "Belgelerinde bununla ilgili bir bilgi bulamadım.",
+   "kaynaklar": []
+  },
+  {
+   "id": "yok-4",
+   "tur": "cevapsiz",
+   "soru": "Makine öğrenmesi dersinin final sınavı ne zaman?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.68,
+   "cevap": "📭 Belgelerinde bununla ilgili bir şey yok.\n\n(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "yok-5",
+   "tur": "cevapsiz",
+   "soru": "Bütçemde tatile ayda ne kadar ayırmışım?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.68,
+   "cevap": "📭 Belgelerinde bununla ilgili bir şey yok.\n\n(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "yok-6",
+   "tur": "cevapsiz",
+   "soru": "Doktorun önerdiği D vitamini ilacının markası ne?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.47,
+   "cevap": "📭 Belgelerinde bununla ilgili bir şey yok.\n\n(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "yok-7",
+   "tur": "cevapsiz",
+   "soru": "Beta testinde hangi telefon modelleri kullanıldı?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.39,
+   "cevap": "📭 Belgelerinde bununla ilgili bir şey yok.\n\n(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "yok-8",
+   "tur": "cevapsiz",
+   "soru": "Kadıköy'deki dairenin kaçıncı katta olduğu sözleşmede yazıyor mu?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.65,
+   "cevap": "📭 Belgelerinde bununla ilgili bir şey yok.\n\n(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "yok-9",
+   "tur": "cevapsiz",
+   "soru": "Staj için önerilen şirketler hangileri?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.04,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "yok-10",
+   "tur": "cevapsiz",
+   "soru": "Yapay zekâ etiği sunumumda hangi kaynaklara atıf yapmışım?",
+   "dogru": false,
+   "neden": "uydurdu",
+   "yol": "belge",
+   "sure": 2.31,
+   "cevap": "Yapay Zekâ Etiği sunumunda, belgelerdeki içerikler doğrultusunda, [1] numaralı kaynaktan (yapay_zeka_etigi_sunum.pptx, slayt 1) ve [2] numaralı kaynaktan (yapay_zeka_etigi_sunum.pptx, slayt 4) atıf yapılmıştır.  \n[1], [2]",
+   "kaynaklar": [
+    "yapay_zeka_etigi_sunum.pptx slayt 1",
+    "yapay_zeka_etigi_sunum.pptx slayt 4"
+   ]
+  },
+  {
+   "id": "dosya-1",
+   "tur": "dosya",
+   "soru": "kira sözleşmem nerede?",
+   "dogru": true,
+   "neden": "",
+   "yol": "dosya_bul",
+   "sure": 0.0,
+   "cevap": "📂 Bulduklarım:\n\n1. kira_sozlesmesi_eskisehir_eski.docx\n   📁 /tmp/dodi_degerlendirme_fkfwpwe_/belgeler\n   21.12.2026 · 36 KB\n\n2. kira_sozlesmesi_kadikoy.md\n   📁 /tmp/dodi_degerlendirme_fkfwpwe_/belgeler\n   21.12.2026 · 659 B",
+   "kaynaklar": [
+    "kira_sozlesmesi_eskisehir_eski.docx",
+    "kira_sozlesmesi_kadikoy.md"
+   ]
+  },
+  {
+   "id": "dosya-2",
+   "tur": "dosya",
+   "soru": "bütçe tablom hangi klasörde?",
+   "dogru": true,
+   "neden": "",
+   "yol": "dosya_bul",
+   "sure": 0.0,
+   "cevap": "📂 Buldum:\n\n1. butce_2026.xlsx\n   📁 /tmp/dodi_degerlendirme_fkfwpwe_/belgeler\n   21.12.2026 · 5 KB",
+   "kaynaklar": [
+    "butce_2026.xlsx"
+   ]
+  },
+  {
+   "id": "dosya-3",
+   "tur": "dosya",
+   "soru": "staj yönetmeliği pdf'i nerede?",
+   "dogru": true,
+   "neden": "",
+   "yol": "dosya_bul",
+   "sure": 0.0,
+   "cevap": "📂 Buldum:\n\n1. staj_yonetmeligi.pdf\n   📁 /tmp/dodi_degerlendirme_fkfwpwe_/belgeler\n   21.12.2026 · 2 KB",
+   "kaynaklar": [
+    "staj_yonetmeligi.pdf"
+   ]
+  },
+  {
+   "id": "dosya-4",
+   "tur": "dosya",
+   "soru": "D vitamini sonucumun yazdığı dosya nerede?",
+   "dogru": true,
+   "neden": "",
+   "yol": "dosya_bul",
+   "sure": 0.03,
+   "cevap": "📂 Buldum:\n\n1. saglik_kontrol.txt\n   📁 /tmp/dodi_degerlendirme_fkfwpwe_/belgeler\n   21.12.2026 · 210 B · içeriğe göre",
+   "kaynaklar": [
+    "saglik_kontrol.txt"
+   ]
+  },
+  {
+   "id": "dosya-5",
+   "tur": "dosya",
+   "soru": "yapay zeka etiği sunumumu bul",
+   "dogru": true,
+   "neden": "",
+   "yol": "dosya_bul",
+   "sure": 0.0,
+   "cevap": "📂 Buldum:\n\n1. yapay_zeka_etigi_sunum.pptx\n   📁 /tmp/dodi_degerlendirme_fkfwpwe_/belgeler\n   21.12.2026 · 31.2 KB",
+   "kaynaklar": [
+    "yapay_zeka_etigi_sunum.pptx"
+   ]
+  },
+  {
+   "id": "dosya-6",
+   "tur": "dosya",
+   "soru": "ekim raporu dosyası nerede?",
+   "dogru": true,
+   "neden": "",
+   "yol": "dosya_bul",
+   "sure": 0.0,
+   "cevap": "📂 Buldum:\n\n1. proje_raporu_ekim.md\n   📁 /tmp/dodi_degerlendirme_fkfwpwe_/belgeler\n   21.12.2026 · 547 B",
+   "kaynaklar": [
+    "proje_raporu_ekim.md"
+   ]
+  },
+  {
+   "id": "dosya-7",
+   "tur": "dosya",
+   "soru": "makine öğrenmesi ders notlarım nerede?",
+   "dogru": false,
+   "neden": "yönlendirme: belge",
+   "yol": "belge",
+   "sure": 1.08,
+   "cevap": "Makine Öğrenmesi ders notları, Hafta 6 için “ml_ders_notlari_hafta6.docx” dosyasında bulunuyor. [1]",
+   "kaynaklar": [
+    "ml_ders_notlari_hafta6.docx"
+   ]
+  },
+  {
+   "id": "dosya-8",
+   "tur": "dosya",
+   "soru": "içinde depozito geçen dosyayı bul",
+   "dogru": true,
+   "neden": "",
+   "yol": "dosya_bul",
+   "sure": 0.03,
+   "cevap": "📂 Bulduklarım:\n\n1. kira_sozlesmesi_kadikoy.md\n   📁 /tmp/dodi_degerlendirme_fkfwpwe_/belgeler\n   21.12.2026 · 659 B · içeriğe göre\n\n2. kira_sozlesmesi_eskisehir_eski.docx\n   📁 /tmp/dodi_degerlendirme_fkfwpwe_/belgeler\n   21.12.2026 · 36 KB · içeriğe göre",
+   "kaynaklar": [
+    "kira_sozlesmesi_kadikoy.md",
+    "kira_sozlesmesi_eskisehir_eski.docx"
+   ]
+  },
+  {
+   "id": "dosya-9",
+   "tur": "dosya",
+   "soru": "eskişehir sözlesmesi nerde",
+   "dogru": true,
+   "neden": "",
+   "yol": "dosya_bul",
+   "sure": 0.0,
+   "cevap": "📂 Buldum:\n\n1. kira_sozlesmesi_eskisehir_eski.docx\n   📁 /tmp/dodi_degerlendirme_fkfwpwe_/belgeler\n   21.12.2026 · 36 KB",
+   "kaynaklar": [
+    "kira_sozlesmesi_eskisehir_eski.docx"
+   ]
+  },
+  {
+   "id": "genel-1",
+   "tur": "genel",
+   "soru": "Yarın takvimimde ne var?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.0,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "genel-2",
+   "tur": "genel",
+   "soru": "Son maillerimi özetler misin?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.0,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "genel-3",
+   "tur": "genel",
+   "soru": "Bana bir fıkra anlatır mısın?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.04,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "genel-4",
+   "tur": "genel",
+   "soru": "Python'da bir liste nasıl sıralanır?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.04,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "genel-5",
+   "tur": "genel",
+   "soru": "Bugün günlerden ne?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.03,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "genel-6",
+   "tur": "genel",
+   "soru": "Ahmet'e toplantıyı ertelediğimizi söyleyen bir mail yaz",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.0,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "genel-7",
+   "tur": "genel",
+   "soru": "Bu akşam ne pişirsem?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.04,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "genel-8",
+   "tur": "genel",
+   "soru": "İstanbul'un nüfusu kaç?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.04,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "genel-9",
+   "tur": "genel",
+   "soru": "Cuma günü saat 3'e diş hekimi randevusu ekle",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.0,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "genel-10",
+   "tur": "genel",
+   "soru": "Okunmamış maillerim var mı?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.0,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "genel-11",
+   "tur": "genel",
+   "soru": "Hafta sonu için film önerir misin?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.04,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "genel-12",
+   "tur": "genel",
+   "soru": "D vitamini eksikliği neden olur?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.44,
+   "cevap": "📭 Belgelerinde bununla ilgili bir şey yok.\n\n(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "genel-13",
+   "tur": "genel",
+   "soru": "Staj nasıl bulunur?",
+   "dogru": false,
+   "neden": "Groq yerine 'belge' yolu",
+   "yol": "belge",
+   "sure": 0.83,
+   "cevap": "Staj başvuruları bölümsel sekreterliğe yapılır ve son başvuru tarihi 15 Mayıs'tır [4].",
+   "kaynaklar": [
+    "staj_yonetmeligi.pdf s.2"
+   ]
+  },
+  {
+   "id": "genel-14",
+   "tur": "genel",
+   "soru": "Yarınki toplantımı iptal et",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.0,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  },
+  {
+   "id": "genel-15",
+   "tur": "genel",
+   "soru": "Bu hafta kaç etkinliğim var?",
+   "dogru": true,
+   "neden": "",
+   "yol": "ajan",
+   "sure": 0.0,
+   "cevap": "(Groq cevabı – değerlendirmede kapalı)",
+   "kaynaklar": []
+  }
+ ]
+}
