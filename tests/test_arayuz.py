@@ -199,3 +199,101 @@ def test_ilk_acilis_kurulum_penceresi(veri, monkeypatch, tmp_path):
     assert "# deneme" in (tmp_path / ".env").read_text()                      # diğer satırlar korunur
     assert ayarlar.al("dil") == "en" and ayarlar.al("kurulum_tamam") is True and dil.su_an() == "en"
     dil.ayarla("tr")
+
+
+def test_ayarlarda_hafiza_projeleri(veri, monkeypatch):
+    """Ayarlar → Hafıza: projeler gruplu görünür; açılır, taşınır, silinir, proje adlandırılır."""
+    import dodi.arayuz.mail as mail_arayuzu
+    import dodi.arayuz.takvim as takvim_arayuzu
+    from dodi import hafiza, rag
+
+    monkeypatch.setenv("DODI_BRIFING", "0")
+    monkeypatch.setattr(mail_arayuzu, "get_emails_by_filter", Sahte(""))
+    monkeypatch.setattr(takvim_arayuzu, "get_events_on_date", Sahte([]))
+    monkeypatch.setattr(rag, "_gom", lambda m: (_ for _ in ()).throw(rag.OllamaYok("kapalı")))
+    kahve = hafiza.ekle("Kahvesini sütsüz içer", tahmin=False)
+    hafiza.ekle("Arayüz CustomTkinter ile", proje="Dodi")
+    from dodi.arayuz.uygulama import DodiApp
+
+    app = DodiApp()
+    hatalar, durum = [], {}
+    app.report_callback_exception = lambda *a: hatalar.append("".join(traceback.format_exception(*a)))
+
+    def adim(gecikme, f):
+        def calis():
+            try:
+                f()
+            except Exception:
+                hatalar.append(traceback.format_exc())
+        app.after(gecikme, calis)
+
+    adim(1500, app.ayarlar_ac)
+    adim(2500, lambda: durum.update(kapali=yazilar(app._hafiza_liste)))
+    adim(2700, lambda: app._hafiza_ac_kapa("Dodi"))
+    adim(2900, lambda: durum.update(acik=yazilar(app._hafiza_liste)))
+    adim(3100, lambda: app._hafiza_tasi(kahve["id"], "Dodi"))
+    adim(3300, lambda: monkeypatch.setattr(app, "_hafiza_sor", lambda *a: "Asistan"))
+    adim(3400, lambda: app._hafiza_proje_adlandir("Dodi"))
+    adim(3600, lambda: durum.update(son=yazilar(app._hafiza_liste)))
+    adim(3800, lambda: app._hafiza_sil(kahve["id"]))
+    adim(4200, app.destroy)
+    app.mainloop()
+
+    assert not hatalar, "\n".join(hatalar)
+    assert "📁 Genel" in durum["kapali"] and "📁 Dodi" in durum["kapali"] and "CustomTkinter" not in durum["kapali"]
+    assert "CustomTkinter" in durum["acik"]
+    assert "📁 Asistan" in durum["son"] and "Kahvesini sütsüz içer" in durum["son"]
+    assert [k["metin"] for k in hafiza.kayitlar()] == ["Arayüz CustomTkinter ile"]
+    assert hafiza.projeler() == [hafiza.GENEL, "Asistan"]
+
+
+def test_not_defteri(veri, monkeypatch):
+    """Notlar: not defterine yazılır, Ctrl+S ile kaydedilir, kart olarak görünür; temizle + geri al çalışır."""
+    import dodi.arayuz.mail as mail_arayuzu
+    import dodi.arayuz.takvim as takvim_arayuzu
+    from dodi import rag
+
+    monkeypatch.setenv("DODI_BRIFING", "0")
+    monkeypatch.setattr(mail_arayuzu, "get_emails_by_filter", Sahte(""))
+    monkeypatch.setattr(takvim_arayuzu, "get_events_on_date", Sahte([]))
+    monkeypatch.setattr(rag, "_gom", lambda m: [[0.1] * 8 for _ in m])
+    from dodi.arayuz.uygulama import DodiApp
+
+    app = DodiApp()
+    hatalar, durum = [], {}
+    app.report_callback_exception = lambda *a: hatalar.append("".join(traceback.format_exception(*a)))
+
+    def adim(gecikme, f):
+        def calis():
+            try:
+                f()
+            except Exception:
+                hatalar.append(traceback.format_exc())
+        app.after(gecikme, calis)
+
+    def yaz_kaydet():
+        app.prompt_new_note()
+        app._not_ipucu_gizle()
+        app.not_alani.insert("1.0", "dolap şifresi 4821")
+        durum["kisayol"] = bool(app.not_alani._textbox.bind("<Control-s>"))
+        app.not_kaydet()
+
+    def temizle_geri_al():
+        app.not_alani.insert("1.0", "silinecek mi")
+        app._not_temizle()
+        durum["temiz"] = app.not_metni()
+        app._not_duzen("<<Undo>>")
+        durum["geri"] = app.not_metni()
+
+    adim(1500, yaz_kaydet)
+    adim(3500, lambda: durum.update(kartlar=yazilar(app.notes_scroll), alan=app.not_metni()))
+    adim(3700, temizle_geri_al)
+    adim(3900, lambda: (app._not_kucult(), durum.update(gizli=not app._not_govde.winfo_ismapped()), app._not_kucult()))
+    adim(4200, app.destroy)
+    app.mainloop()
+
+    assert not hatalar, "\n".join(hatalar)
+    assert [m for _, m in rag.notlari_getir()] == ["dolap şifresi 4821"]
+    assert "dolap şifresi 4821" in durum["kartlar"] and durum["alan"] == ""
+    assert durum["temiz"] == "" and durum["geri"] == "silinecek mi"
+    assert durum["gizli"] and durum["kisayol"]

@@ -1,6 +1,10 @@
 """Renkler, yazı tipleri ve işletim sistemine göre pencere ayarları."""
 import sys
 
+IS_WINDOWS = sys.platform.startswith("win")
+IS_MAC = sys.platform == "darwin"
+IS_LINUX = sys.platform.startswith("linux")
+
 # Renk paleti: sıcak bordo tema (soluk pembe zemin, beyaz kartlar, bordo vurgu).
 # Arayüzde renk kodu elle yazılmaz; hep buradaki adlar kullanılır.
 SAYFA_BG = "#F9F0F1"          # pencere zemini (soluk pembe)
@@ -39,8 +43,17 @@ MAIL_KATEGORI = {
     "Güncelleme": ("#E3E7EF", "#4A5B7A"),
     "Diğer": ("#F1E2E6", "#8E3B4F"),
 }
-NOT_RENKLERI = ["#FBF0DC", "#F3E1E6", "#E7EFE6", "#EFE4EE"]
-NOT_KARTI = "#F8E6EA"
+# Notlar sekmesi: retro "not defteri penceresi" (pembe-lila başlık, mor çerçeve, beyaz kâğıt)
+NOT_PENCERE = "#F2B3CF"        # pencerenin pembe gövdesi
+NOT_CERCEVE = "#945C81"        # koyu mor dış çizgi
+NOT_BASLIK = "#E3A0D3"         # başlık çubuğu (lila)
+NOT_MENU = "#F19DBF"           # menü çubuğu (pembe)
+NOT_AYRAC = "#E095B8"
+NOT_MOR_YAZI = "#8C5687"       # başlık ve menü yazısı
+NOT_HOVER = "#F7C6DC"
+NOT_RENKLERI = ["#E3A0D3", "#F19DBF", "#D8B0E3", "#F2B3CF"]   # not kartlarının başlık çubukları
+NOT_KARTI = NOT_BASLIK
+YAZI_MONO = "DejaVu Sans Mono" if IS_LINUX else ("Consolas" if IS_WINDOWS else "Menlo")
 
 
 def temayi_uygula():
@@ -82,9 +95,6 @@ def temayi_uygula():
     ayarla("DropdownMenu", fg_color=WHITE_CARD, hover_color=TAB_BG_INACTIVE, text_color=TEXT_COLOR)
 
 
-IS_WINDOWS = sys.platform.startswith("win")
-IS_MAC = sys.platform == "darwin"
-IS_LINUX = sys.platform.startswith("linux")
 
 if IS_WINDOWS:
     TRANSPARENT_KEY = "#000001"          # bu renk tamamen şeffaf olur (yuvarlak ikon/köşeler için)
