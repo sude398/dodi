@@ -350,6 +350,8 @@ def main():
     print("Kurgusal belgeler indeksleniyor...")
     ev_klasoru()
     groqa = sahteleri_kur()
+    from dodi import ayarlar
+    ayarlar.kaydet(kurulum_tamam=True)               # ilk açılış penceresi görüntüye girmesin
     from dodi.arayuz.uygulama import DodiApp
     app = DodiApp()
     yon = Yonetmen(app)
