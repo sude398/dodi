@@ -8,6 +8,10 @@ Arayüz dili konuşma dilinden ayrıdır: Dodi her mesaja o mesajın dilinde cev
 sekmeleri, butonları, pencereleri belirler. Ayar dodi_data/ayarlar.json → "arayuz_dili"; değişince Dodi
 yeniden başlatılır (açık pencereler eski dilde kurulmuştur).
 """
+import re
+
+from dodi import saglik_en
+
 DILLER = ("tr", "en")
 _dil = None
 
@@ -321,44 +325,32 @@ EN = {
     "✗ İndirilemedi: {e}": "✗ Couldn't download: {e}",
 }
 
-# Sistem kontrolü (dodi/saglik.py) yazıları: arayüzde gösterilirken parça parça çevrilir; kurulum betiğinin
-# terminal çıktısı Türkçe kalır.
-SAGLIK = [
-    ("Sanal ortam", "Virtual environment"), (".venv kurulu", ".venv installed"), (".venv yok", "no .venv"),
-    ("Kurulumu çalıştır: kur.sh (Linux/macOS) ya da kur.bat (Windows)",
-     "Run the installer: kur.sh (Linux/macOS) or kur.bat (Windows)"),
-    ("Python 3.12 kur: ", "Install Python 3.12: "),
-    ("Python paketleri", "Python packages"), ("hepsi yüklü", "all installed"), ("Eksik: ", "Missing: "),
-    ("Kurulumu yeniden çalıştır (paketleri tamamlar)", "Run the installer again (it completes the packages)"),
-    ("kurulu ama çalışmıyor", "installed but not running"), ("kurulu değil", "not installed"),
-    ("çalışıyor", "running"),
-    ("Ollama'yı başlat (Windows: Başlat menüsünden Ollama; Linux: 'ollama serve')",
-     "Start Ollama (Windows: Ollama from the Start menu; Linux: 'ollama serve')"),
-    (" adresinden kur, sonra kurulumu yeniden çalıştır", ", install it, then run the installer again"),
-    ("Yerel modeller", "Local models"), ("İndirilmemiş: ", "Not downloaded: "),
-    ("Kurulum indirir; elle: ", "The installer downloads them; by hand: "),
-    ("Groq anahtarı", "Groq key"),
-    ("yok: mail, takvim ve genel sorular çalışmaz (belgeler çalışır)",
-     "missing: mail, calendar and general questions won't work (documents will)"),
-    ("Ücretsiz anahtar: ", "Free key: "), (" → Ayarlar penceresine yapıştır", " → paste it into Settings"),
-    ("Google hesabı", "Google account"),
-    ("credentials.json yok: Gmail ve Google Takvim çalışmaz", "no credentials.json: Gmail and Google Calendar won't work"),
-    ("Google Cloud'da masaüstü OAuth istemcisi oluştur, credentials.json'ı Dodi klasörüne koy (adımlar: docs/KURULUM.md)",
-     "Create a desktop OAuth client in Google Cloud and put credentials.json in the Dodi folder (steps: docs/KURULUM.md)"),
-    ("credentials.json var", "credentials.json present"),
-    (" (ilk takvim/mail isteğinde tarayıcıda izin istenir)", " (access is requested in the browser on the first calendar/mail request)"),
-    ("Hava durumu", "Weather"), ("anahtar kayıtlı", "key saved"), ("anahtar yok: hava gösterilmez", "no key: weather isn't shown"),
-    ("kayıtlı", "saved"),
-    ("Mikrofon", "Microphone"), ("Windows ses aygıtı (sounddevice)", "Windows audio device (sounddevice)"),
-    ("kayıt aracı yok: 🎤 ve \"Hey Dodi\" çalışmaz", "no recording tool: 🎤 and \"Hey Dodi\" won't work"),
-    ("sudo apt install pipewire-bin (ya da alsa-utils)", "sudo apt install pipewire-bin (or alsa-utils)"),
-]
-
-
 def saglik_cevir(metin):
-    """Sistem kontrolü satırını arayüz dilinde verir (uzun parçalar önce değiştirilir)."""
-    if dil() == "tr" or not metin:
-        return metin
-    for tr, en in sorted(SAGLIK, key=lambda x: -len(x[0])):
-        metin = metin.replace(tr, en)
-    return metin
+    """Sistem kontrolü satırını arayüz dilinde verir."""
+    return metin if dil() == "tr" or not metin else saglik_en.cevir(metin)
+
+
+# Onay penceresi (dodi/guvenlik.py): yalnızca başlık ve satır başı etiketleri çevrilir, mailin kendi metni değil
+ONAY_ISLEM = {
+    "Maili çöp kutusuna taşı": "Move the mail to trash", "Takvim etkinliğini sil": "Delete the calendar event",
+    "Son eklenen etkinliği sil (geri al)": "Delete the last event added (undo)", "E-posta gönder": "Send the email",
+    "Takvime etkinlik ekle": "Add an event to the calendar", "Mailin yıldızını değiştir": "Change the mail's star",
+    "Maili okundu işaretle": "Mark the mail as read",
+}
+ONAY_ETIKET = {
+    "Kimden:": "From:", "Konu:": "Subject:", "Tarih:": "Date:", "Kime:": "To:", "Etkinlik:": "Event:", "Zaman:": "Time:",
+    "Başlangıç:": "Start:", "Bitiş:": "End:", "Mail kimliği:": "Mail ID:", "Etkinlik kimliği:": "Event ID:",
+    "İşlem: yıldız ekle": "Action: add star", "İşlem: yıldızı kaldır": "Action: remove star",
+    "Son eklenen etkinlik": "The last event added",
+    "(Neden soruyorum: geri alınamaz işlem": "(Why I'm asking: this can't be undone",
+    "(Neden soruyorum: bu istekte mail içeriği okundu": "(Why I'm asking: mail content was read in this request",
+}
+
+
+def onay_cevir(baslik, ayrinti):
+    """Onay penceresinin (başlık, ayrıntı) metinleri arayüz dilinde."""
+    if dil() == "tr":
+        return baslik, ayrinti
+    for tr, en in ONAY_ETIKET.items():
+        ayrinti = re.sub("^" + re.escape(tr), lambda _m, en=en: en, ayrinti, flags=re.M)
+    return ONAY_ISLEM.get(baslik, baslik), ayrinti

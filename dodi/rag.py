@@ -78,7 +78,7 @@ DESTEKLENEN = {".pdf", ".docx", ".pptx", ".xlsx", ".txt", ".md"} | (GORSELLER if
 ATLANAN_KLASORLER = {".git", ".venv", "venv", "node_modules", "__pycache__", ".cache", "dodi_data"}
 # Dodi'nin kendi klasörü belge klasörü olarak eklenirse bunlar atlanır (yalnızca proje kökünde)
 PROJE_KLASORLERI = {"dodi", "docs", "tests", "degerlendirme", "kurulum", "graphify-out", "instance"}
-PROJE_DOSYALARI = {"README.md", "requirements.txt", "requirements-dev.txt"}
+PROJE_DOSYALARI = {"README.md", "README.tr.md", "requirements.txt", "requirements-dev.txt"}
 VERI_SETI_GORSEL = 300   # içinde asıl belge olmayan, bu kadar görselli alt klasör veri seti sayılır, atlanır
 VERI_SETI_TXT = 1000     # aynısı .txt için (ör. etiket dosyaları)
 MAX_DOSYA_MB = 50

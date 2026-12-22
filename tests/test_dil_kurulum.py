@@ -157,8 +157,15 @@ KUR = os.path.join(os.path.dirname(__file__), "..", "kurulum", "kur.py")
 
 def test_kurulum_kontrol_modu_calisir():
     """--kontrol hiçbir şey kurmadan rapor verir (sistem Python'uyla da çalışır: yalnızca stdlib)."""
-    s = subprocess.run([sys.executable, KUR, "--kontrol"], capture_output=True, text=True, timeout=120)
+    s = subprocess.run([sys.executable, KUR, "--kontrol", "--dil", "tr"], capture_output=True, text=True, timeout=120)
     assert "Sistem kontrolü" in s.stdout and "Python" in s.stdout and s.returncode in (0, 1)
+
+
+def test_kurulum_ingilizce_konusur():
+    """--lang en: raporda Türkçe harf kalmaz (yollar hariç)."""
+    s = subprocess.run([sys.executable, KUR, "--check", "--lang", "en"], capture_output=True, text=True, timeout=120)
+    assert "System check" in s.stdout and s.returncode in (0, 1)
+    assert not set("çğıöşüÇĞİÖŞÜ") & set(s.stdout.split("System check")[1]), s.stdout
 
 
 def test_linux_kisayol_icerigi():
@@ -167,3 +174,12 @@ def test_linux_kisayol_icerigi():
     icerik = kur.linux_desktop_icerigi("/ev/dodi", "/ev/dodi/dodi_data/dodi.png")
     assert 'Exec="/ev/dodi/dodi.sh"' in icerik and "Path=/ev/dodi" in icerik and "Icon=/ev/dodi/dodi_data/dodi.png" in icerik
     assert icerik.startswith("[Desktop Entry]\nType=Application\nName=Dodi\n")
+
+
+@pytest.mark.parametrize("metin, var", [("January 12, 2027", True), ("Jan. 12", True), ("12th of January", True),
+                                        ("January 11-12", True), ("12 Ocak", True), ("January 120", False),
+                                        ("February 12", False), ("Jan 2", False)])
+def test_ingilizce_tarih_belgede_dogrulanir(metin, var):
+    from datetime import date
+    from dodi.belgeden_takvime import tarih_belgede_mi
+    assert tarih_belgede_mi(date(2027, 1, 12), metin) is var

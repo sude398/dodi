@@ -17,6 +17,8 @@ from dodi import rag, dil, gizli
 from dodi.dil import m
 
 AYLAR = ["ocak", "subat", "mart", "nisan", "mayis", "haziran", "temmuz", "agustos", "eylul", "ekim", "kasim", "aralik"]
+AYLAR_EN = ["jan(?:uary)?", "feb(?:ruary)?", "mar(?:ch)?", "apr(?:il)?", "may", "june?", "july?", "aug(?:ust)?",
+            "sept?(?:ember)?", "oct(?:ober)?", "nov(?:ember)?", "dec(?:ember)?"]
 GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
 EN_FAZLA_ETKINLIK = 40
 BOLUM = 12000                       # uzun belgeler bu boyda bölümlerle okunur
@@ -118,11 +120,16 @@ def _model_cagir(metin, bugun):
 
 
 def tarih_belgede_mi(gun, metin):
-    """Tarihin günü ve ayı belgede birlikte geçiyor mu? ("14 Ocak", "14.01", "14/1/2027", "12-23 Ocak")"""
+    """Tarihin günü ve ayı belgede birlikte geçiyor mu? ("14 Ocak", "14.01", "14/1/2027", "12-23 Ocak",
+    "January 14, 2027", "14th of January")"""
     k = katla(metin)
     g, a = gun.day, gun.month
     sayi = rf"(?<!\d)0?{g}(?!\d)"
     if re.search(rf"{sayi}\s*[./-]\s*0?{a}(?!\d)", k):
+        return True
+    ay_en, sira = AYLAR_EN[a - 1], r"(?:st|nd|rd|th)?"
+    if (re.search(rf"\b{ay_en}\.?\s+(?:\d{{1,2}}{sira}\s*(?:-|–|to)\s*)?{sayi}", k)
+            or re.search(rf"{sayi}{sira}\s+(?:of\s+)?{ay_en}\b", k)):
         return True
     ay = AYLAR[a - 1]
     return bool(re.search(rf"{sayi}\s*(['’]?\w{{0,4}}\s*)?(-\s*\d{{1,2}}\s+)?{ay}", k)

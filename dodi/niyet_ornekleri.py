@@ -137,6 +137,7 @@ NIYETLER = {
         "open the last pdf I downloaded", "show my recent files", "which documents did I open today",
     ],
     "dosya_bul": [
+        "where is the exam schedule?", "where did I save the course timetable?",
         "kira sözleşmem nerede?", "bütçe tablom hangi klasörde", "özgeçmiş dosyamı bul", "sınav programı nerede kayıtlı",
         "tez taslağımı bulabilir misin", "pasaport taramamın yeri neresi", "cv dosyam nerdeydi",
         "where is my budget spreadsheet?", "find my resume", "locate the passport scan",

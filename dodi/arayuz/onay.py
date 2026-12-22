@@ -2,7 +2,7 @@
 import threading
 
 import customtkinter as ctk
-from dodi.arayuz.ceviri import _
+from dodi.arayuz.ceviri import _, onay_cevir
 from dodi.arayuz.tema import (ACCENT_COLOR, TAB_BG_INACTIVE, TEHLIKE, TEHLIKE_HOVER, TEXT_COLOR, TEXT_LIGHT)
 
 
@@ -22,6 +22,7 @@ class OnayMixin:
         return karar["izin"]
 
     def _onay_penceresi(self, baslik, ayrinti):
+        baslik, ayrinti = onay_cevir(baslik, ayrinti)
         pencere = ctk.CTkToplevel(self)
         pencere.title(_("Dodi: onay gerekiyor"))
         pencere.attributes("-topmost", True)

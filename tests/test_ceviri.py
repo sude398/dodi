@@ -97,3 +97,14 @@ def test_turkce_varsayilan(tmp_path, monkeypatch):
     assert ceviri.dil() == "tr"
     assert ceviri._("💬 Sohbet") == "💬 Sohbet"
     assert ceviri.tarih_yazisi(datetime.date(2026, 12, 21)) == "21 Aralık 2026"
+
+
+def test_onay_penceresi_ingilizce(monkeypatch):
+    """Başlık ve etiketler çevrilir; mailin kendi metnine dokunulmaz."""
+    from dodi import guvenlik
+    assert set(guvenlik.ISLEM_ADLARI.values()) == set(ceviri.ONAY_ISLEM)
+    monkeypatch.setattr(ceviri, "_dil", "en")
+    baslik, ayrinti = ceviri.onay_cevir("Maili çöp kutusuna taşı", "Kimden: a@b.example\nKonu: Yeni Konu: Tarih: yarın\n\n"
+                                        "(Neden soruyorum: geri alınamaz işlem)")
+    assert baslik == "Move the mail to trash"
+    assert ayrinti == "From: a@b.example\nSubject: Yeni Konu: Tarih: yarın\n\n(Why I'm asking: this can't be undone)"

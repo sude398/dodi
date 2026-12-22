@@ -1,5 +1,6 @@
 """
-Dodi kurulumu: Windows, Linux ve macOS.
+Dodi installer / Dodi kurulumu: Windows, Linux, macOS.   Speaks the system language; --lang en|tr
+    --yes = --evet    --check = --kontrol    --uninstall = --kaldir    --no-shortcut = --kisayolsuz
 
     Linux/macOS:  ./kur.sh            Windows:  kur.bat   (ikisi de bunu çalıştırır)
 
@@ -18,6 +19,7 @@ Groq anahtarı, Google hesabı ve dil gibi ayarlar ilk açılışta Dodi'nin ken
 Yalnızca standart kütüphane kullanır.
 """
 import argparse
+import locale
 import os
 import shutil
 import subprocess
@@ -25,7 +27,7 @@ import sys
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, KOK)
-from dodi import saglik  # noqa: E402  (stdlib-only modül)
+from dodi import saglik, saglik_en  # noqa: E402  (stdlib-only modüller)
 
 sys.stdout.reconfigure(line_buffering=True)        # pip/ollama çıktısıyla sıra karışmasın
 IS_WINDOWS = sys.platform.startswith("win")
@@ -34,6 +36,22 @@ UYGULAMA_ADI = "Dodi"
 
 
 # ---------------------------------------------------------------- yardımcılar
+def sistem_dili():
+    """Sistem dili Türkçe ise "tr", değilse "en"."""
+    kod = next((os.environ[a] for a in ("LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(a)), "")
+    if IS_WINDOWS:
+        import ctypes
+        kod = locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage(), "")
+    return "tr" if kod.lower().startswith("tr") else "en"
+
+
+DIL = sistem_dili()
+
+
+def T(tr, en):
+    return tr if DIL == "tr" else en
+
+
 def baslik(metin):
     print(f"\n── {metin} " + "─" * max(0, 60 - len(metin)))
 
@@ -43,7 +61,7 @@ def sor(soru, varsayilan=True, evet=False):
         return True
     if not sys.stdin.isatty():
         return varsayilan
-    ek = "[E/h]" if varsayilan else "[e/H]"
+    ek = T("[E/h]", "[Y/n]") if varsayilan else T("[e/H]", "[y/N]")
     cevap = input(f"{soru} {ek} ").strip().lower()
     return varsayilan if not cevap else cevap in ("e", "evet", "y", "yes")
 
@@ -66,16 +84,19 @@ def uygun_python():
 
 def python_denetle():
     if sys.version_info[:2] < saglik.EN_DUSUK_PYTHON:
-        print(f"  ✗ Python {sys.version_info[0]}.{sys.version_info[1]} eski; en az 3.10 gerekir (3.12 önerilir).")
+        surum = f"  ✗ Python {sys.version_info[0]}.{sys.version_info[1]}"
+        print(surum + T(" eski; en az 3.10 gerekir (3.12 önerilir).", " is too old; 3.10 or later is needed (3.12 recommended)."))
         return False
     python = uygun_python()
     eksik = subprocess.run([python, "-c", "import tkinter, venv, ensurepip"], capture_output=True).returncode != 0
     if eksik:
         if sys.platform.startswith("linux"):
-            print("  ✗ Tkinter ya da venv eksik. Şunu çalıştırıp kurulumu tekrarla:\n"
+            print(T("  ✗ Tkinter ya da venv eksik. Şunu çalıştırıp kurulumu tekrarla:\n",
+                    "  ✗ Tkinter or venv is missing. Run this, then run the installer again:\n") +
                   "    sudo apt install python3-tk python3-venv")
         else:
-            print("  ✗ Bu Python'da tkinter/venv yok. python.org'dan Python 3.12 kur (\"tcl/tk\" seçili olsun).")
+            print(T("  ✗ Bu Python'da tkinter/venv yok. python.org'dan Python 3.12 kur (\"tcl/tk\" seçili olsun).",
+                    "  ✗ This Python has no tkinter/venv. Install Python 3.12 from python.org (with \"tcl/tk\" selected)."))
         return False
     print(f"  ✓ {python} ({sys.version.split()[0]})")
     return True
@@ -84,23 +105,23 @@ def python_denetle():
 def sanal_ortam():
     vpy = saglik.venv_python(KOK)
     if not os.path.exists(vpy):
-        print("  Sanal ortam oluşturuluyor (.venv)...")
+        print(T("  Sanal ortam oluşturuluyor (.venv)...", "  Creating the virtual environment (.venv)..."))
         if not calistir([uygun_python(), "-m", "venv", os.path.join(KOK, ".venv")]):
             return False
     eksik = saglik.eksik_paketler(vpy)
     if eksik == []:
-        print("  ✓ Paketler yüklü")
+        print(T("  ✓ Paketler yüklü", "  ✓ Packages are installed"))
         return True
-    print("  Paketler yükleniyor (ilk kurulumda birkaç dakika sürer)...")
+    print(T("  Paketler yükleniyor (ilk kurulumda birkaç dakika sürer)...", "  Installing packages (takes a few minutes the first time)..."))
     calistir([vpy, "-m", "pip", "install", "--upgrade", "pip", "-q"])
     if not calistir([vpy, "-m", "pip", "install", "-r", os.path.join(KOK, "requirements.txt")]):
-        print("  ✗ Paketler yüklenemedi. İnternet bağlantısını kontrol edip kurulumu tekrar çalıştır.")
+        print(T("  ✗ Paketler yüklenemedi. İnternet bağlantısını kontrol edip kurulumu tekrar çalıştır.", "  ✗ Couldn't install the packages. Check your internet connection and run the installer again."))
         return False
     eksik = saglik.eksik_paketler(vpy)
     if eksik:
-        print("  ✗ Hâlâ eksik: " + ", ".join(eksik))
+        print(T("  ✗ Hâlâ eksik: ", "  ✗ Still missing: ") + ", ".join(eksik))
         return False
-    print("  ✓ Paketler yüklendi")
+    print(T("  ✓ Paketler yüklendi", "  ✓ Packages installed"))
     return True
 
 
@@ -108,45 +129,45 @@ def sanal_ortam():
 def env_dosyasi():
     env, ornek = os.path.join(KOK, ".env"), os.path.join(KOK, ".env.example")
     if os.path.exists(env):
-        print("  ✓ .env var")
+        print(T("  ✓ .env var", "  ✓ .env exists"))
         return
     shutil.copyfile(ornek, env)
     if not IS_WINDOWS:
         os.chmod(env, 0o600)
-    print("  ✓ .env oluşturuldu (anahtarları ilk açılışta Dodi'nin kurulum penceresinden girebilirsin)")
+    print(T("  ✓ .env oluşturuldu (anahtarları ilk açılışta Dodi'nin kurulum penceresinden girebilirsin)", "  ✓ .env created (you can enter your keys in Dodi's setup window on first launch)"))
 
 
 # ---------------------------------------------------------------- 3-4. Ollama ve modeller
 def ollama_kur(evet):
     if saglik.ollama_modelleri() is not None:
-        print("  ✓ Ollama çalışıyor")
+        print(T("  ✓ Ollama çalışıyor", "  ✓ Ollama is running"))
         return True
     if shutil.which("ollama"):
-        print("  Ollama kurulu ama çalışmıyor; başlatılıyor...")
+        print(T("  Ollama kurulu ama çalışmıyor; başlatılıyor...", "  Ollama is installed but not running; starting it..."))
         bayrak = {"creationflags": 0x08000000} if IS_WINDOWS else {"start_new_session": True}
         subprocess.Popen(["ollama", "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **bayrak)
         import time
         for _ in range(20):
             time.sleep(0.5)
             if saglik.ollama_modelleri() is not None:
-                print("  ✓ Ollama başladı")
+                print(T("  ✓ Ollama başladı", "  ✓ Ollama started"))
                 return True
-        print("  ✗ Ollama başlamadı. Elle başlat: 'ollama serve' (Windows: Başlat menüsünden Ollama)")
+        print(T("  ✗ Ollama başlamadı. Elle başlat: 'ollama serve' (Windows: Başlat menüsünden Ollama)", "  ✗ Ollama didn't start. Start it yourself: 'ollama serve' (Windows: Ollama in the Start menu)"))
         return False
-    print("  Ollama kurulu değil. Belgeler, özet, ekran ve karşılaştırma bu yerel modelle çalışır.")
+    print(T("  Ollama kurulu değil. Belgeler, özet, ekran ve karşılaştırma bu yerel modelle çalışır.", "  Ollama isn't installed. Documents, summaries, screenshots and comparisons need it."))
     if IS_WINDOWS and shutil.which("winget"):
-        if sor("  Ollama winget ile kurulsun mu?", True, evet):
+        if sor(T("  Ollama winget ile kurulsun mu?", "  Install Ollama with winget?"), True, evet):
             if calistir(["winget", "install", "-e", "--id", "Ollama.Ollama", "--accept-source-agreements",
                          "--accept-package-agreements"]):
-                print("  ✓ Ollama kuruldu. Başlat menüsünden bir kez aç, sonra kurulumu tekrar çalıştır.")
+                print(T("  ✓ Ollama kuruldu. Başlat menüsünden bir kez aç, sonra kurulumu tekrar çalıştır.", "  ✓ Ollama installed. Open it once from the Start menu, then run the installer again."))
             return False
     elif IS_MAC:
-        print("  Kur: https://ollama.com/download (ya da: brew install ollama)")
+        print(T("  Kur: https://ollama.com/download (ya da: brew install ollama)", "  Install: https://ollama.com/download (or: brew install ollama)"))
     elif IS_WINDOWS:
-        print("  Kur: https://ollama.com/download")
+        print(T("  Kur: https://ollama.com/download", "  Install: https://ollama.com/download"))
     else:
-        print("  Kur (yönetici parolası ister):  curl -fsSL https://ollama.com/install.sh | sh")
-    print("  Ollama kurulunca bu kurulumu tekrar çalıştır; modelleri o indirir.")
+        print(T("  Kur (yönetici parolası ister):  curl -fsSL https://ollama.com/install.sh | sh", "  Install (asks for your admin password):  curl -fsSL https://ollama.com/install.sh | sh"))
+    print(T("  Ollama kurulunca bu kurulumu tekrar çalıştır; modelleri o indirir.", "  Then run this installer again; it downloads the models."))
     return False
 
 
@@ -156,11 +177,11 @@ def modelleri_indir(evet):
         return False
     eksik = [m for m in saglik.modeller() if not saglik.model_var_mi(m, yuklu)]
     if not eksik:
-        print("  ✓ Modeller hazır: " + ", ".join(saglik.modeller()))
+        print(T("  ✓ Modeller hazır: ", "  ✓ Models are ready: ") + ", ".join(saglik.modeller()))
         return True
-    print("  İndirilecek: " + ", ".join(eksik) + " (toplam ~7 GB; 8 GB ekran kartında rahat çalışır)")
-    if not sor("  Şimdi indireyim mi?", True, evet):
-        print("  Sonra: " + " ; ".join(f"ollama pull {m}" for m in eksik))
+    print(T("  İndirilecek: ", "  To download: ") + ", ".join(eksik) + T(" (toplam ~7 GB; 8 GB ekran kartında rahat çalışır)", " (~7 GB in total; runs well on an 8 GB graphics card)"))
+    if not sor(T("  Şimdi indireyim mi?", "  Download now?"), True, evet):
+        print(T("  Sonra: ", "  Later: ") + " ; ".join(f"ollama pull {m}" for m in eksik))
         return False
     return all(calistir(["ollama", "pull", m]) for m in eksik)
 
@@ -185,8 +206,9 @@ def _ikon(uzanti):
 
 def linux_desktop_icerigi(kok, ikon):
     calistir_yolu = kok.rstrip("/") + "/dodi.sh"            # yalnızca Linux içindir: her zaman /
-    return ("[Desktop Entry]\nType=Application\nName=Dodi\nGenericName=Kişisel asistan\n"
-            "Comment=Türkçe/İngilizce masaüstü asistanı: belgeler, notlar, takvim, mail\n"
+    return ("[Desktop Entry]\nType=Application\nName=Dodi\nGenericName=Personal assistant\nGenericName[tr]=Kişisel asistan\n"
+            "Comment=Desktop assistant: documents, notes, calendar, mail\n"
+            "Comment[tr]=Masaüstü asistanı: belgeler, notlar, takvim, mail\n"
             f"Exec=\"{calistir_yolu}\"\nPath={kok}\n" + (f"Icon={ikon}\n" if ikon else "") +
             "Terminal=false\nCategories=Office;Utility;\nStartupNotify=false\nStartupWMClass=Dodi\n")
 
@@ -215,7 +237,7 @@ def _windows_lnk(hedef_lnk, ikon):
 
 def kisayol(evet):
     # Otomatik başlatma kişisel bir tercih: --evet ile de açılmaz, yalnızca sorulunca "e" denirse
-    otomatik = sor("  Dodi bilgisayar açılınca kendiliğinden başlasın mı?", False)
+    otomatik = sor(T("  Dodi bilgisayar açılınca kendiliğinden başlasın mı?", "  Start Dodi automatically when you log in?"), False)
     if IS_WINDOWS:
         k, ikon = _windows_klasorleri(), _ikon(".ico")
         hedefler = [os.path.join(k["menu"], "Dodi.lnk"), os.path.join(k["masaustu"], "Dodi.lnk")]
@@ -226,7 +248,7 @@ def kisayol(evet):
             print(("  ✓ " if _windows_lnk(h, ikon) else "  ✗ ") + h)
         return
     if IS_MAC:
-        print("  macOS'ta kısayol yok: ./dodi.sh ile başlat (Dock'a eklemek için Otomator'da uygulama yapabilirsin).")
+        print(T("  macOS'ta kısayol yok: ./dodi.sh ile başlat (Dock'a eklemek için Otomator'da uygulama yapabilirsin).", "  No shortcut on macOS: start it with ./dodi.sh (you can make a Dock app with Automator)."))
         return
     menu, autostart = _linux_yollari()
     icerik = linux_desktop_icerigi(KOK, _ikon(".png"))
@@ -237,7 +259,7 @@ def kisayol(evet):
         os.chmod(yol, 0o755)
         print(f"  ✓ {yol}")
     os.chmod(os.path.join(KOK, "dodi.sh"), 0o755)
-    print("  Uygulamalar menüsünde \"Dodi\" olarak görünür.")
+    print(T("  Uygulamalar menüsünde \"Dodi\" olarak görünür.", "  It appears as \"Dodi\" in the applications menu."))
 
 
 def kaldir():
@@ -249,57 +271,63 @@ def kaldir():
     for y in yollar:
         if os.path.exists(y):
             os.remove(y)
-            print(f"  ✓ silindi: {y}")
-    print("  Kısayollar kaldırıldı. Belgelerin, notların ve ayarların (dodi_data) yerinde duruyor.")
+            print(T("  ✓ silindi: ", "  ✓ removed: ") + y)
+    print(T("  Kısayollar kaldırıldı. Belgelerin, notların ve ayarların (dodi_data) yerinde duruyor.", "  Shortcuts removed. Your documents, notes and settings (dodi_data) are still there."))
 
 
 # ---------------------------------------------------------------- ana akış
 def kontrol_raporu():
-    baslik("Sistem kontrolü")
+    baslik(T("Sistem kontrolü", "System check"))
     k = saglik.kontroller(paketler=saglik.eksik_paketler())
-    print(saglik.rapor(k))
+    gosterilen = k if DIL == "tr" else [{**x, **{a: saglik_en.cevir(x[a]) for a in ("ad", "aciklama", "cozum")}} for x in k]
+    print(saglik.rapor(gosterilen))
     return k
 
 
 def main(argv=None):
-    a = argparse.ArgumentParser(description="Dodi kurulumu")
-    a.add_argument("--evet", action="store_true", help="sormadan önerilen her şeyi yap")
-    a.add_argument("--kontrol", action="store_true", help="sadece kontrol et, hiçbir şey kurma")
-    a.add_argument("--kaldir", action="store_true", help="kısayolları kaldır")
-    a.add_argument("--kisayolsuz", action="store_true", help="kısayol oluşturma")
+    a = argparse.ArgumentParser(description="Dodi installer / Dodi kurulumu")
+    a.add_argument("--yes", "--evet", dest="evet", action="store_true", help="do everything recommended without asking")
+    a.add_argument("--check", "--kontrol", dest="kontrol", action="store_true", help="only check, install nothing")
+    a.add_argument("--uninstall", "--kaldir", dest="kaldir", action="store_true", help="remove the shortcuts")
+    a.add_argument("--no-shortcut", "--kisayolsuz", dest="kisayolsuz", action="store_true", help="don't create a shortcut")
+    a.add_argument("--lang", "--dil", dest="dil", choices=("en", "tr"), help="language (default: system language)")
     a = a.parse_args(argv)
+    global DIL
+    DIL = a.dil or DIL
 
-    print(f"Dodi kurulumu · {KOK}")
+    print(T("Dodi kurulumu", "Dodi installer") + f" · {KOK}")
     if a.kontrol:
         return 0 if saglik.hazir_mi(kontrol_raporu()) else 1
     if a.kaldir:
-        baslik("Kısayollar kaldırılıyor")
+        baslik(T("Kısayollar kaldırılıyor", "Removing shortcuts"))
         kaldir()
         return 0
 
     baslik("1/5 Python")
     if not python_denetle():
         return 1
-    baslik("2/5 Paketler")
+    baslik(T("2/5 Paketler", "2/5 Packages"))
     if not sanal_ortam():
         return 1
     env_dosyasi()
-    baslik("3/5 Ollama (yerel model)")
+    baslik(T("3/5 Ollama (yerel model)", "3/5 Ollama (local model)"))
     if ollama_kur(a.evet):
-        baslik("4/5 Yerel modeller")
+        baslik(T("4/5 Yerel modeller", "4/5 Local models"))
         modelleri_indir(a.evet)
     if not a.kisayolsuz:
-        baslik("5/5 Kısayol")
+        baslik(T("5/5 Kısayol", "5/5 Shortcut"))
         kisayol(a.evet)
 
     k = kontrol_raporu()
-    baslik("Bitti")
-    baslat = r"Başlat menüsündeki Dodi ya da Dodi_Baslat.bat" if IS_WINDOWS else "menüdeki Dodi ya da ./dodi.sh"
+    baslik(T("Bitti", "Done"))
+    baslat = T(r"Başlat menüsündeki Dodi ya da Dodi_Baslat.bat", "Dodi in the Start menu, or Dodi_Baslat.bat") if IS_WINDOWS else T("menüdeki Dodi ya da ./dodi.sh", "Dodi in the menu, or ./dodi.sh")
     if saglik.hazir_mi(k):
-        print(f"  Dodi hazır. Aç: {baslat}\n  İlk açılışta dil, Groq anahtarı ve Google hesabı için kısa bir kurulum "
-              "penceresi çıkar.")
+        print(T(f"  Dodi hazır. Aç: {baslat}\n  İlk açılışta dil, Groq anahtarı ve Google hesabı için kısa bir kurulum "
+                "penceresi çıkar.",
+                f"  Dodi is ready. Open: {baslat}\n  A short setup window appears on first launch. The interface starts in "
+                "Turkish:\n  choose English at the top of that window."))
         return 0
-    print("  Yukarıda ✗ olanları tamamlayıp kurulumu tekrar çalıştır. (! olanlar isteğe bağlı.)")
+    print(T("  Yukarıda ✗ olanları tamamlayıp kurulumu tekrar çalıştır. (! olanlar isteğe bağlı.)", "  Complete the ✗ items above and run the installer again. (Items with ! are optional.)"))
     return 1
 
 

@@ -1,5 +1,5 @@
 @echo off
-REM Dodi kurulumu (Windows): iki kez tiklayarak calistir. Secenekler: --evet --kontrol --kaldir
+REM Dodi installer (Windows): double-click to run. Options: --yes --check --uninstall --lang en|tr
 chcp 65001 >nul
 cd /d "%~dp0"
 set PYTHONUTF8=1
@@ -13,8 +13,8 @@ if %errorlevel%==0 (
     python kurulum\kur.py %*
     goto son
 )
-echo Python bulunamadi. Kurmak icin bir komut istemcisinde:
+echo Python not found. To install it, run this in a command prompt:
 echo     winget install -e --id Python.Python.3.12
-echo ya da https://www.python.org/downloads/ (kurarken "Add python.exe to PATH" isaretli olsun)
+echo or https://www.python.org/downloads/ (tick "Add python.exe to PATH" during setup)
 :son
 pause

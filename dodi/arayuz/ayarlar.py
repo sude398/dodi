@@ -56,7 +56,7 @@ class AyarlarMixin:
                 padx=12, anchor="w")
 
         # ---- arayüz dili
-        baslik(_("Arayüz dili"), _("Sekmeler, butonlar ve pencereler. Değişince Dodi yeniden başlar."))
+        baslik(_("Arayüz dili") + (" / Interface language" if ceviri.dil() == "tr" else ""), _("Sekmeler, butonlar ve pencereler. Değişince Dodi yeniden başlar."))
         arayuz = ctk.CTkSegmentedButton(kutu, values=[a for a, _k in ARAYUZ_DILLERI],
                                         command=lambda a: self._arayuz_dili_sec(dict(ARAYUZ_DILLERI)[a]))
         arayuz.set(next(a for a, k in ARAYUZ_DILLERI if k == ceviri.dil()))
@@ -112,7 +112,7 @@ class AyarlarMixin:
                       command=self._google_baglan).pack(side="left", padx=6)
         ctk.CTkButton(gsatir, text=_("nasıl? ↗"), width=70, fg_color="transparent", text_color=TEXT_LIGHT,
                       hover_color=HOVER, command=lambda: webbrowser.open(
-                          "file://" + os.path.join(KOK, "docs", "KURULUM.md"))).pack(side="left")
+                          "file://" + os.path.join(KOK, "docs", "INSTALL.md" if ceviri.dil() == "en" else "KURULUM.md"))).pack(side="left")
         self._google_durum_yenile()
 
         # ---- yerel modeller
