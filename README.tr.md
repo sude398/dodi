@@ -145,6 +145,20 @@ Aralıklar aynı gün yapılan ölçümler arasındaki farktır. Son ölçüm 22
 [`degerlendirme/SONUC.md`](degerlendirme/SONUC.md). Model denemek için:
 `python -m degerlendirme --model qwen3:8b --etiket deneme`.
 
+### Doğru parçayı hangi arama yöntemi buluyor?
+
+Açık lisanslı 57 Türkçe belge (1.052 parça) üzerinde 182 test sorusu. Dodi hibrit yöntemi kullanır ve modele ilk 6 parçayı verir.
+
+| Yöntem | Doğru parça 1. sırada | İlk 6'da |
+|---|---|---|
+| BM25 | %60,4 | %85,7 |
+| Dense (bge-m3) | %71,4 | %96,7 |
+| Hibrit RRF (Dodi) | %70,3 | %94,0 |
+| Hibrit + reranker | %85,2 | %97,8 |
+
+Sıradaki en belirgin iyileştirme reranker; henüz Dodi'de yok. Hibrit, BM25'ten iyi ama yalnızca embedding'den belirgin biçimde iyi değil.
+Soruları bir yapay zekâ yazdı. Güven aralıkları, kaçırılan sorular, ayarlar ve ikinci veri kümesi: [`degerlendirme/ARAMA.md`](degerlendirme/ARAMA.md).
+
 ## Testler
 
 ```bash

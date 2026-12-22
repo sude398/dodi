@@ -1,0 +1,284 @@
+{
+ "set": "acik",
+ "split": "gelistirme",
+ "questions": 122,
+ "chunks": 1052,
+ "scores": {
+  "bm25": {
+   "hit1": 60.7,
+   "hit3": 80.3,
+   "hit6": 87.7,
+   "mrr10": 71.6
+  },
+  "dense": {
+   "hit1": 73.8,
+   "hit3": 92.6,
+   "hit6": 96.7,
+   "mrr10": 83.2
+  },
+  "rrf": {
+   "hit1": 70.5,
+   "hit3": 87.7,
+   "hit6": 93.4,
+   "mrr10": 79.3
+  },
+  "rerank": {
+   "hit1": 87.7,
+   "hit3": 95.1,
+   "hit6": 98.4,
+   "mrr10": 92.2
+  }
+ },
+ "differences": {
+  "rrf-bm25": {
+   "hit1": [
+    9.8,
+    3.1,
+    16.2
+   ],
+   "hit6": [
+    5.7,
+    0.9,
+    10.5
+   ]
+  },
+  "rrf-dense": {
+   "hit1": [
+    -3.3,
+    -9.5,
+    3.2
+   ],
+   "hit6": [
+    -3.3,
+    -6.8,
+    0.0
+   ]
+  },
+  "rerank-rrf": {
+   "hit1": [
+    17.2,
+    10.3,
+    24.2
+   ],
+   "hit6": [
+    4.9,
+    0.8,
+    8.8
+   ]
+  }
+ },
+ "settings": {
+  "date": "2026-12-22",
+  "commit": "e9cc167",
+  "embedding": "bge-m3",
+  "embedding_digest": "790764642607",
+  "ollama": [
+   "0.40.21"
+  ],
+  "chunk_chars": 1000,
+  "overlap_chars": 200,
+  "candidates": 20,
+  "rrf_k": 60,
+  "python": "3.12.3",
+  "os": "Linux",
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 8151 MiB, 595.99.02"
+ },
+ "reranker": {
+  "model": "BAAI/bge-reranker-v2-m3",
+  "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+  "device": "cuda",
+  "median_ms": 191,
+  "vram_gb": 1.33,
+  "torch": "2.7.1+cu128"
+ },
+ "missed_in_top6": [
+  {
+   "id": "acik-060",
+   "soru": "Ankara Savaşı sırasında Osmanlı'nın sol kanadından karşı tarafa geçenler kimlerdi?",
+   "belge": "wikipedia_ankara_muharebesi.md",
+   "sira": {
+    "bm25": 9,
+    "dense": 2,
+    "rrf": 4,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-086",
+   "soru": "Fotosentezde çıkan oksijenin sudan geldiğini gösteren tepkime hangisi?",
+   "belge": "wikipedia_fotosentez.md",
+   "sira": {
+    "bm25": 20,
+    "dense": 4,
+    "rrf": 14,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-091",
+   "soru": "Toplanan zeytinin ne kadarı yağ yapımına gider?",
+   "belge": "wikipedia_zeytin.md",
+   "sira": {
+    "bm25": null,
+    "dense": 2,
+    "rrf": 15,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-096",
+   "soru": "Satrançta açılışı hızlandırmak için piyon feda etmeye ne denir?",
+   "belge": "wikipedia_satranc.md",
+   "sira": {
+    "bm25": null,
+    "dense": 1,
+    "rrf": 17,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-097",
+   "soru": "Piyon son sıraya ulaşınca başka bir taşa çevrilmesine ne ad verilir?",
+   "belge": "wikipedia_satranc.md",
+   "sira": {
+    "bm25": 7,
+    "dense": 1,
+    "rrf": 4,
+    "rerank": 2
+   }
+  },
+  {
+   "id": "acik-100",
+   "soru": "Satrançta iki filin birlikte kullanılmasına ne denir?",
+   "belge": "wikipedia_satranc.md",
+   "sira": {
+    "bm25": 11,
+    "dense": 1,
+    "rrf": 3,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-107",
+   "soru": "Van Gölü'nün su seviyesi en çok hangi yıl yükseldi?",
+   "belge": "wikipedia_van_golu.md",
+   "sira": {
+    "bm25": 7,
+    "dense": 3,
+    "rrf": 5,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-140",
+   "soru": "switch içinde bir case'den ötekine nasıl atlanır?",
+   "belge": "wikibooks_c_sharp_programlama_dili_akis_kontrol_mekanizmalar.md",
+   "sira": {
+    "bm25": 4,
+    "dense": 15,
+    "rrf": 4,
+    "rerank": 4
+   }
+  },
+  {
+   "id": "acik-142",
+   "soru": "Bir sayıyı ekrana 3 karakter genişlikte sağa dayalı yazdırmak için ne yazılır?",
+   "belge": "wikibooks_c_sharp_programlama_dili_akis_kontrol_mekanizmalar.md",
+   "sira": {
+    "bm25": 1,
+    "dense": null,
+    "rrf": 8,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-160",
+   "soru": "Birden çok dosya derlenince exe hangi dosyanın adını alır?",
+   "belge": "wikibooks_c_sharp_programlama_dili_isim_alanlari.md",
+   "sira": {
+    "bm25": 17,
+    "dense": 1,
+    "rrf": 6,
+    "rerank": 15
+   }
+  },
+  {
+   "id": "acik-162",
+   "soru": "İki ad alanında aynı isimli tür varsa karışıklık nasıl çözülür?",
+   "belge": "wikibooks_c_sharp_programlama_dili_isim_alanlari.md",
+   "sira": {
+    "bm25": null,
+    "dense": 3,
+    "rrf": 11,
+    "rerank": 2
+   }
+  },
+  {
+   "id": "acik-183",
+   "soru": "Güvenlik soruşturması sonuçlarını kim değerlendirir?",
+   "belge": "wikisource_guvenlik_sorusturmasi_ve_arsiv_arastirmasi_kanunu.md",
+   "sira": {
+    "bm25": 9,
+    "dense": 1,
+    "rrf": 3,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-200",
+   "soru": "Anayasa Mahkemesi üyeleri başka işte çalışabilir mi?",
+   "belge": "wikisource_anayasa_mahkemesinin_kurulusu_ve_yargilama_usuller.md",
+   "sira": {
+    "bm25": 18,
+    "dense": 11,
+    "rrf": 15,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-219",
+   "soru": "Ankaray hangi iki nokta arasında çalışır?",
+   "belge": "wikivoyage_ankara.md",
+   "sira": {
+    "bm25": null,
+    "dense": 1,
+    "rrf": 11,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-249",
+   "soru": "Tarihi Yarımada'yı arabayla mı yürüyerek mi gezmeli?",
+   "belge": "wikivoyage_tarihi_yarimada.md",
+   "sira": {
+    "bm25": 8,
+    "dense": 1,
+    "rrf": 3,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-291",
+   "soru": "Python'da dışarıdan kullanılmaması istenen adlar nasıl yazılır?",
+   "belge": "python_tutorial_classes.md",
+   "sira": {
+    "bm25": null,
+    "dense": 13,
+    "rrf": 20,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-295",
+   "soru": "Paketin alt modülünü import edince ona nasıl erişmem gerekir?",
+   "belge": "python_tutorial_modules.md",
+   "sira": {
+    "bm25": 8,
+    "dense": 4,
+    "rrf": 5,
+    "rerank": 8
+   }
+  }
+ ]
+}

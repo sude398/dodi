@@ -1,0 +1,416 @@
+{
+ "set": "acik",
+ "split": "test",
+ "questions": 182,
+ "chunks": 1052,
+ "scores": {
+  "bm25": {
+   "hit1": 60.4,
+   "hit3": 76.9,
+   "hit6": 85.7,
+   "mrr10": 70.2
+  },
+  "dense": {
+   "hit1": 71.4,
+   "hit3": 89.0,
+   "hit6": 96.7,
+   "mrr10": 81.2
+  },
+  "rrf": {
+   "hit1": 70.3,
+   "hit3": 87.9,
+   "hit6": 94.0,
+   "mrr10": 80.0
+  },
+  "rerank": {
+   "hit1": 85.2,
+   "hit3": 95.6,
+   "hit6": 97.8,
+   "mrr10": 90.5
+  }
+ },
+ "differences": {
+  "rrf-bm25": {
+   "hit1": [
+    9.9,
+    3.1,
+    16.7
+   ],
+   "hit6": [
+    8.2,
+    3.4,
+    13.8
+   ]
+  },
+  "rrf-dense": {
+   "hit1": [
+    -1.1,
+    -5.6,
+    3.8
+   ],
+   "hit6": [
+    -2.7,
+    -6.4,
+    0.5
+   ]
+  },
+  "rerank-rrf": {
+   "hit1": [
+    14.8,
+    6.8,
+    23.2
+   ],
+   "hit6": [
+    3.8,
+    0.6,
+    7.3
+   ]
+  }
+ },
+ "settings": {
+  "date": "2026-12-22",
+  "commit": "e9cc167",
+  "embedding": "bge-m3",
+  "embedding_digest": "790764642607",
+  "ollama": [
+   "0.40.21"
+  ],
+  "chunk_chars": 1000,
+  "overlap_chars": 200,
+  "candidates": 20,
+  "rrf_k": 60,
+  "python": "3.12.3",
+  "os": "Linux",
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 8151 MiB, 595.99.02"
+ },
+ "reranker": {
+  "model": "BAAI/bge-reranker-v2-m3",
+  "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+  "device": "cuda",
+  "median_ms": 191,
+  "vram_gb": 1.33,
+  "torch": "2.7.1+cu128"
+ },
+ "missed_in_top6": [
+  {
+   "id": "acik-005",
+   "soru": "Yaz saatinin kaldırılmasını veto eden golf meraklısı ABD başkanı kim?",
+   "belge": "wikipedia_yaz_saati_uygulamasi.md",
+   "sira": {
+    "bm25": 9,
+    "dense": 1,
+    "rrf": 1,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-021",
+   "soru": "Akciğer tümörleri en çok akciğerin neresinde çıkar?",
+   "belge": "wikipedia_akciger_kanseri.md",
+   "sira": {
+    "bm25": null,
+    "dense": 6,
+    "rrf": 17,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-023",
+   "soru": "Küçük hücreli akciğer kanseri göğsün tek yarısındaysa hangi evre sayılır?",
+   "belge": "wikipedia_akciger_kanseri.md",
+   "sira": {
+    "bm25": 8,
+    "dense": 4,
+    "rrf": 5,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-033",
+   "soru": "Şişli Camii mihrabındaki ayet hangi olayı anlatıyor?",
+   "belge": "wikipedia_sisli_camii.md",
+   "sira": {
+    "bm25": 7,
+    "dense": 2,
+    "rrf": 4,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-041",
+   "soru": "Karkamış'ın Suriye tarafı 2014'te kimin eline geçti?",
+   "belge": "wikipedia_karkamis_antik_kent.md",
+   "sira": {
+    "bm25": 8,
+    "dense": 9,
+    "rrf": 9,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-054",
+   "soru": "Anıtkabir'in mimarları kimler?",
+   "belge": "wikipedia_anitkabir.md",
+   "sira": {
+    "bm25": null,
+    "dense": 1,
+    "rrf": 11,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-059",
+   "soru": "Anıtkabir'de Şeref Holü'nün eni ne kadar?",
+   "belge": "wikipedia_anitkabir.md",
+   "sira": {
+    "bm25": 12,
+    "dense": 2,
+    "rrf": 8,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-080",
+   "soru": "Depremde binaların ne kadar hasar göreceği nelere bağlı?",
+   "belge": "wikipedia_deprem.md",
+   "sira": {
+    "bm25": 7,
+    "dense": 6,
+    "rrf": 5,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-118",
+   "soru": "Bugüne dek kaç programlama dili geliştirilmiş?",
+   "belge": "wikibooks_programlama_dilleri.md",
+   "sira": {
+    "bm25": 7,
+    "dense": 1,
+    "rrf": 5,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-121",
+   "soru": "C#'ta iki kaynak dosyayı birlikte derlemek için hangi komut yazılır?",
+   "belge": "wikibooks_c_sharp_programlama_dili_kismi_tipler_ve_metotlar.md",
+   "sira": {
+    "bm25": 14,
+    "dense": 4,
+    "rrf": 7,
+    "rerank": 7
+   }
+  },
+  {
+   "id": "acik-127",
+   "soru": "C#'ta olay tanımlarken hangi anahtar kelime eklenir?",
+   "belge": "wikibooks_c_sharp_programlama_dili_olaylar.md",
+   "sira": {
+    "bm25": 1,
+    "dense": 7,
+    "rrf": 2,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-136",
+   "soru": "C#'ta oluşturulmuş bir dizinin boyutu sonradan büyütülebilir mi?",
+   "belge": "wikibooks_c_sharp_programlama_dili_diziler.md",
+   "sira": {
+    "bm25": 4,
+    "dense": 3,
+    "rrf": 3,
+    "rerank": 9
+   }
+  },
+  {
+   "id": "acik-155",
+   "soru": "C#'ta iş parçacığı sınıfları hangi ad alanında bulunur?",
+   "belge": "wikibooks_c_sharp_programlama_dili_cok_kanalli_uygulamalar.md",
+   "sira": {
+    "bm25": 11,
+    "dense": 3,
+    "rrf": 13,
+    "rerank": 5
+   }
+  },
+  {
+   "id": "acik-166",
+   "soru": "Deniz iş kanununa tabi çalışanlar için işsizlik ödeneğinde hangi kanuna atıf var?",
+   "belge": "wikisource_issizlik_sigortasi_kanunu.md",
+   "sira": {
+    "bm25": 15,
+    "dense": 12,
+    "rrf": 12,
+    "rerank": 3
+   }
+  },
+  {
+   "id": "acik-167",
+   "soru": "Belirli süreli sözleşmem dolduğu için işsiz kaldım, işsizlik ödeneği kapsamında mıyım?",
+   "belge": "wikisource_issizlik_sigortasi_kanunu.md",
+   "sira": {
+    "bm25": 14,
+    "dense": 9,
+    "rrf": 12,
+    "rerank": 9
+   }
+  },
+  {
+   "id": "acik-177",
+   "soru": "Zorunlu askerlik hangi statülerde yapılabilir?",
+   "belge": "wikisource_askeralma_kanunu.md",
+   "sira": {
+    "bm25": null,
+    "dense": 1,
+    "rrf": 12,
+    "rerank": 9
+   }
+  },
+  {
+   "id": "acik-178",
+   "soru": "Yedek subay olmaya engel suçlar arasında askerî suçlardan hangileri var?",
+   "belge": "wikisource_askeralma_kanunu.md",
+   "sira": {
+    "bm25": 11,
+    "dense": 10,
+    "rrf": 10,
+    "rerank": 5
+   }
+  },
+  {
+   "id": "acik-180",
+   "soru": "Askerlik süresi hangi tarihten itibaren işlemeye başlar?",
+   "belge": "wikisource_askeralma_kanunu.md",
+   "sira": {
+    "bm25": 13,
+    "dense": 4,
+    "rrf": 5,
+    "rerank": 2
+   }
+  },
+  {
+   "id": "acik-193",
+   "soru": "Astsubay okulunu bitirenler hangi rütbeyle göreve başlar?",
+   "belge": "wikisource_astsubay_meslek_yuksek_okullari_kanunu.md",
+   "sira": {
+    "bm25": null,
+    "dense": 2,
+    "rrf": 12,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-194",
+   "soru": "HSK Kanunu'nda Kurulun görevleri kaçıncı maddede?",
+   "belge": "wikisource_hakimler_ve_savcilar_kurulu_kanunu.md",
+   "sira": {
+    "bm25": null,
+    "dense": 1,
+    "rrf": 5,
+    "rerank": 2
+   }
+  },
+  {
+   "id": "acik-197",
+   "soru": "HSK Kanunu'nda bütçe hangi maddede geçiyor?",
+   "belge": "wikisource_hakimler_ve_savcilar_kurulu_kanunu.md",
+   "sira": {
+    "bm25": 8,
+    "dense": 3,
+    "rrf": 3,
+    "rerank": 3
+   }
+  },
+  {
+   "id": "acik-214",
+   "soru": "Türkiye'de yapılan ilk otomobil nerede görülebilir?",
+   "belge": "wikivoyage_eskisehir.md",
+   "sira": {
+    "bm25": 8,
+    "dense": 1,
+    "rrf": 1,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-269",
+   "soru": "Python öğreticisi giriş bölümünde otomatikleştirilecek işlere hangi örnekleri veriyor?",
+   "belge": "python_tutorial_appetite.md",
+   "sira": {
+    "bm25": null,
+    "dense": 1,
+    "rrf": 4,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-270",
+   "soru": "Kabuk betikleri hangi işlerde zayıf kalıyor?",
+   "belge": "python_tutorial_appetite.md",
+   "sira": {
+    "bm25": 7,
+    "dense": 2,
+    "rrf": 2,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-273",
+   "soru": "Python'da kod blokları süslü parantez yerine neyle belirtilir?",
+   "belge": "python_tutorial_appetite.md",
+   "sira": {
+    "bm25": null,
+    "dense": 2,
+    "rrf": 4,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-274",
+   "soru": "Python belgelerinde hangi komedi grubuna gönderme yapmak hoş karşılanıyor?",
+   "belge": "python_tutorial_appetite.md",
+   "sira": {
+    "bm25": null,
+    "dense": 1,
+    "rrf": 6,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-280",
+   "soru": "Kurulu kütüphaneleri requirements.txt'ye uygun biçimde listeleyen komut ne?",
+   "belge": "python_tutorial_venv.md",
+   "sira": {
+    "bm25": 1,
+    "dense": 10,
+    "rrf": 2,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "acik-302",
+   "soru": "Python'da boş tuple nasıl yazılır?",
+   "belge": "python_tutorial_datastructures.md",
+   "sira": {
+    "bm25": 7,
+    "dense": 1,
+    "rrf": 2,
+    "rerank": 4
+   }
+  },
+  {
+   "id": "acik-303",
+   "soru": "Python'da a < b == c ifadesi neyi sınar?",
+   "belge": "python_tutorial_datastructures.md",
+   "sira": {
+    "bm25": 7,
+    "dense": 1,
+    "rrf": 3,
+    "rerank": 1
+   }
+  }
+ ]
+}

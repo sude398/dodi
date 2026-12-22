@@ -144,6 +144,20 @@ Ranges show the spread between runs on the same day. Last measured on 22 Dec 202
 Wrong answers and the change from the previous run: [`degerlendirme/SONUC.md`](degerlendirme/SONUC.md).
 To try another model: `python -m degerlendirme --model qwen3:8b --etiket trial`.
 
+### Which search method finds the right passage?
+
+182 test questions on 57 openly licensed Turkish documents (1,052 chunks). Dodi uses the hybrid method and gives the model the top 6 passages.
+
+| Method | Right passage first | In the top 6 |
+|---|---|---|
+| BM25 | 60.4% | 85.7% |
+| Dense (bge-m3) | 71.4% | 96.7% |
+| Hybrid RRF (Dodi) | 70.3% | 94.0% |
+| Hybrid + reranker | 85.2% | 97.8% |
+
+The reranker is the clear next improvement; it isn't in Dodi yet. Hybrid beats BM25 but is not clearly better than dense search.
+An AI model wrote the questions. Confidence intervals, missed questions, settings and a second data set: [`degerlendirme/ARAMA.md`](degerlendirme/ARAMA.md).
+
 ## Tests
 
 ```bash

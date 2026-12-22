@@ -1,0 +1,460 @@
+{
+ "set": "xquad",
+ "split": null,
+ "questions": 1190,
+ "chunks": 293,
+ "scores": {
+  "bm25": {
+   "hit1": 89.7,
+   "hit3": 96.2,
+   "hit6": 98.1,
+   "mrr10": 93.2
+  },
+  "dense": {
+   "hit1": 91.5,
+   "hit3": 97.5,
+   "hit6": 99.0,
+   "mrr10": 94.7
+  },
+  "rrf": {
+   "hit1": 92.7,
+   "hit3": 98.2,
+   "hit6": 99.6,
+   "mrr10": 95.5
+  },
+  "rerank": {
+   "hit1": 96.7,
+   "hit3": 99.5,
+   "hit6": 99.7,
+   "mrr10": 98.1
+  }
+ },
+ "differences": {
+  "rrf-bm25": {
+   "hit1": [
+    3.0,
+    1.3,
+    4.7
+   ],
+   "hit6": [
+    1.5,
+    0.7,
+    2.5
+   ]
+  },
+  "rrf-dense": {
+   "hit1": [
+    1.2,
+    -0.2,
+    2.6
+   ],
+   "hit6": [
+    0.6,
+    0.1,
+    1.1
+   ]
+  },
+  "rerank-rrf": {
+   "hit1": [
+    4.0,
+    2.6,
+    5.6
+   ],
+   "hit6": [
+    0.1,
+    -0.2,
+    0.4
+   ]
+  }
+ },
+ "settings": {
+  "date": "2026-12-22",
+  "commit": "e9cc167",
+  "embedding": "bge-m3",
+  "embedding_digest": "790764642607",
+  "ollama": [
+   "0.40.21"
+  ],
+  "chunk_chars": 1000,
+  "overlap_chars": 200,
+  "candidates": 20,
+  "rrf_k": 60,
+  "python": "3.12.3",
+  "os": "Linux",
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 8151 MiB, 595.99.02"
+ },
+ "reranker": {
+  "model": "BAAI/bge-reranker-v2-m3",
+  "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+  "device": "cuda",
+  "median_ms": 190,
+  "vram_gb": 1.29,
+  "torch": "2.7.1+cu128"
+ },
+ "missed_in_top6": [
+  {
+   "id": "56d7253b0d65d214001983d4",
+   "soru": "Super Bowl 50'de Ulusal Marş'ı kim yapmıştır?",
+   "belge": "3",
+   "sira": {
+    "bm25": 9,
+    "dense": 1,
+    "rrf": 4,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "56d7253b0d65d214001983d5",
+   "soru": "Super Bowl 50'de Ulusal Marş için hangi erkek oyuncu görevlendirilmiştir?",
+   "belge": "3",
+   "sira": {
+    "bm25": 17,
+    "dense": 4,
+    "rrf": 6,
+    "rerank": 2
+   }
+  },
+  {
+   "id": "56beca913aeaaa14008c946e",
+   "soru": "3. ve 9. üzerinde kim topu düşürmüştür?",
+   "belge": "4",
+   "sira": {
+    "bm25": 7,
+    "dense": 1,
+    "rrf": 3,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "56beca913aeaaa14008c9471",
+   "soru": "Başarılı 2 nokta dönüşümünün alıcısı kimdir?",
+   "belge": "4",
+   "sira": {
+    "bm25": 1,
+    "dense": 12,
+    "rrf": 3,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "57097d63ed30961900e84200",
+   "soru": "Yüksek mahkeme davaları ne hakkında yürütülüyordu?",
+   "belge": "44",
+   "sira": {
+    "bm25": 1,
+    "dense": 8,
+    "rrf": 3,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "570d4a6bfed7b91900d45e15",
+   "soru": "Koloninin batı yarısına ne ad verilmiştir?",
+   "belge": "49",
+   "sira": {
+    "bm25": 8,
+    "dense": 1,
+    "rrf": 2,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "57107d73b654c5140001f91f",
+   "soru": "Bu bildirimi hangi soydan Fransızlar yayımladı?",
+   "belge": "50",
+   "sira": {
+    "bm25": 6,
+    "dense": 1,
+    "rrf": 2,
+    "rerank": 7
+   }
+  },
+  {
+   "id": "572650325951b619008f6fab",
+   "soru": "Kulağa iyi gelen ancak başarı şansları zayıf olan politikaları kimler destekledi?",
+   "belge": "68",
+   "sira": {
+    "bm25": 1,
+    "dense": 20,
+    "rrf": 3,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "5725db4aec44d21400f3d6be",
+   "soru": "Apollo 1’e adını kendileri veren ana ekip kimlerden oluşuyordu?",
+   "belge": "72",
+   "sira": {
+    "bm25": 11,
+    "dense": 1,
+    "rrf": 3,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "5725b81b271a42140099d099",
+   "soru": "Bu bölgeyi toplamda kaç ülke kontrol etmektedir?",
+   "belge": "80",
+   "sira": {
+    "bm25": null,
+    "dense": 5,
+    "rrf": 10,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "57268da7f1498d1400e8e39e",
+   "soru": "505 milyon yıl önceki döneme ne ad verilmiştir?",
+   "belge": "88",
+   "sira": {
+    "bm25": 1,
+    "dense": 17,
+    "rrf": 4,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "5726414e271a42140099d7e6",
+   "soru": "Üçlüyü ne tamamlamıştır?",
+   "belge": "98",
+   "sira": {
+    "bm25": 2,
+    "dense": 17,
+    "rrf": 4,
+    "rerank": 2
+   }
+  },
+  {
+   "id": "57264f18f1498d1400e8dbae",
+   "soru": "Türler nedir?",
+   "belge": "101",
+   "sira": {
+    "bm25": 9,
+    "dense": null,
+    "rrf": 16,
+    "rerank": 7
+   }
+  },
+  {
+   "id": "57269698dd62a815002e8a6f",
+   "soru": "1992’de İngiltere çapında ne olmuştur?",
+   "belge": "114",
+   "sira": {
+    "bm25": 1,
+    "dense": 17,
+    "rrf": 3,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "5728e715ff5b5019007da914",
+   "soru": "Federal hükümete karşı yapılan itaatsizlik türü nedir?",
+   "belge": "142",
+   "sira": {
+    "bm25": 9,
+    "dense": 4,
+    "rrf": 4,
+    "rerank": 4
+   }
+  },
+  {
+   "id": "5728e715ff5b5019007da916",
+   "soru": "Bu tür protestoların hangi yan etkisi uygunsuzdur?",
+   "belge": "142",
+   "sira": {
+    "bm25": null,
+    "dense": 1,
+    "rrf": 6,
+    "rerank": 2
+   }
+  },
+  {
+   "id": "5728e715ff5b5019007da917",
+   "soru": "Bu protestoların çoğunun amacı nedir?",
+   "belge": "142",
+   "sira": {
+    "bm25": null,
+    "dense": 3,
+    "rrf": 6,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "5728e715ff5b5019007da918",
+   "soru": "Büyük şirketleri şiddetsiz bir şekilde nasıl protesto edebilirsiniz?",
+   "belge": "142",
+   "sira": {
+    "bm25": null,
+    "dense": 2,
+    "rrf": 5,
+    "rerank": 3
+   }
+  },
+  {
+   "id": "5728eb1a3acd2414000e01c6",
+   "soru": "Cezanın kabul edilmesine neden ihtiyaç duyulmaktadır?",
+   "belge": "143",
+   "sira": {
+    "bm25": 13,
+    "dense": 1,
+    "rrf": 3,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "5728eb1a3acd2414000e01c7",
+   "soru": "Bazı insanlar neyi protesto ediyor?",
+   "belge": "143",
+   "sira": {
+    "bm25": 9,
+    "dense": 1,
+    "rrf": 1,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "57274beff1498d1400e8f5e4",
+   "soru": "Bir Hint özel okulu için terim nedir?",
+   "belge": "151",
+   "sira": {
+    "bm25": 16,
+    "dense": 1,
+    "rrf": 5,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "5727aec03acd2414000de991",
+   "soru": "Üniversitenin bulunduğu büyük ABD şehri nedir?",
+   "belge": "155",
+   "sira": {
+    "bm25": 15,
+    "dense": 1,
+    "rrf": 6,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "5727aec03acd2414000de992",
+   "soru": "Okulun bağışının büyüklüğü nedir?",
+   "belge": "155",
+   "sira": {
+    "bm25": 11,
+    "dense": 1,
+    "rrf": 3,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "5727de862ca10214002d9861",
+   "soru": "Hangi Columbia Başkanı Harvard'a gitti?",
+   "belge": "159",
+   "sira": {
+    "bm25": null,
+    "dense": 8,
+    "rrf": 11,
+    "rerank": 2
+   }
+  },
+  {
+   "id": "5727cb4b2ca10214002d9678",
+   "soru": "1564 yılında kurulan Fransız kolonisinin adı nedir?",
+   "belge": "161",
+   "sira": {
+    "bm25": 1,
+    "dense": 13,
+    "rrf": 4,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "5728848cff5b5019007da29a",
+   "soru": "Hangi beklenmedik durumda birçok Çinli vardı?",
+   "belge": "184",
+   "sira": {
+    "bm25": 15,
+    "dense": 5,
+    "rrf": 4,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "57290ee2af94a219006aa002",
+   "soru": "Her kamptan kaç tanesinin atanacağı nasıl belirlendi?",
+   "belge": "186",
+   "sira": {
+    "bm25": 15,
+    "dense": 2,
+    "rrf": 1,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "572940973f37b319004781a7",
+   "soru": "Hatanın kaynağı neydi?",
+   "belge": "192",
+   "sira": {
+    "bm25": 10,
+    "dense": 3,
+    "rrf": 1,
+    "rerank": 2
+   }
+  },
+  {
+   "id": "572fc8a904bcaa1900d76d21",
+   "soru": "Toprağın ya da mülkün kullanım iznine kim karar verir?",
+   "belge": "212",
+   "sira": {
+    "bm25": 4,
+    "dense": 9,
+    "rrf": 1,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "5733f1784776f41900661577",
+   "soru": "İnşa edilmekte olan kale ne olarak isimlendirildi?",
+   "belge": "232",
+   "sira": {
+    "bm25": 18,
+    "dense": 1,
+    "rrf": 5,
+    "rerank": 1
+   }
+  },
+  {
+   "id": "5733f309d058e614000b6649",
+   "soru": "Savaşın bilançosu neydi?",
+   "belge": "233",
+   "sira": {
+    "bm25": null,
+    "dense": 6,
+    "rrf": 12,
+    "rerank": 12
+   }
+  },
+  {
+   "id": "5737a25ac3c5551400e51f51",
+   "soru": "Yapılarda zorlanma nedenleri nelerdir?",
+   "belge": "239",
+   "sira": {
+    "bm25": null,
+    "dense": 10,
+    "rrf": 17,
+    "rerank": 7
+   }
+  },
+  {
+   "id": "5737a25ac3c5551400e51f53",
+   "soru": "Normal kuvvetlerle ne ilişkilendirilir?",
+   "belge": "239",
+   "sira": {
+    "bm25": 1,
+    "dense": 7,
+    "rrf": 3,
+    "rerank": 1
+   }
+  }
+ ]
+}
