@@ -579,7 +579,7 @@ class MailMixin:
     def show_mail_details(self, display_name, mail_addr, konu):
         detay_penceresi = ctk.CTkToplevel(self)
         detay_penceresi.title(_("Mail Detayı"))
-        detay_penceresi.geometry("400x300")
+        detay_penceresi.geometry(self.pencere_boyu(400, 300))
         detay_penceresi.attributes("-topmost", True)
         ctk.CTkLabel(detay_penceresi, text=_("Kimden:\n{kimden}").format(kimden=f"{display_name} <{mail_addr}>"), font=("Arial", 14, "bold"), justify="left").pack(pady=15, padx=20, anchor="w")
         ctk.CTkLabel(detay_penceresi, text=_("Konu:\n{konu}").format(konu=konu), font=("Arial", 14), justify="left", wraplength=350).pack(pady=10, padx=20, anchor="w")
@@ -587,7 +587,7 @@ class MailMixin:
     def open_new_mail_window(self):
         yeni_mail_win = ctk.CTkToplevel(self)
         yeni_mail_win.title(_("Yeni Mail Gönder"))
-        yeni_mail_win.geometry("450x400")
+        yeni_mail_win.geometry(self.pencere_boyu(450, 400))
         yeni_mail_win.attributes("-topmost", True)
 
         ctk.CTkLabel(yeni_mail_win, text=_("Kime (E-posta):"), font=("Arial", 13, "bold")).pack(pady=(15,0), padx=20, anchor="w")

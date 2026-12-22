@@ -187,10 +187,13 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         pencere.title("Dodi")
         pencere.resizable(False, False)
         pencere.transient(self)
-        x = self.winfo_rootx() + (self.winfo_width() - boy - 40) // 2
-        y = self.winfo_rooty() + max(0, (self.winfo_height() - boy - 40) // 2)
-        pencere.geometry(f"{boy + 40}x{boy + 40}+{max(0, x)}+{max(0, y)}")
-        self._profil_buyuk = ctk.CTkImage(light_image=resim, dark_image=resim, size=(boy, boy))
+        kenar = boy + round(40 * self.olcek)              # resim + çevresindeki boşluk (piksel)
+        x = self.winfo_rootx() + (self.winfo_width() - kenar) // 2
+        y = self.winfo_rooty() + max(0, (self.winfo_height() - kenar) // 2)
+        pencere.geometry(f"{kenar}x{kenar}+{max(0, x)}+{max(0, y)}")
+        # CTk resmi ayrıca ölçekle çarpar: piksel boyu pencereye uysun diye önce bölünür
+        mantiksal = round(boy / self.olcek)
+        self._profil_buyuk = ctk.CTkImage(light_image=resim, dark_image=resim, size=(mantiksal, mantiksal))
         etiket = ctk.CTkLabel(pencere, image=self._profil_buyuk, text="", cursor="hand2")
         etiket.pack(expand=True, padx=20, pady=20)
         kapat = lambda e=None: pencere.destroy()  # noqa: E731

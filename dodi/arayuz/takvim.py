@@ -150,7 +150,7 @@ class TakvimMixin:
         
         edit_win = ctk.CTkToplevel(self)
         edit_win.title(_("Etkinliği Düzenle"))
-        edit_win.geometry("320x300")
+        edit_win.geometry(self.pencere_boyu(320, 300))
         edit_win.attributes("-topmost", True)
         edit_win.configure(fg_color=WHITE_CARD)
         edit_win.geometry(f"+{self.winfo_x() + 50}+{self.winfo_y() + 50}")

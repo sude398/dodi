@@ -35,7 +35,7 @@ class AyarlarMixin:
         p = ctk.CTkToplevel(self)
         self._ayar_penceresi = p
         p.title(_("Dodi: hoş geldin") if ilk else _("Dodi: ayarlar"))
-        p.geometry("520x640")
+        p.geometry(self.pencere_boyu(520, 640))
         p.attributes("-topmost", True)
         kutu = ctk.CTkScrollableFrame(p, fg_color="transparent")
         kutu.pack(fill="both", expand=True, padx=8, pady=8)

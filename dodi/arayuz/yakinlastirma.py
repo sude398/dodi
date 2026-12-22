@@ -65,6 +65,11 @@ class YakinlastirmaMixin:
         self.bind_all(olay, calis)
         self.bind_class("Text", olay, calis)          # metin kutusu aynı anda kaymasın
 
+    def pencere_boyu(self, en, boy):
+        """Açılır pencerenin geometry boyutu: içindekiler ölçekle büyüdüğü için pencere de büyür, ekrana sığar."""
+        return (f"{min(round(en * self.olcek), self.winfo_screenwidth())}x"
+                f"{min(round(boy * self.olcek), self.winfo_screenheight() - 80)}")
+
     def _boyut_geldi(self, e):
         """İstenen boyut pencereye yansıdı: bundan sonra pencerenin gerçek boyutu esas alınır."""
         if e.widget is self and self._istenen_boy and abs(e.width - self._istenen_boy[0]) <= 4 \

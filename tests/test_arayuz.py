@@ -523,3 +523,31 @@ def test_kistirma_pencereyi_degistirmeden_buyutur(veri, monkeypatch):
     assert d["buyuk"] == d["once"]                       # pencere ve arayüz ölçeği aynı kaldı
     assert d["durum"][:3] == (2.0, 50, 100) and d["durum"][3] == d["once"][:2] and d["durum"][4] > 5
     assert d["kaydi"] > 100 and d["kapandi"] and not d["tikla"]
+
+
+@pytest.mark.parametrize("olcek", [1.0, 1.55])
+def test_profil_resmi_her_olcekte_kesilmeden_gorunur(veri, monkeypatch, olcek):
+    from dodi import ayarlar
+    monkeypatch.setenv("DODI_BRIFING", "0")
+    ayarlar.kaydet(kurulum_tamam=True, olcek=olcek)
+    from dodi.arayuz.uygulama import DodiApp
+    app = DodiApp()
+    d = {}
+
+    def olc():
+        p = app._profil_penceresi
+        etiket = p.winfo_children()[0]
+        d.update(pencere=(p.winfo_width(), p.winfo_height()), gereken=(p.winfo_reqwidth(), p.winfo_reqheight()),
+                 resim=app._profil_buyuk.cget("size"), etiket=(etiket.winfo_width(), etiket.winfo_height()))
+        if os.getenv("DODI_GORUNTU"):
+            app._kistirma._pencere = p.winfo_id()
+            app._kistirma.goruntu(*d["pencere"]).save(f"{os.environ['DODI_GORUNTU']}_{olcek}.png")
+        app.kapat()
+    app.after(2500, app.profil_buyut)
+    app.after(4500, olc)
+    app.mainloop()
+    import customtkinter as ctk
+    ctk.set_widget_scaling(1.0)
+    assert d["pencere"][0] == d["pencere"][1]
+    assert min(d["etiket"]) >= round(d["resim"][0] * olcek) - 2          # resim kesilmedi
+    assert max(d["gereken"]) <= d["pencere"][0] + 4
