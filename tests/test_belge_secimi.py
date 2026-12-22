@@ -1,4 +1,5 @@
 """Hangi dosyalar indekse girer: veri setleri ve Dodi'nin kendi klasörü atlanır, tek dosya beklemeden eklenir."""
+import os
 import threading
 
 import pytest
@@ -21,7 +22,7 @@ def _doldur(klasor, n, uzanti):
 
 
 def _goreli(kok):
-    return {p[len(str(kok)) + 1:] for p in rag._dosyalari_tara()}
+    return {os.path.relpath(p, kok).replace(os.sep, "/") for p in rag._dosyalari_tara()}
 
 
 def test_veri_seti_atlanir_belgeler_kalir(veri, tmp_path):
