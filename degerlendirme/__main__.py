@@ -139,6 +139,11 @@ def onceki_sonuc(haric):
     return json.load(open(dosyalar[-1], encoding="utf-8")) if dosyalar else None
 
 
+TUR_ADI = {"ayirt": "telling similar documents apart", "cevapsiz": "not answered in the documents", "devam": "follow-up",
+           "dosya": "file finding", "genel": "unrelated to the documents", "kavram": "concept", "not": "notes",
+           "olgu": "fact", "pdf": "PDF", "sunum": "slides", "tablo": "spreadsheet"}
+
+
 def rapor_yaz(kayit, onceki):
     o = kayit["ozet"]
     po = onceki["ozet"] if onceki else {}
@@ -149,39 +154,47 @@ def rapor_yaz(kayit, onceki):
         d = round(o[anahtar] - po[anahtar], 1)
         return f" ({'+' if d > 0 else ''}{d})" if d else " (=)"
     satirlar = [
-        "# RAG değerlendirmesi", "",
-        f"Son çalıştırma: **{kayit['tarih']}** · cevap modeli `{kayit['model']}` · gömme `{kayit['embed']}`"
-        + (f" · etiket `{kayit['etiket']}`" if kayit.get("etiket") else ""), "",
-        f"{o['soru_sayisi']} soru, 10 kaynak (md, docx, pdf, xlsx, pptx, txt, notlar). Sorular ve belgeler:"
-        " `degerlendirme/sorular.py`, `degerlendirme/belgeler.py`. Çalıştırmak için: `python -m degerlendirme`.", "",
-        "| Ölçü | Değer |", "|---|---|",
-        f"| Doğru cevap (cevabı belgelerde olan sorular) | %{o['dogruluk']}{fark('dogruluk')} |",
-        f"| Uydurma (cevabı belgelerde olmayan sorular) | %{o['uydurma']}{fark('uydurma')} |",
-        f"| Doğru belge kaynaklarda | %{o['kaynak_isabeti']}{fark('kaynak_isabeti')} |",
-        f"| Doğru belge ilk kaynak | %{o['ilk_kaynak_isabeti']}{fark('ilk_kaynak_isabeti')} |",
-        f"| PDF'te doğru sayfa | %{o['sayfa_isabeti']}{fark('sayfa_isabeti')} |",
-        f"| Dosya bulma (\"X nerede?\": doğru dosya ilk sırada) | %{o.get('dosya_bulma')}{fark('dosya_bulma')} |",
-        f"| Belgelerle ilgisiz soru Groq'a bırakıldı | %{o.get('genel_dogru_yon')}{fark('genel_dogru_yon')} |",
-        f"| Belge sorusu Groq'a gitti | {o['groqa_giden_belge_sorusu']} |",
-        f"| Süre: ortanca / %90 | {o['ortanca_sure']} sn / {o['p90_sure']} sn |",
-        f"| İndeksleme | {kayit['indeks_suresi']} sn |", "",
-        "Not: cevap modeli az da olsa rastgele (sıcaklık 0,2); sınırdaki bir soru çalıştırmalar arasında değişebilir. "
-        "Tek soruluk fark gürültüdür, karar verirken birkaç çalıştırmaya bakın.", "",
-        "| Soru türü | Doğru |", "|---|---|",
-        *[f"| {t} | {v['dogru']}/{v['n']} |" for t, v in o["turler"].items()], "",
+        "# RAG evaluation", "",
+        f"Last run: **{kayit['tarih']}** · answer model `{kayit['model']}` · embeddings `{kayit['embed']}`"
+        + (f" · label `{kayit['etiket']}`" if kayit.get("etiket") else ""), "",
+        f"{o['soru_sayisi']} questions, 10 sources (md, docx, pdf, xlsx, pptx, txt, notes). Questions and documents:"
+        " `degerlendirme/sorular.py`, `degerlendirme/belgeler.py`. To run: `python -m degerlendirme`.", "",
+        "| Measure | Value |", "|---|---|",
+        f"| Correct answers (questions answered in the documents) | {o['dogruluk']}%{fark('dogruluk')} |",
+        f"| Made-up answers (questions not answered in the documents) | {o['uydurma']}%{fark('uydurma')} |",
+        f"| Correct document among the sources | {o['kaynak_isabeti']}%{fark('kaynak_isabeti')} |",
+        f"| Correct document is the first source | {o['ilk_kaynak_isabeti']}%{fark('ilk_kaynak_isabeti')} |",
+        f"| Correct page in the PDF | {o['sayfa_isabeti']}%{fark('sayfa_isabeti')} |",
+        f"| File finding (\"where is X?\": correct file first) | {o.get('dosya_bulma')}%{fark('dosya_bulma')} |",
+        f"| Unrelated question left to Groq | {o.get('genel_dogru_yon')}%{fark('genel_dogru_yon')} |",
+        f"| Document questions sent to Groq | {o['groqa_giden_belge_sorusu']} |",
+        f"| Time: median / 90th percentile | {o['ortanca_sure']} s / {o['p90_sure']} s |",
+        f"| Indexing | {kayit['indeks_suresi']} s |", "",
+        "Note: the answer model is slightly random (temperature 0.2), so a borderline question can change between runs. "
+        "A one-question difference is noise; look at several runs before deciding.", "",
+        "| Question type | Correct |", "|---|---|",
+        *[f"| {TUR_ADI.get(t, t)} | {v['dogru']}/{v['n']} |" for t, v in o["turler"].items()], "",
     ]
     if onceki:
         eski = {s["id"]: s["dogru"] for s in onceki["sonuclar"]}
         bozulan = [s["id"] for s in kayit["sonuclar"] if eski.get(s["id"]) is True and not s["dogru"]]
         duzelen = [s["id"] for s in kayit["sonuclar"] if eski.get(s["id"]) is False and s["dogru"]]
-        satirlar += [f"Önceki çalıştırmaya göre ({onceki['tarih']}, `{onceki['model']}`): "
-                     f"bozulan {', '.join(bozulan) or 'yok'} · düzelen {', '.join(duzelen) or 'yok'}", ""]
+        satirlar += [f"Compared with the previous run ({onceki['tarih']}, `{onceki['model']}`): "
+                     f"broken: {', '.join(bozulan) or 'none'} · fixed: {', '.join(duzelen) or 'none'}", ""]
     yanlislar = [s for s in kayit["sonuclar"] if not s["dogru"]]
     if yanlislar:
-        satirlar += ["## Yanlışlar", ""]
+        satirlar += ["## Wrong answers", ""]
         for s in yanlislar:
-            satirlar += [f"- **{s['id']}** {s['soru']}  ", f"  {s['neden']} · cevap: {s['cevap'][:200]!r}"]
+            satirlar += [f"- **{s['id']}** {s['soru']}  ", f"  {_neden_en(s['neden'])} · answer: {s['cevap'][:200]!r}"]
     open(RAPOR, "w", encoding="utf-8").write("\n".join(satirlar) + "\n")
+
+
+def _neden_en(neden):
+    for tr, en in (("Groq yerine 'belge' yolu", "went to the document route instead of Groq"), ("yönlendirme: ", "routed to: "),
+                   ("hiçbiri yok: ", "none of: "), ("yanlış bilgi: ", "wrong information: "), ("eksik: ", "missing: "),
+                   ("ilk sonuç: ", "first result: "), ("uydurdu", "made up an answer")):
+        neden = neden.replace(tr, en)
+    return neden
 
 
 def main():

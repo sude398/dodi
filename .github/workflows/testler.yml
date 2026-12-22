@@ -1,9 +1,9 @@
-# Her push ve pull request'te hızlı testler: Linux + Windows.
-# Ollama, Groq ve arayüz testleri burada çalışmaz (model / API anahtarı / ekran gerekir); onlar yerelde:
-#   python -m pytest                          (Ollama testleri dahil)
+# Fast tests on every push and pull request: Linux + Windows.
+# Ollama, Groq, voice and interface tests don't run here (they need models, an API key or a screen). Run them locally:
+#   python -m pytest                          (includes the Ollama tests)
 #   DODI_GROQ_TEST=1 python -m pytest -m groq
 #   DODI_ARAYUZ_TEST=1 python -m pytest -m arayuz
-name: Testler
+name: Tests
 
 on:
   push:
@@ -40,15 +40,15 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
 
-      - name: Bağımlılıklar
+      - name: Dependencies
         run: python -m pip install -r requirements-dev.txt
 
-      - name: Statik kontrol (tanımsız ad, gölgelenen import)
+      - name: Static check (undefined names)
         if: runner.os == 'Linux'
         run: |
           python -m pyflakes dodi tests degerlendirme > pyflakes.txt || true
           cat pyflakes.txt
           ! grep -E "undefined name|referenced before assignment|syntax|invalid" pyflakes.txt
 
-      - name: Hızlı testler
+      - name: Fast tests
         run: python -m pytest -m "not ollama and not groq and not arayuz and not ses" -v

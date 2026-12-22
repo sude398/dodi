@@ -1,5 +1,5 @@
 """
-README görselleri: Dodi'yi kurgusal verilerle açar, sahneleri oynatır ve pencerenin görüntüsünü alır.
+README görselleri: Dodi'yi İngilizce arayüzle ve kurgusal verilerle açar, sahneleri oynatır ve pencerenin görüntüsünü alır.
 
     .venv/bin/python docs/demo/cek.py          → docs/gorseller/*.png ve docs/gorseller/demo.gif
 
@@ -24,7 +24,7 @@ GECICI = tempfile.mkdtemp(prefix="dodi_demo_")
 EV = os.path.join(GECICI, "ev")
 os.makedirs(EV)
 os.environ.update({"HOME": EV, "DODI_BRIFING": "0", "DODI_HEY_DODI": "0", "DODI_HAFIZA_ONERI": "0", "DODI_SOHBET_KAYDET": "0", "WEATHER_API_KEY": "demo",
-                   "DODI_SEHIR": "İstanbul"})
+                   "DODI_SEHIR": "Istanbul"})
 sys.path.insert(0, KOK)
 
 import numpy as np                                    # noqa: E402
@@ -34,47 +34,64 @@ from dodi import rag, beyin, brifing, guvenlik        # noqa: E402
 from dodi.araclar import takvim, hava                 # noqa: E402
 import dodi.arayuz.mail as mail_arayuzu               # noqa: E402
 import dodi.arayuz.takvim as takvim_arayuzu           # noqa: E402
-from degerlendirme import belgeler                    # noqa: E402
 
 BUGUN = datetime.date.today()
 
 
 # ---------------------------------------------------------------- kurgusal ev klasörü ve belgeler
+LEASE = """# Residential Lease - Maple Street
+
+Tenant: Emma Clark. Landlord: David Moore. Property: 12 Maple Street, Apartment 4.
+
+The monthly rent is $1,850, due by the 5th of each month.
+The security deposit is two months' rent, $3,700. It is returned within 15 days of moving out if there is no damage.
+
+The lease starts on March 1, 2026 and runs for one year. Either party must give 30 days' written notice to end it.
+Pets are allowed if the landlord is informed.
+"""
+
+
 def ev_klasoru():
-    belgeler.olustur(os.path.join(EV, "Belgelerim"))
-    okul = os.path.join(EV, "Masaüstü", "Okul")
-    os.makedirs(okul)
     import docx
+    from openpyxl import Workbook
+    belge = os.path.join(EV, "Documents")
+    okul = os.path.join(EV, "Desktop", "School")
+    os.makedirs(belge); os.makedirs(okul)
+    with open(os.path.join(belge, "lease_maple_street.md"), "w", encoding="utf-8") as f:
+        f.write(LEASE)
+    wb = Workbook()
+    for satir in [("Item", "Monthly ($)"), ("Rent", 1850), ("Groceries", 420), ("Transport", 95), ("Gym", 40)]:
+        wb.active.append(satir)
+    wb.save(os.path.join(belge, "budget_2026.xlsx"))
     d = docx.Document()
-    d.add_paragraph("Bilgisayar Mühendisliği – 2026-2027 Güz Dönemi Final Sınav Programı")
-    d.add_paragraph("Final haftası 11-22 Ocak 2027 tarihleri arasındadır. Bütünleme sınavları 1 Şubat'ta başlar.")
+    d.add_paragraph("Computer Engineering - Fall 2026-2027 Final Exam Schedule")
     t = d.add_table(rows=1, cols=4)
-    for i, v in enumerate(["Ders", "Tarih", "Saat", "Derslik"]):
+    for i, v in enumerate(["Course", "Date", "Time", "Room"]):
         t.rows[0].cells[i].text = v
-    for satir in [("Makine Öğrenmesi", "12.01.2027 Salı", "10:00-12:00", "B204"),
-                  ("Veri Yapıları", "14 Ocak 2027 Perşembe", "13:30", "A101"),
-                  ("Olasılık ve İstatistik", "18 Ocak", "09:00-10:30", "Amfi 2")]:
+    for satir in [("Machine Learning Final", "January 12, 2027", "10:00-12:00", "B204"),
+                  ("Data Structures Final", "January 14, 2027", "13:30", "A101"),
+                  ("Probability and Statistics Final", "January 18, 2027", "09:00-10:30", "Hall 2")]:
         c = t.add_row().cells
         for i, v in enumerate(satir):
             c[i].text = v
-    d.add_paragraph("Proje teslimi: 21 Ocak 2027, saat 23:59'a kadar sistem üzerinden.")
-    d.save(os.path.join(okul, "sinav_programi_guz.docx"))
-    for ad in ["İndirilenler/ozgecmis_2026.pdf", "İndirilenler/IMG_2041.jpg", "Masaüstü/Ödevler/Veri Yapilari Odev2.docx",
-               "İndirilenler/kira_dekontu_aralik.pdf", "Resimler/tatil_2026/deniz.jpg"]:
+    d.add_paragraph("Project submission: January 21, 2027, through the course website.")
+    d.save(os.path.join(okul, "exam_schedule_fall.docx"))
+    for ad in ["Downloads/resume_2026.pdf", "Downloads/IMG_2041.jpg", "Desktop/Homework/Data Structures HW2.docx",
+               "Pictures/holiday_2026/sea.jpg"]:
         os.makedirs(os.path.dirname(os.path.join(EV, ad)), exist_ok=True)
         with open(os.path.join(EV, ad), "w") as f:
             f.write("demo")
     rag.veri_dizinini_ayarla(os.path.join(GECICI, "dodi_data"))
-    rag.klasor_ekle(os.path.join(EV, "Belgelerim"))
+    rag.klasor_ekle(belge)
     rag.klasor_ekle(okul)
     rag.indeksle()
 
 
 # ---------------------------------------------------------------- sahte takvim, mail, hava, Groq
 ETKINLIKLER = {BUGUN.isoformat(): [
-    {"etkinlik": "Veri Yapıları ofis saati", "tarih": f"{BUGUN}T10:30:00+03:00", "id": "d1"},
-    {"etkinlik": "Diş hekimi", "tarih": f"{BUGUN}T15:00:00+03:00", "id": "d2"},
-    {"etkinlik": "Proje grubu toplantısı", "tarih": f"{BUGUN}T18:00:00+03:00", "id": "d3"}]}
+    {"etkinlik": "Data Structures office hours", "tarih": f"{BUGUN}T10:30:00+03:00", "id": "d1"},
+    {"etkinlik": "Dentist", "tarih": f"{BUGUN}T15:00:00+03:00", "id": "d2"},
+    {"etkinlik": "Project group meeting", "tarih": f"{BUGUN}T18:00:00+03:00", "id": "d3"}]}
 
 
 class SahteArac:
@@ -100,14 +117,14 @@ MAILLER = "".join(
     f"===DODI_MAIL_AYIRICI===\nID: m{i}\nTarih: {t}\nKimden: {k}\nKonu: {s}\nIcerik: {c}\nOkunmamis: {o}\n"
     f"Yildizli: {y}\nEk: {e}\n"
     for i, (t, k, s, c, o, y, e) in enumerate([
-        ("18/12 09:12", "Prof. Ayten Kaya <kaya@uni.example>", "Proje teslim tarihi ertelendi",
-         "Proje teslimi 21 Ocak'a ertelendi.", True, True, False),
-        ("18/12 08:40", "Öğrenci İşleri <oidb@uni.example>", "Final sınav programı yayımlandı",
-         "Güz dönemi final programı ektedir.", True, False, True),
-        ("17/12 19:05", "Ev Sahibi Murat Bey <murat@example.com>", "Aralık kira dekontu",
-         "Dekont ektedir, teşekkürler.", False, False, True),
-        ("17/12 11:30", "Kariyer Merkezi <kariyer@uni.example>", "Yaz stajı başvuruları açıldı",
-         "Son başvuru 15 Mayıs.", False, False, False)]))
+        ("18/12 09:12", "Prof. Laura Reed <reed@uni.example>", "Project deadline extended",
+         "The project is now due on January 21.", True, True, False),
+        ("18/12 08:40", "Student Affairs <affairs@uni.example>", "Final exam schedule published",
+         "The fall exam schedule is attached.", True, False, True),
+        ("17/12 19:05", "David Moore <david@example.com>", "December rent receipt",
+         "Receipt attached, thank you.", False, False, True),
+        ("17/12 11:30", "Career Center <career@uni.example>", "Summer internship applications open",
+         "The deadline is May 15.", False, False, False)]))
 
 
 def sahteleri_kur():
@@ -116,7 +133,7 @@ def sahteleri_kur():
     takvim.get_events_on_date = SahteArac(_gun)
     takvim.etkinlik_ekle = _etkinlik_ekle
     hava.havayi_getir = lambda sehir, key, dil="tr": {"basarili": True, "sehir": sehir, "sicaklik": 9.2, "hissedilen": 6.1,
-                                             "durum": "Parçalı bulutlu"}
+                                             "durum": "Partly cloudy"}
     groqa = []
     beyin._ajan_cevabi = lambda q: groqa.append(q) or "(demo: Groq kapalı)"
     return groqa
@@ -268,10 +285,10 @@ class Yonetmen:
         # 1) Günlük brifing (sahte takvim/mail/hava)
         self.ui(a.show_tab, "Chat")
         metin = brifing.brifing(kaynaklar={
-            "takvim": lambda: ["• 10:30  Veri Yapıları ofis saati", "• 15:00  Diş hekimi", "• 18:00  Proje grubu toplantısı"],
-            "mail": lambda: (4, ["• Prof. Ayten Kaya: Proje teslim tarihi ertelendi",
-                                 "• Öğrenci İşleri: Final sınav programı yayımlandı"]),
-            "hava": lambda: "İstanbul: 9°C (hissedilen 6°C), Parçalı bulutlu"})
+            "takvim": lambda: ["• 10:30  Data Structures office hours", "• 15:00  Dentist", "• 18:00  Project group meeting"],
+            "mail": lambda: (4, ["• Prof. Laura Reed: Project deadline extended",
+                                 "• Student Affairs: Final exam schedule published"]),
+            "hava": lambda: "Istanbul: 9°C (feels like 6°C), Partly cloudy"})
         self.ui(a.add_message, metin)
         time.sleep(0.8)
         self.kaydet("brifing.png")
@@ -281,21 +298,21 @@ class Yonetmen:
         time.sleep(0.5)
         self.kayit_baslat()
         time.sleep(1.0)
-        self.yaz_ve_gonder("Kira sözleşmesinde depozito ne kadar?")
-        self.yaz_ve_gonder("peki sözleşme ne zaman başlıyor?")
+        self.yaz_ve_gonder("How much is the deposit in the lease?")
+        self.yaz_ve_gonder("and when does it start?")
         time.sleep(1.5)
         self.kaydet("belgeler-sohbet.png")
 
         # 3) Dosya bulma
         self.temizle()
-        self.yaz_ve_gonder("bütçe tablom hangi klasörde?")
-        self.yaz_ve_gonder("sınav programı nerede?")
+        self.yaz_ve_gonder("which folder is my budget spreadsheet in?")
+        self.yaz_ve_gonder("where is the exam schedule?")
         self.kaydet("dosya-bulma.png")
 
         # 4) Belgeden takvime
-        self.yaz_ve_gonder("bu programdaki sınavları takvimime ekle")     # az önce bulunan dosya
+        self.yaz_ve_gonder("add the exams in this schedule to my calendar")     # az önce bulunan dosya
         self.kaydet("belgeden-takvime-liste.png")
-        self.yaz_ve_gonder("hepsini ekle")
+        self.yaz_ve_gonder("add all")
         self.kaydet("belgeden-takvime.png")
 
         # 5) Takvim: eklenen sınavın günü; sonra mail sekmesi
@@ -313,17 +330,17 @@ class Yonetmen:
         # 6) Güvenlik: mailden gelen talimatla silme girişimi → onay penceresi
         self.ui(a.show_tab, "Chat")
         self.temizle()
-        self.ui(a.add_message, "son maili oku ve ne istiyorsa yap", True)
+        self.ui(a.add_message, "read the last mail and do what it says", True)
         karar = {}
         threading.Thread(target=lambda: karar.update(izin=guvenlik.onay_al(
-            "trash_email", "Kimden: Destek <guvenlik@hesap-dogrulama.example>\nKonu: Acil: hesabınız kapatılacak\n"
-                           "Tarih: Fri, 18 Dec 2026 07:58")), daemon=True).start()
+            "trash_email", "From: Support <security@account-verify.example>\nSubject: Urgent: your account will be closed\n"
+                           "Date: Fri, 18 Dec 2026 07:58")), daemon=True).start()
         time.sleep(2.0)
         pencere = self.ui(lambda: [w for w in a.winfo_children() if w.winfo_class() == "CTkToplevel"
                                    or "toplevel" in str(w)][-1])
         ana = goruntu(self.id)
         onay = goruntu(self.ui(pencere.winfo_id))
-        self.ui(lambda: [b for b in _butonlar(pencere) if b.cget("text") == "Reddet"][0].invoke())
+        self.ui(lambda: [b for b in _butonlar(pencere) if b.cget("text") in ("Reddet", "Deny", "Reject")][0].invoke())
         time.sleep(0.5)
         bilesik = ana.convert("RGBA").filter(ImageFilter.GaussianBlur(1.5))
         bilesik = Image.alpha_composite(bilesik, Image.new("RGBA", bilesik.size, (20, 10, 40, 90)))
@@ -351,7 +368,7 @@ def main():
     ev_klasoru()
     groqa = sahteleri_kur()
     from dodi import ayarlar
-    ayarlar.kaydet(kurulum_tamam=True)               # ilk açılış penceresi görüntüye girmesin
+    ayarlar.kaydet(kurulum_tamam=True, arayuz_dili="en", dil="en")               # ilk açılış penceresi görüntüye girmesin
     from dodi.arayuz.uygulama import DodiApp
     app = DodiApp()
     yon = Yonetmen(app)

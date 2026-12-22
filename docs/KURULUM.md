@@ -1,5 +1,7 @@
 # Kurulum
 
+[English](INSTALL.md) · **Türkçe**
+
 ## 1. Kurulum programı
 
 ```bash
@@ -21,7 +23,7 @@ Kurulum programı (`kurulum/kur.py`) şunları yapar. Hazır olan adımı atlar,
 
 Seçenekler: `--evet` (sormadan önerilenleri yapar; otomatik başlatmayı yine sorar), `--kontrol` (hiçbir şey
 kurmaz, sadece rapor verir), `--kaldir` (kısayolları siler; belgelerin, notların ve ayarların yerinde kalır),
-`--kisayolsuz`.
+`--kisayolsuz`, `--dil tr|en` (varsayılan: sistem dili).
 
 Linux'ta önce bir kez şunu çalıştır: `sudo apt install python3-tk python3-venv`
 
@@ -58,7 +60,7 @@ bu ikisini sil.
 
 ## İki dil
 
-Dodi'nin konuşması Türkçe ve İngilizcedir; sekme ve düğme adları Türkçe kalır.
+Dodi Türkçe ve İngilizce konuşur. Sekme ve düğmelerin dili ayrıca seçilir: ⚙ Ayarlar → Arayüz dili.
 
 - **Otomatik** (varsayılan): her mesaj Türkçe mi İngilizce mi diye bakılır ve cevap o dilde verilir. "ok",
   "1, 3" ya da bir dosya adı gibi kararsız mesajlar konuşmanın dilini korur.

@@ -1,6 +1,8 @@
 # Dodi: özellikler ayrıntılı
 
-Kısa tanıtım ve kurulum için [README](../README.md).
+[English](FEATURES.md) · **Türkçe**
+
+Kısa tanıtım ve kurulum için [README](../README.tr.md).
 
 ## Belgeler (yerel RAG)
 Dodi, seçtiğin klasörlerdeki belgeleri okur ve sorularını **sadece onlara dayanarak**, kaynak göstererek cevaplar.
