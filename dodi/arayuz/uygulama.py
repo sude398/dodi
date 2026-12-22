@@ -29,6 +29,7 @@ from dodi.arayuz.onay import OnayMixin
 from dodi.arayuz.ses import SesMixin
 from dodi.arayuz.sohbet import SohbetMixin
 from dodi.arayuz.takvim import TakvimMixin
+from dodi.arayuz.yakinlastirma import YakinlastirmaMixin
 
 try:
     locale.setlocale(locale.LC_CTYPE, "")
@@ -54,7 +55,8 @@ def _modelleri_isit():
 
 
 class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, HavaMixin, OnayMixin,
-              HatirlatmaMixin, EkranMixin, SesMixin, HafizaMixin, AyarlarMixin, ctk.CTk):
+              HatirlatmaMixin, EkranMixin, SesMixin, HafizaMixin, AyarlarMixin,
+              YakinlastirmaMixin, ctk.CTk):
     def __init__(self):
         super().__init__(className="Dodi")   # WM_CLASS: dock ikonu .desktop ile eşleşsin (StartupWMClass=Dodi)
         self.title("Dodi AI")
@@ -101,6 +103,7 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         self.tab_buttons = {}
         self.setup_tabs()
         self.show_tab("Chat")
+        self.yakinlastirma_kur()              # kıstırma, Ctrl + kaydırma, Ctrl +/−/0; son ölçek geri gelir
         self.update_weather()
         self.after(500, self._load_mails)
 
@@ -144,7 +147,7 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
 
     def kapat(self):
         """✕: arka plan işlerini durdurup Dodi'yi tamamen kapatır."""
-        for durdur in (lambda: self.izleyici.durdur(),
+        for durdur in (self.yakinlastirma_kapat, lambda: self.izleyici.durdur(),
                        lambda: self.dinleyici and self.dinleyici.durdur()):
             try:
                 durdur()

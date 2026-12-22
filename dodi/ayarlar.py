@@ -3,6 +3,7 @@
 Anahtarlar:
   dil              "otomatik" | "tr" | "en"   (Dodi'nin konuşma dili; otomatik = her mesajın diline göre)
   hey_dodi         bool                       ("Hey Dodi" açılışta dinlesin mi)
+  olcek            0.8–2.0                    (arayüz yakınlaştırması)
   kurulum_tamam    bool                       (ilk açılış penceresi gösterildi mi)
 Gizli anahtarlar (GROQ_API_KEY ...) burada değil, .env'de durur: env_yaz().
 """

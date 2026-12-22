@@ -31,13 +31,16 @@ class BelgelerMixin:
         butonlar = ctk.CTkFrame(self.docs_frame, fg_color="transparent")
         butonlar.pack(fill="x", pady=(0, 8))
         ctk.CTkButton(butonlar, text=_("+  Klasör Ekle"), fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color=BORDER,
-                      border_width=1, corner_radius=10, height=36, hover_color=TAB_BG_INACTIVE,
+                      border_width=1, corner_radius=10, height=36, width=60, hover_color=TAB_BG_INACTIVE,
                       command=self.docs_klasor_ekle).pack(side="left", expand=True, fill="x", padx=(0, 5))
+        ctk.CTkButton(butonlar, text=_("+  Dosya Ekle"), fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color=BORDER,
+                      border_width=1, corner_radius=10, height=36, width=60, hover_color=TAB_BG_INACTIVE,
+                      command=self.docs_dosya_ekle).pack(side="left", expand=True, fill="x", padx=(5, 0))
         ctk.CTkButton(butonlar, text=_("🌐  Web Sayfası"), fg_color=WHITE_CARD, text_color=TEXT_COLOR, border_color=BORDER,
-                      border_width=1, corner_radius=10, height=36, hover_color=TAB_BG_INACTIVE,
+                      border_width=1, corner_radius=10, height=36, width=60, hover_color=TAB_BG_INACTIVE,
                       command=self.docs_web_ekle).pack(side="left", expand=True, fill="x", padx=5)
         self.docs_indeks_btn = ctk.CTkButton(butonlar, text=_("🔄  İndeksle"), fg_color=ACCENT_COLOR, text_color=ACCENT_YAZI,
-                                             corner_radius=10, height=36, command=self.docs_indeksle)
+                                             corner_radius=10, height=36, width=60, command=self.docs_indeksle)
         self.docs_indeks_btn.pack(side="left", expand=True, fill="x", padx=(5, 0))
 
         durum_satiri = ctk.CTkFrame(self.docs_frame, fg_color="transparent")
@@ -92,7 +95,22 @@ class BelgelerMixin:
                 sil.pack(side="right")
                 sil.bind("<Button-1>", lambda e, k=klasor: self._docs_arkada(lambda: mail_ekleri.mail_cikar(k)))
             ctk.CTkFrame(kart, fg_color="transparent", height=6).pack()
-        if not (klasorler or web or mailler or kayitlar):
+        tekler = rag.tek_dosyalar()
+        if tekler:
+            kart = self._docs_kart(_("📄 Tek eklenen dosyalar ({n})").format(n=len(tekler)))
+            for yol in tekler:
+                satir = ctk.CTkFrame(kart, fg_color="transparent")
+                satir.pack(fill="x", padx=12, pady=(0, 2))
+                parca = durum.get(yol, {}).get("parca")
+                ad = os.path.basename(yol)
+                metin = _("• {ad}  ({n} parça)").format(ad=ad, n=parca) if parca is not None else f"• {ad}  ⏳"
+                ctk.CTkLabel(satir, text=metin, font=("Arial", 11), text_color=TEXT_LIGHT, anchor="w", justify="left",
+                             wraplength=420).pack(side="left", fill="x", expand=True)
+                sil = ctk.CTkLabel(satir, text="✕", font=("Arial", 12, "bold"), text_color=TEXT_LIGHT, cursor="hand2")
+                sil.pack(side="right")
+                sil.bind("<Button-1>", lambda e, y=yol: self._docs_arkada(lambda: rag.dosya_cikar(y), hep=True))
+            ctk.CTkFrame(kart, fg_color="transparent", height=6).pack()
+        if not (klasorler or web or mailler or kayitlar or tekler):
             ctk.CTkLabel(self.docs_scroll, text=_("Klasör ya da web sayfası eklenmedi."), font=("Arial", 12, "italic"),
                          text_color=TEXT_LIGHT).pack(pady=20)
             return
@@ -129,6 +147,10 @@ class BelgelerMixin:
                 if len(dosyalar) > 8: gosterilen += _("\n… ve {n} dosya daha").format(n=len(dosyalar) - 8)
             else:
                 gosterilen = _("Henüz indekslenmedi.") if os.path.isdir(klasor) else _("⚠ Klasör bu bilgisayarda yok.")
+            atlanan = [(k, n) for k, n in rag.atlanan_veri_setleri if k.startswith(klasor + os.sep)]
+            if atlanan:
+                gosterilen += _("\n⏭ Veri seti sayılıp atlandı: {liste}").format(
+                    liste=", ".join(f"{os.path.relpath(k, klasor)} ({n})" for k, n in atlanan[:4]))
             ctk.CTkLabel(kart, text=gosterilen, font=("Arial", 11), text_color=TEXT_LIGHT, anchor="w",
                          justify="left", wraplength=450).pack(fill="x", padx=12, pady=(0, 8))
 
@@ -149,9 +171,9 @@ class BelgelerMixin:
                      anchor="w").pack(fill="x", padx=12, pady=(8, 2))
         return kart
 
-    def _docs_arkada(self, is_):
-        """Silme gibi işleri arka planda yapar, bitince listeyi yeniler."""
-        if self._indeksleniyor: return
+    def _docs_arkada(self, is_, hep=False):
+        """Silme gibi işleri arka planda yapar, bitince listeyi yeniler. hep: indeksleme sürerken de çalışır."""
+        if self._indeksleniyor and not hep: return
         def calis():
             try: is_()
             except Exception as e: self.after(0, lambda m=f"❌ {e}": self.docs_durum.configure(text=m))
@@ -202,8 +224,25 @@ class BelgelerMixin:
                 self.docs_indeksle()
         dosya_secici.klasor_sec(self, _("Dodi hangi klasörü okusun?"), secildi)
 
+    def docs_dosya_ekle(self):
+        """Seçilen dosyalar klasör indekslemesi sürerken de beklemeden okunur."""
+        def secildi(yollar):
+            if not yollar: return
+            def durum(m): self.after(0, lambda: self.docs_durum.configure(text=m))
+            def calis():
+                try:
+                    s = rag.dosya_ekle(list(yollar), lambda i, n, ad: durum(f"⏳ {i}/{n}: {ad}"))
+                    mesaj = _("✅ {n} dosya eklendi.").format(n=s["eklenen"])
+                    if s["hatali"]:
+                        mesaj += _("\n⚠ Okunamayan: {liste}").format(liste=", ".join(ad for ad, _h in s["hatali"][:5]))
+                except Exception as e:
+                    mesaj = f"❌ {e}"
+                self.after(0, lambda: (self.docs_listeyi_yenile(), self.docs_durum.configure(text=mesaj)))
+            threading.Thread(target=calis, daemon=True).start()
+        desenler = [(_("Belgeler"), [f"*{u}" for u in sorted(rag.DESTEKLENEN)])]
+        dosya_secici.dosyalar_sec(self, _("Dodi hangi dosyaları okusun?"), secildi, desenler=desenler)
+
     def docs_klasor_cikar(self, klasor):
-        if self._indeksleniyor: return
         def calis():
             try: rag.klasor_cikar(klasor)
             finally:

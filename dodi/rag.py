@@ -32,6 +32,7 @@ log = logging.getLogger(__name__)
 
 DATA_DIR = os.path.join(BASE_DIR, "dodi_data")          # her bilgisayara özel, git'e gitmez
 KLASOR_DOSYASI = os.path.join(DATA_DIR, "belge_klasorleri.json")
+TEK_DOSYA_LISTESI = os.path.join(DATA_DIR, "belge_dosyalari.json")   # "+ Dosya Ekle" ile seçilenler
 DURUM_DOSYASI = os.path.join(DATA_DIR, "indeks_durumu.json")
 DB_DIR = os.path.join(DATA_DIR, "vektor_db")
 OZET_ONBELLEK = os.path.join(DATA_DIR, "ozet_onbellek.json")
@@ -47,9 +48,10 @@ def veri_dizinini_ayarla(yol):
     """Tüm veri yollarını başka bir klasöre taşır (testler ve ileride taşınabilir kurulum için).
     Bellekteki veritabanı/BM25 nesneleri ve sohbet hafızası da sıfırlanır."""
     global DATA_DIR, KLASOR_DOSYASI, DURUM_DOSYASI, DB_DIR, OZET_ONBELLEK, NOT_DIR, WEB_DIR, WEB_DOSYASI
-    global MAIL_DIR, KAYIT_DIR, _koleksiyon, _bm25
+    global MAIL_DIR, KAYIT_DIR, TEK_DOSYA_LISTESI, _koleksiyon, _bm25
     DATA_DIR = os.path.abspath(yol)
     KLASOR_DOSYASI = os.path.join(DATA_DIR, "belge_klasorleri.json")
+    TEK_DOSYA_LISTESI = os.path.join(DATA_DIR, "belge_dosyalari.json")
     DURUM_DOSYASI = os.path.join(DATA_DIR, "indeks_durumu.json")
     DB_DIR = os.path.join(DATA_DIR, "vektor_db")
     OZET_ONBELLEK = os.path.join(DATA_DIR, "ozet_onbellek.json")
@@ -74,6 +76,11 @@ KEEP_ALIVE = "30m"       # model 30 dk bellekte kalsın, her soruda yeniden yük
 GORSELLER = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
 DESTEKLENEN = {".pdf", ".docx", ".pptx", ".xlsx", ".txt", ".md"} | (GORSELLER if OCR_ACIK else set())
 ATLANAN_KLASORLER = {".git", ".venv", "venv", "node_modules", "__pycache__", ".cache", "dodi_data"}
+# Dodi'nin kendi klasörü belge klasörü olarak eklenirse bunlar atlanır (yalnızca proje kökünde)
+PROJE_KLASORLERI = {"dodi", "docs", "tests", "degerlendirme", "kurulum", "graphify-out", "instance"}
+PROJE_DOSYALARI = {"README.md", "requirements.txt", "requirements-dev.txt"}
+VERI_SETI_GORSEL = 300   # içinde asıl belge olmayan, bu kadar görselli alt klasör veri seti sayılır, atlanır
+VERI_SETI_TXT = 1000     # aynısı .txt için (ör. etiket dosyaları)
 MAX_DOSYA_MB = 50
 PARCA_BOYU = 1000        # karakter
 ORTUSME = 200            # parçalar arası örtüşme
@@ -85,6 +92,7 @@ OCR_MIN_PIKSEL = 300     # bundan küçük görseller (ikon vb.) atlanır
 
 _kilit = threading.Lock()
 son_kaynaklar = []      # son cevabın kaynakları [{"dosya", "yol", "konum"}]: arayüz tıklanabilir yapar
+atlanan_veri_setleri = []   # son taramada atlananlar [(klasör, dosya sayısı)]: Belgeler sekmesi gösterir
 _koleksiyon = None
 _ollama = None
 _bm25 = None
@@ -165,11 +173,49 @@ def klasor_ekle(yol):
     return klasorler
 
 
+def _veri_klasorleri():
+    return [NOT_DIR, WEB_DIR, MAIL_DIR, KAYIT_DIR]
+
+
+def tek_dosyalar():
+    """"+ Dosya Ekle" ile tek tek seçilen dosyalar."""
+    return _json_oku(TEK_DOSYA_LISTESI, [])
+
+
+def dosya_ekle(yollar, ilerleme=None):
+    """Seçilen dosyaları listeye ekler ve hemen indeksler. Okunamayacak dosyalar "hatali"da döner."""
+    uygun, hatali = [], []
+    for yol in (os.path.abspath(y) for y in yollar):
+        ad = os.path.basename(yol)
+        if os.path.splitext(yol)[1].lower() not in DESTEKLENEN:
+            hatali.append((ad, "desteklenmeyen tür"))
+        elif gizli.gizli_dosya_mi(yol, NOT_DIR):
+            hatali.append((ad, "gizli dosya"))
+        elif os.path.getsize(yol) > MAX_DOSYA_MB * 1024 * 1024:
+            hatali.append((ad, f"{MAX_DOSYA_MB} MB'tan büyük"))
+        else:
+            uygun.append(yol)
+    with _kilit:
+        liste = tek_dosyalar()
+        _json_yaz(TEK_DOSYA_LISTESI, liste + [y for y in dict.fromkeys(uygun) if y not in liste])
+    sonuc = dosyalari_indeksle(uygun, ilerleme)
+    sonuc["hatali"] = hatali + sonuc["hatali"]
+    return sonuc
+
+
+def dosya_cikar(yol):
+    """Tek eklenen dosyayı listeden çıkarır; eklenmiş bir klasörün içinde değilse indeksten de siler."""
+    with _kilit:
+        _json_yaz(TEK_DOSYA_LISTESI, [y for y in tek_dosyalar() if y != yol])
+    if not _kapsamda(yol):
+        _indeksten_sil(lambda d: d == yol)
+
+
 def klasor_cikar(yol):
     klasorler = [k for k in klasorleri_getir() if k != yol]
     _json_yaz(KLASOR_DOSYASI, klasorler)
     # O klasördeki dosyaları indeksten de sil
-    _indeksten_sil(lambda d: d == yol or d.startswith(yol + os.sep))
+    _indeksten_sil(lambda d: d.startswith(yol + os.sep) and not _kapsamda(d))
     return klasorler
 
 
@@ -703,26 +749,73 @@ def _bm25_al():
 
 
 # ---------------------------------------------------------------- indeksleme
-def _dosyalari_tara():
-    bulunan = {}
-    for klasor in klasorleri_getir() + [NOT_DIR, WEB_DIR, MAIL_DIR, KAYIT_DIR]:
-        if not os.path.isdir(klasor):
+def _proje_dosyasi_mi(kok, ad):
+    """Dodi'nin kendi klasörü eklendiyse README, docs, testler... kullanıcının belgesi sayılmaz: içlerindeki
+    örnekler ("dolap şifresi 4821") gerçek cevap gibi gelirdi. Kullanıcının oraya koyduğu dosyalar okunur."""
+    return os.path.abspath(kok) == BASE_DIR and (ad in PROJE_KLASORLERI or ad in PROJE_DOSYALARI)
+
+
+def _klasoru_tara(klasor):
+    """(desteklenen dosyalar, [(atlanan veri seti klasörü, dosya sayısı)])"""
+    agac = {}
+    for kok, alt_klasorler, dosyalar in os.walk(klasor):
+        alt_klasorler[:] = [a for a in alt_klasorler if a not in ATLANAN_KLASORLER and not a.startswith(".")
+                            and not _proje_dosyasi_mi(kok, a)]
+        agac[kok] = ([os.path.join(kok, a) for a in alt_klasorler],
+                     [d for d in dosyalar if not d.startswith("~$") and not _proje_dosyasi_mi(kok, d)
+                      and os.path.splitext(d)[1].lower() in DESTEKLENEN])
+    sayi = {}                                   # klasör -> alt klasörleriyle (görsel, txt, asıl belge) sayısı
+    for kok in reversed(list(agac)):
+        altlar, adlar = agac[kok]
+        uz = [os.path.splitext(d)[1].lower() for d in adlar]
+        gorsel, txt = sum(u in GORSELLER for u in uz), uz.count(".txt")
+        toplam = [gorsel, txt, len(uz) - gorsel - txt]
+        for a in altlar:
+            toplam = [x + y for x, y in zip(toplam, sayi.get(a, (0, 0, 0)))]
+        sayi[kok] = toplam
+    dosyalar, atlanan, sirada = [], [], [klasor]
+    while sirada:
+        kok = sirada.pop()
+        if kok not in agac:
             continue
-        for kok, alt_klasorler, dosyalar in os.walk(klasor):
-            alt_klasorler[:] = [a for a in alt_klasorler if a not in ATLANAN_KLASORLER and not a.startswith(".")]
-            for ad in dosyalar:
-                if ad.startswith("~$") or os.path.splitext(ad)[1].lower() not in DESTEKLENEN:
-                    continue
-                yol = os.path.join(kok, ad)
-                if gizli.gizli_dosya_mi(yol, NOT_DIR):           # .env, *api_key*.txt, şifreler.txt ...
-                    continue
-                try:
-                    st = os.stat(yol)
-                except OSError:
-                    continue
-                if st.st_size <= MAX_DOSYA_MB * 1024 * 1024:
-                    bulunan[yol] = {"mtime": st.st_mtime, "boyut": st.st_size}
+        gorsel, txt, belge = sayi[kok]
+        if kok != klasor and not belge and (gorsel >= VERI_SETI_GORSEL or txt >= VERI_SETI_TXT):
+            atlanan.append((kok, gorsel + txt))
+            continue
+        altlar, adlar = agac[kok]
+        dosyalar += [os.path.join(kok, d) for d in adlar]
+        sirada += reversed(altlar)
+    return dosyalar, atlanan
+
+
+def _dosyalari_tara():
+    yollar, atlanan = list(tek_dosyalar()), []
+    for klasor in klasorleri_getir() + _veri_klasorleri():
+        if os.path.isdir(klasor):
+            d, a = _klasoru_tara(klasor)
+            yollar += d
+            atlanan += a
+    atlanan_veri_setleri[:] = atlanan
+    bulunan = {}
+    for yol in yollar:
+        if yol in bulunan or gizli.gizli_dosya_mi(yol, NOT_DIR):     # .env, *api_key*.txt, şifreler.txt ...
+            continue
+        try:
+            st = os.stat(yol)
+        except OSError:
+            continue
+        if st.st_size <= MAX_DOSYA_MB * 1024 * 1024:
+            bulunan[yol] = {"mtime": st.st_mtime, "boyut": st.st_size}
     return bulunan
+
+
+def _kapsamda(yol):
+    """Dosya hâlâ eklenmiş bir klasörde mi? (İndeksleme sürerken klasör çıkarılmış olabilir.)"""
+    return yol in tek_dosyalar() or any(yol.startswith(k + os.sep) for k in klasorleri_getir() + _veri_klasorleri())
+
+
+def _ayni_mi(kayit, bilgi):
+    return bool(kayit) and kayit["mtime"] == bilgi["mtime"] and kayit["boyut"] == bilgi["boyut"]
 
 
 def indeksle(ilerleme=None):
@@ -730,88 +823,93 @@ def indeksle(ilerleme=None):
     Klasörleri tarar; yeni/değişen dosyaları ekler, silinenleri çıkarır.
     ilerleme(sira, toplam, dosya_adi) her dosyada çağrılır.
     Sonuç: {"eklenen", "silinen", "degismeyen", "hatali": [(dosya, hata)], "parca"}
+    _kilit yalnızca yazarken tutulur: uzun bir indeksleme sürerken not ve tek dosya eklenebilir.
     """
     _ollama_kontrol()
+    sonuc = {"eklenen": 0, "silinen": 0, "degismeyen": 0, "hatali": [], "parca": 0}
     with _kilit:
         kol = _koleksiyon_al()
         durum = _json_oku(DURUM_DOSYASI, {})
         bulunan = _dosyalari_tara()
-        sonuc = {"eklenen": 0, "silinen": 0, "degismeyen": 0, "hatali": [], "parca": 0}
-
-        for yol in [d for d in durum if d not in bulunan]:          # silinmiş dosyalar
+        for yol in [d for d in durum if d not in bulunan]:          # silinmiş ya da artık atlanan dosyalar
             kol.delete(where={"yol": yol}); durum.pop(yol); sonuc["silinen"] += 1
-
-        yapilacak = [y for y, bilgi in bulunan.items()
-                     if y not in durum or durum[y]["mtime"] != bilgi["mtime"] or durum[y]["boyut"] != bilgi["boyut"]]
-        sonuc["degismeyen"] = len(bulunan) - len(yapilacak)
-
-        for sira, yol in enumerate(yapilacak, 1):
-            if ilerleme:
-                ilerleme(sira, len(yapilacak), os.path.basename(yol))
-            bildir = (lambda ek, s=sira, a=os.path.basename(yol): ilerleme(s, len(yapilacak), f"{a} – {ek}")) \
-                if ilerleme else None
-            _dosya_isle(kol, durum, yol, bulunan[yol], sonuc, bildir)
-            if sira % 10 == 0:
-                _json_yaz(DURUM_DOSYASI, durum)                   # ara kayıt
-
-        _json_yaz(DURUM_DOSYASI, durum)
-        if sonuc["eklenen"] or sonuc["silinen"]:
+        if sonuc["silinen"]:
+            _json_yaz(DURUM_DOSYASI, durum)
             _bm25_sifirla()
-        sonuc["parca"] = kol.count()
-        return sonuc
+
+    yapilacak = [y for y, bilgi in bulunan.items() if not _ayni_mi(durum.get(y), bilgi)]
+    yapilacak.sort(key=lambda y: os.path.splitext(y)[1].lower() in GORSELLER)      # yavaş olan görseller sona
+    sonuc["degismeyen"] = len(bulunan) - len(yapilacak)
+    for sira, yol in enumerate(yapilacak, 1):
+        if not _kapsamda(yol) or _ayni_mi(indeks_durumu().get(yol), bulunan[yol]):
+            continue                                                # bu arada çıkarıldı ya da ayrıca eklendi
+        if ilerleme:
+            ilerleme(sira, len(yapilacak), os.path.basename(yol))
+        bildir = (lambda ek, s=sira, a=os.path.basename(yol): ilerleme(s, len(yapilacak), f"{a} – {ek}")) \
+            if ilerleme else None
+        _dosya_isle(yol, bulunan[yol], sonuc, bildir, kapsam=True)
+    sonuc["parca"] = kol.count()
+    return sonuc
 
 
-def dosyalari_indeksle(yollar):
-    """Sadece verilen dosyaları (yeni not, yeni web sayfası) indeksler; tüm klasörleri taramaz."""
+def dosyalari_indeksle(yollar, ilerleme=None):
+    """Sadece verilen dosyaları (yeni not, yeni web sayfası, seçilen dosya) indeksler; klasörleri taramaz."""
     _ollama_kontrol()
-    with _kilit:
-        kol = _koleksiyon_al()
-        durum = _json_oku(DURUM_DOSYASI, {})
-        sonuc = {"eklenen": 0, "silinen": 0, "degismeyen": 0, "hatali": [], "parca": 0}
-        for yol in yollar:
-            if gizli.gizli_dosya_mi(yol, NOT_DIR):
-                continue
-            st = os.stat(yol)
-            _dosya_isle(kol, durum, yol, {"mtime": st.st_mtime, "boyut": st.st_size}, sonuc)
-        _json_yaz(DURUM_DOSYASI, durum)
-        _bm25_sifirla()
-        sonuc["parca"] = kol.count()
-        return sonuc
+    sonuc = {"eklenen": 0, "silinen": 0, "degismeyen": 0, "hatali": [], "parca": 0}
+    for sira, yol in enumerate(yollar, 1):
+        if gizli.gizli_dosya_mi(yol, NOT_DIR):
+            continue
+        if ilerleme:
+            ilerleme(sira, len(yollar), os.path.basename(yol))
+        st = os.stat(yol)
+        _dosya_isle(yol, {"mtime": st.st_mtime, "boyut": st.st_size}, sonuc)
+    sonuc["parca"] = _koleksiyon_al().count()
+    return sonuc
 
 
-def _dosya_isle(kol, durum, yol, bilgi, sonuc, bildir=None):
-    """Tek dosyayı okur, parçalar, gömer ve veritabanına yazar (çağıran _kilit'i tutar)."""
-    ad = os.path.basename(yol)
+def _dosya_isle(yol, bilgi, sonuc, bildir=None, kapsam=False):
+    """Tek dosyayı okur, parçalar, gömer (kilitsiz: OCR dakikalar sürebilir), sonra kilitle yazar."""
+    metinler, konumlar, vektorler = [], [], []
     try:
-        bolumler = OKUYUCULAR[os.path.splitext(yol)[1].lower()](yol, bildir)
-        metinler, konumlar = [], []
-        for metin, konum in bolumler:
+        for metin, konum in OKUYUCULAR[os.path.splitext(yol)[1].lower()](yol, bildir):
             for parca in _parcala(gizli.maskele(metin)):        # belgede geçen API anahtarları indekse girmez
                 metinler.append(parca); konumlar.append(konum)
-        kol.delete(where={"yol": yol})
         if metinler:
             vektorler = _gom(metinler)
-            kimlik = hashlib.sha1(yol.encode("utf-8")).hexdigest()[:16]
-            gorunen = kaynak_adi(yol)
-            kol.add(
-                ids=[f"{kimlik}_{i}" for i in range(len(metinler))],
-                embeddings=vektorler,
-                documents=metinler,
-                metadatas=[{"yol": yol, "dosya": gorunen, "konum": k, "sira": i}
-                           for i, k in enumerate(konumlar)],
-            )
-        durum[yol] = {**bilgi, "parca": len(metinler)}
+        with _kilit:
+            if kapsam and not _kapsamda(yol):
+                return
+            kol = _koleksiyon_al()
+            kol.delete(where={"yol": yol})
+            if metinler:
+                kimlik = hashlib.sha1(yol.encode("utf-8")).hexdigest()[:16]
+                gorunen = kaynak_adi(yol)
+                kol.add(
+                    ids=[f"{kimlik}_{i}" for i in range(len(metinler))],
+                    embeddings=vektorler,
+                    documents=metinler,
+                    metadatas=[{"yol": yol, "dosya": gorunen, "konum": k, "sira": i}
+                               for i, k in enumerate(konumlar)],
+                )
+            _durum_kaydet(yol, {**bilgi, "parca": len(metinler)})
         sonuc["eklenen"] += 1
     except OllamaYok:
-        _json_yaz(DURUM_DOSYASI, durum)
         raise
     except Exception as e:
         if not _ollama_calisiyor():
-            _json_yaz(DURUM_DOSYASI, durum)
             raise OllamaYok("Ollama indeksleme sırasında kapandı.")
-        sonuc["hatali"].append((ad, str(e)[:120]))
+        sonuc["hatali"].append((os.path.basename(yol), str(e)[:120]))
         # Bozuk dosyayı kaydet ki değişmedikçe her seferinde tekrar denenmesin
-        durum[yol] = {**bilgi, "parca": 0, "hata": str(e)[:120]}
+        with _kilit:
+            _durum_kaydet(yol, {**bilgi, "parca": 0, "hata": str(e)[:120]})
+
+
+def _durum_kaydet(yol, kayit):
+    """Tek dosyanın kaydını yazar (çağıran _kilit'i tutar); başka iş parçacığının kayıtları korunur."""
+    durum = _json_oku(DURUM_DOSYASI, {})
+    durum[yol] = kayit
+    _json_yaz(DURUM_DOSYASI, durum)
+    _bm25_sifirla()
 
 
 # ---------------------------------------------------------------- arama ve cevap

@@ -8,6 +8,12 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
 
 - Gerekli: [Ollama](https://ollama.com) + modeller: `ollama pull bge-m3` ve `ollama pull qwen3-vl:8b-instruct`
 - 📚 Docs sekmesi → **Klasör Ekle** → **İndeksle** (sadece yeni/değişen dosyalar yeniden işlenir)
+- **+ Dosya Ekle**: seçilen dosyalar, klasör indekslemesi sürerken de beklemeden okunur
+- İçinde asıl belge olmayan, 300+ görselli ya da 1000+ `.txt`'li alt klasörler veri seti sayılıp atlanır (sekmede ⏭ ile yazar);
+  yine de okunsun istersen o klasörü doğrudan ekle. Dodi'nin kendi README, docs ve testleri de indekse girmez
+- **Anlık büyüteç** (Linux): touchpad'de iki parmakla kıstır, pencere aynı kalır, içindeki görüntü büyür (en çok 5 kat).
+  İki parmakla kaydırarak gez; geri kıstır, tıkla ya da bir tuşa bas: normale döner
+- **Arayüz boyutu**: Ctrl + kaydırma ya da Ctrl +/− yazıları ve pencereyi birlikte büyütür; Ctrl 0 sıfırlar (%80–200, saklanır)
 - Desteklenen: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), .txt, .md, görseller (OCR)
 - Sohbette sor: `dreamer_v3 özetle`, `belgelerimde X ne diyor?`
 - Devam soruları anlaşılır: "Depozito ne kadar?" → "peki sözleşme ne zaman başlıyor?" (son 15 dk, yerel modelde)

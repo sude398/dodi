@@ -448,3 +448,78 @@ def test_not_duzenle_ve_sabitle(veri, monkeypatch):
     assert durum["alan"] == ""
     assert durum["kartlar"].index("ekmek al") < durum["kartlar"].index("kargo kodu")    # sabit olan önce
     assert "📌" in durum["kartlar"]
+
+
+def test_yakinlastirma_pencereyi_buyutur_ve_saklanir(veri, monkeypatch):
+    from dodi import ayarlar
+    monkeypatch.setenv("DODI_BRIFING", "0")
+    from dodi.arayuz.uygulama import DodiApp
+    app = DodiApp()
+    monkeypatch.setattr(app, "update_weather", lambda *a: None)
+    hatalar, olcum = [], {}
+    app.report_callback_exception = lambda *a: hatalar.append("".join(traceback.format_exception(*a)))
+
+    def olc(ad):
+        olcum[ad] = (app.olcek, app.winfo_width(), app.winfo_height(), app.tab_buttons["Chat"].winfo_height())
+    def adimlar(*isler):                       # sırayla: açılıştaki yoğunluk adımları birbirine yapıştırmasın
+        if isler:
+            isler[0]()
+            app.after(4000, lambda: adimlar(*isler[1:]))
+    app.after(6000, lambda: adimlar(
+        lambda: (app.focus_force(), app.update(), olc("once"), olcum.update(kistirma=app._kistirma is not None), app.show_tab("Docs"),
+                 app.event_generate("<Control-plus>"), app.event_generate("<Control-Button-4>"),
+                 app.event_generate("<Control-Button-4>")),
+        lambda: (app.focus_force(), app.update(), olc("buyuk"), app.event_generate("<Control-Key-0>")),
+        lambda: (olc("sifir"), app.yakinlastir(1.3)),
+        lambda: (olc("son"), app.kapat())))
+    app.mainloop()
+    import customtkinter as ctk
+    ctk.set_widget_scaling(1.0)
+    print(olcum)
+    assert not hatalar, hatalar[0]
+    assert olcum["buyuk"][0] == 1.2 and olcum["buyuk"][1] > olcum["once"][1] and olcum["buyuk"][3] > olcum["once"][3]
+    assert abs(olcum["sifir"][1] - olcum["once"][1]) <= 4 and olcum["son"][0] == 1.3
+    assert abs(olcum["son"][1] - 1.3 * olcum["once"][1]) <= 4
+    assert ayarlar.al("olcek") == 1.3
+
+
+def test_kistirma_pencereyi_degistirmeden_buyutur(veri, monkeypatch):
+    from dodi import ayarlar
+    monkeypatch.setenv("DODI_BRIFING", "0")
+    ayarlar.kaydet(kurulum_tamam=True)
+    from dodi.arayuz.uygulama import DodiApp
+    app = DodiApp()
+    hatalar, d = [], {}
+    app.report_callback_exception = lambda *a: hatalar.append("".join(traceback.format_exception(*a)))
+
+    def kistir(*olaylar):
+        monkeypatch.setattr(app._kistirma, "oku", lambda: list(olaylar))
+        app._kistirma_oku()
+        app.update()
+
+    def dene():
+        app.update()
+        d["once"] = (app.winfo_width(), app.winfo_height(), app.olcek)
+        kistir(("basla", 1.0, 100, 200, 0, 0), ("surdur", 1.5, 100, 200, 0, 0), ("surdur", 2.0, 100, 200, 0, 0),
+               ("bitir", 2.0, 100, 200, 0, 0))
+        b = app._buyutec
+        d["buyuk"] = (app.winfo_width(), app.winfo_height(), app.olcek)
+        d["durum"] = (b.olcek, round(b.sol), round(b.ust), b.goruntu.size, len(set(b.goruntu.resize((40, 40)).getdata())))
+        b.tuval.event_generate("<Button-5>")
+        d["kaydi"] = b.ust
+        if os.getenv("DODI_GORUNTU"):
+            app.after(100, app.quit); app.mainloop()
+            app._kistirma.goruntu(*d["once"][:2]).save(os.environ["DODI_GORUNTU"])
+        kistir(("basla", 1.0, 9, 9, 0, 0), ("surdur", 0.5, 9, 9, 0, 0), ("bitir", 0.5, 9, 9, 0, 0))
+        d["kapandi"] = app._buyutec is None
+        kistir(("basla", 1.0, 9, 9, 0, 0), ("surdur", 3.0, 9, 9, 0, 0), ("bitir", 3.0, 9, 9, 0, 0))
+        app._buyutec.tuval.event_generate("<Button-1>", x=5, y=5)
+        app._buyutec.tuval.event_generate("<ButtonRelease-1>", x=5, y=5)
+        d["tikla"] = app._buyutec.acik
+        app.kapat()
+    app.after(3000, dene)
+    app.mainloop()
+    assert not hatalar, hatalar[0]
+    assert d["buyuk"] == d["once"]                       # pencere ve arayüz ölçeği aynı kaldı
+    assert d["durum"][:3] == (2.0, 50, 100) and d["durum"][3] == d["once"][:2] and d["durum"][4] > 5
+    assert d["kaydi"] > 100 and d["kapandi"] and not d["tikla"]

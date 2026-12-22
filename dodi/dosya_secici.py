@@ -22,7 +22,7 @@ class _Yok(Exception):
     """Bu yöntem burada kullanılamıyor; bir sonrakini dene."""
 
 
-def _portal(baslik, klasor, baslangic, desenler, zaman_asimi=600):
+def _portal(baslik, klasor, baslangic, desenler, zaman_asimi=600, coklu=False):
     try:
         from jeepney import DBusAddress, MatchRule, new_method_call
         from jeepney.io.blocking import open_dbus_connection, Proxy
@@ -43,7 +43,7 @@ def _portal(baslik, klasor, baslangic, desenler, zaman_asimi=600):
         portal = DBusAddress("/org/freedesktop/portal/desktop", bus_name="org.freedesktop.portal.Desktop",
                              interface="org.freedesktop.portal.FileChooser")
         secenekler = {"handle_token": ("s", jeton), "modal": ("b", True), "directory": ("b", klasor),
-                      "multiple": ("b", False)}
+                      "multiple": ("b", coklu)}
         if baslangic and os.path.isdir(baslangic):
             secenekler["current_folder"] = ("ay", os.fsencode(baslangic) + b"\0")
         if desenler and not klasor:
@@ -58,33 +58,39 @@ def _portal(baslik, klasor, baslangic, desenler, zaman_asimi=600):
         kod, sonuc = cevap.body
         if kod != 0 or not sonuc.get("uris", ("as", []))[1]:
             return None                       # kullanıcı vazgeçti
-        return unquote(urlparse(sonuc["uris"][1][0]).path)
+        yollar = [unquote(urlparse(u).path) for u in sonuc["uris"][1]]
+        return yollar if coklu else yollar[0]
     finally:
         baglanti.close()
 
 
-def _zenity(baslik, klasor, baslangic, desenler):
+def _zenity(baslik, klasor, baslangic, desenler, coklu=False):
     if not shutil.which("zenity"):
         raise _Yok
     komut = ["zenity", "--file-selection", f"--title={baslik}"]
     if klasor:
         komut.append("--directory")
+    if coklu:
+        komut += ["--multiple", "--separator=\n"]
     if baslangic:
         komut.append(f"--filename={baslangic.rstrip('/')}/")
     for ad, ds in desenler or []:
         komut.append(f"--file-filter={ad} | {' '.join(ds)}")
     s = subprocess.run(komut, capture_output=True, text=True)
+    if coklu:
+        return s.stdout.strip().splitlines() or None
     return s.stdout.strip() or None
 
 
-def _sec(parent, baslik, klasor, baslangic, desenler, bitince):
+def _sec(parent, baslik, klasor, baslangic, desenler, bitince, **secenek):
     def tk_ile():
         from tkinter import filedialog
         if klasor:
             yol = filedialog.askdirectory(parent=parent, title=baslik, initialdir=baslangic)
         else:
-            yol = filedialog.askopenfilename(parent=parent, title=baslik, initialdir=baslangic,
-                                             filetypes=[(ad, " ".join(ds)) for ad, ds in desenler or []])
+            sor = filedialog.askopenfilenames if secenek.get("coklu") else filedialog.askopenfilename
+            yol = sor(parent=parent, title=baslik, initialdir=baslangic,
+                      filetypes=[(ad, " ".join(ds)) for ad, ds in desenler or []])
         bitince(yol or None)
 
     if not IS_LINUX:
@@ -94,7 +100,7 @@ def _sec(parent, baslik, klasor, baslangic, desenler, bitince):
     def calis():
         for yontem in (_portal, _zenity):
             try:
-                yol = yontem(baslik, klasor, baslangic, desenler)
+                yol = yontem(baslik, klasor, baslangic, desenler, **secenek)
                 parent.after(0, lambda: bitince(yol))
                 return
             except _Yok:
@@ -112,3 +118,8 @@ def klasor_sec(parent, baslik, bitince, baslangic=None):
 def dosya_sec(parent, baslik, bitince, baslangic=None, desenler=None):
     """desenler: [("JSON", ["*.json"]), ...]"""
     _sec(parent, baslik, False, baslangic or os.path.expanduser("~"), desenler, bitince)
+
+
+def dosyalar_sec(parent, baslik, bitince, baslangic=None, desenler=None):
+    """Birden çok dosya; bitince([yol, ...]) ya da iptalde None."""
+    _sec(parent, baslik, False, baslangic or os.path.expanduser("~"), desenler, bitince, coklu=True)

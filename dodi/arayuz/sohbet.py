@@ -301,11 +301,11 @@ class SohbetMixin:
             self.gecmis_btn.configure(fg_color=WHITE_CARD, text_color=TEXT_COLOR)
             if self._panel_genisletti:
                 self._panel_genisletti = False
-                self.geometry(f"{max(self.winfo_width() - PANEL_GENISLIGI - 10, 400)}x{self.winfo_height()}")
+                self.geometry(f"{max(self.winfo_width() - round((PANEL_GENISLIGI + 10) * self.olcek), 400)}x{self.winfo_height()}")
             return
-        if self.winfo_width() < 760 and self.state() == "normal":
+        if self.winfo_width() < 760 * self.olcek and self.state() == "normal":
             self._panel_genisletti = True
-            self.geometry(f"{self.winfo_width() + PANEL_GENISLIGI + 10}x{self.winfo_height()}")
+            self.geometry(f"{self.winfo_width() + round((PANEL_GENISLIGI + 10) * self.olcek)}x{self.winfo_height()}")
         self.gecmis_acik = True
         self.gecmis_panel.pack(side="left", fill="y", padx=(0, 10), before=self.sohbet_govde)
         self.gecmis_btn.configure(fg_color=ACCENT_COLOR, text_color=ACCENT_YAZI)
