@@ -318,7 +318,7 @@ def _baska_kelimelerle(gorev):
 
 
 def _ara(sorgu):
-    return [dict(s, metin=gizli.maskele(s["metin"])) for s in rag.ara(sorgu) if rag.alakali_mi(s)]
+    return [dict(s, metin=gizli.maskele(s["metin"])) for s in rag.ara_sirali(sorgu) if rag.alakali_mi(s)]
 
 
 def _belge_bolumleri(yol):

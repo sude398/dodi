@@ -26,7 +26,7 @@ from collections import defaultdict
 import logging
 
 from dodi.yollar import KOK as BASE_DIR
-from dodi import dil, saglik, gizli
+from dodi import dil, saglik, gizli, siralayici
 
 log = logging.getLogger(__name__)
 
@@ -958,6 +958,18 @@ def ara(soru, k=6, aday=20):
     return [parcalar[kid] for kid in sirali]
 
 
+def yeniden_sirala(soru, adaylar, k=6):
+    """Geniş aramanın (k=siralayici.ADAY) sonucundan en ilgili k parça. Sıralayıcı yoksa aramanın ilk k parçası."""
+    if siralayici.acik_mi():
+        adaylar = siralayici.sirala(soru, adaylar[:siralayici.ADAY], k)
+    return adaylar[:k]
+
+
+def ara_sirali(soru, k=6):
+    """Cevapta kullanılacak parçalar: karma arama + yeniden sıralama."""
+    return yeniden_sirala(soru, ara(soru, k=siralayici.ADAY), k)
+
+
 def alakali_mi(sonuc):
     """Bir parça soruyla gerçekten ilgili mi? Anlamca yakınsa ya da soru kelimelerinin çoğunu içeriyorsa."""
     return sonuc["skor"] >= BENZERLIK_ESIGI * 0.8 or sonuc["kapsama"] >= 0.75
@@ -1019,6 +1031,7 @@ def isit():
         _ollama_istemci().embed(model=EMBED_MODEL, input=["isit"], keep_alive=KEEP_ALIVE)
     except Exception:
         pass
+    siralayici.isit()
 
 
 def _kaynak_listesi(sonuclar):
@@ -1085,7 +1098,7 @@ def belgelerden_cevapla_akis(soru, sonuclar=None, gecmis=None):
     gecmis: [(soru, cevap)] önceki belge sohbeti; devam sorularında model bağlamı bilsin diye."""
     _ollama_kontrol()
     if sonuclar is None:
-        sonuclar = ara(soru)
+        sonuclar = ara_sirali(soru)
     sonuclar = [s for s in sonuclar if alakali_mi(s)]
     son_baglam[:] = sonuclar
     if not sonuclar:

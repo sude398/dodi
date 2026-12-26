@@ -12,7 +12,7 @@ Ne yapar (her adım tekrar çalıştırılabilir: hazır olanı atlar):
   1. .venv sanal ortamını kurar, paketleri yükler
   2. .env dosyasını oluşturur
   3. Ollama'yı denetler; yoksa nasıl kurulacağını söyler (Windows'ta winget ile kurmayı önerir)
-  4. Eksik yerel modelleri indirir (soru sorar: ~7 GB)
+  4. Eksik yerel modelleri indirir (soru sorar: ~7 GB) ve yeniden sıralayıcıyı (131 MB)
   5. Masaüstü/menü kısayolu ve isteğe bağlı otomatik başlatma
   6. Sistem kontrolü raporu
 Groq anahtarı, Google hesabı ve dil gibi ayarlar ilk açılışta Dodi'nin kendi kurulum penceresinde yapılır.
@@ -186,6 +186,19 @@ def modelleri_indir(evet):
     return all(calistir(["ollama", "pull", m]) for m in eksik)
 
 
+def siralayici_indir(evet):
+    """Belge aramasını iyileştiren küçük model (isteğe bağlı): bulunan parçaları ilgiye göre dizer."""
+    klasor = saglik.siralayici_klasoru(KOK)
+    if all(os.path.exists(os.path.join(klasor, d)) for d in ("model.onnx", "tokenizer.json")):
+        print(T("  ✓ Yeniden sıralayıcı hazır", "  ✓ Reranker is ready"))
+        return True
+    if not sor(T("  Belge aramasını iyileştiren küçük model de insin mi? (131 MB, işlemcide çalışır)",
+                 "  Also download the small model that improves document search? (131 MB, runs on the CPU)"), True, evet):
+        print(T("  Sonra: ⚙ Ayarlar → Yeniden sıralayıcı", "  Later: ⚙ Settings → Reranker"))
+        return False
+    return calistir([saglik.venv_python(KOK), "-m", "dodi.siralayici"], cwd=KOK)
+
+
 # ---------------------------------------------------------------- 5. kısayollar
 def _ikon(uzanti):
     """Dodi ikonunu (varliklar/dodi.png) png/ico olarak dodi_data'ya üretir (sanal ortamdaki Pillow ile)."""
@@ -314,6 +327,7 @@ def main(argv=None):
     if ollama_kur(a.evet):
         baslik(T("4/5 Yerel modeller", "4/5 Local models"))
         modelleri_indir(a.evet)
+        siralayici_indir(a.evet)
     if not a.kisayolsuz:
         baslik(T("5/5 Kısayol", "5/5 Shortcut"))
         kisayol(a.evet)

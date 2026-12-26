@@ -22,6 +22,12 @@
    "hit6": 99.6,
    "mrr10": 95.5
   },
+  "kucuk": {
+   "hit1": 93.8,
+   "hit3": 98.5,
+   "hit6": 99.7,
+   "mrr10": 96.3
+  },
   "rerank": {
    "hit1": 96.7,
    "hit3": 99.5,
@@ -54,6 +60,18 @@
     1.1
    ]
   },
+  "kucuk-rrf": {
+   "hit1": [
+    1.1,
+    -0.4,
+    2.7
+   ],
+   "hit6": [
+    0.1,
+    -0.2,
+    0.4
+   ]
+  },
   "rerank-rrf": {
    "hit1": [
     4.0,
@@ -65,11 +83,23 @@
     -0.2,
     0.4
    ]
+  },
+  "rerank-kucuk": {
+   "hit1": [
+    2.9,
+    1.8,
+    4.1
+   ],
+   "hit6": [
+    0.0,
+    -0.3,
+    0.2
+   ]
   }
  },
  "settings": {
-  "date": "2026-12-22",
-  "commit": "e9cc167",
+  "date": "2026-12-26",
+  "commit": "64309f0",
   "embedding": "bge-m3",
   "embedding_digest": "790764642607",
   "ollama": [
@@ -88,9 +118,16 @@
   "model": "BAAI/bge-reranker-v2-m3",
   "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
   "device": "cuda",
-  "median_ms": 190,
+  "median_ms": 155,
   "vram_gb": 1.29,
-  "torch": "2.7.1+cu128"
+  "torch": "2.8.0+cu129"
+ },
+ "small_reranker": {
+  "model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+  "revision": "1427fd652930e4ba29e8149678df786c240d8825",
+  "device": "cpu",
+  "size_mb": 131,
+  "median_ms": 169
  },
  "missed_in_top6": [
   {
@@ -101,6 +138,7 @@
     "bm25": 9,
     "dense": 1,
     "rrf": 4,
+    "kucuk": 2,
     "rerank": 1
    }
   },
@@ -112,6 +150,7 @@
     "bm25": 17,
     "dense": 4,
     "rrf": 6,
+    "kucuk": 3,
     "rerank": 2
    }
   },
@@ -123,6 +162,7 @@
     "bm25": 7,
     "dense": 1,
     "rrf": 3,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -134,6 +174,7 @@
     "bm25": 1,
     "dense": 12,
     "rrf": 3,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -145,6 +186,7 @@
     "bm25": 1,
     "dense": 8,
     "rrf": 3,
+    "kucuk": 12,
     "rerank": 1
    }
   },
@@ -156,6 +198,7 @@
     "bm25": 8,
     "dense": 1,
     "rrf": 2,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -167,6 +210,7 @@
     "bm25": 6,
     "dense": 1,
     "rrf": 2,
+    "kucuk": 6,
     "rerank": 7
    }
   },
@@ -178,6 +222,7 @@
     "bm25": 1,
     "dense": 20,
     "rrf": 3,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -189,6 +234,7 @@
     "bm25": 11,
     "dense": 1,
     "rrf": 3,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -200,6 +246,7 @@
     "bm25": null,
     "dense": 5,
     "rrf": 10,
+    "kucuk": 6,
     "rerank": 1
    }
   },
@@ -211,6 +258,7 @@
     "bm25": 1,
     "dense": 17,
     "rrf": 4,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -222,6 +270,7 @@
     "bm25": 2,
     "dense": 17,
     "rrf": 4,
+    "kucuk": 2,
     "rerank": 2
    }
   },
@@ -233,6 +282,7 @@
     "bm25": 9,
     "dense": null,
     "rrf": 16,
+    "kucuk": 13,
     "rerank": 7
    }
   },
@@ -244,6 +294,7 @@
     "bm25": 1,
     "dense": 17,
     "rrf": 3,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -255,6 +306,7 @@
     "bm25": 9,
     "dense": 4,
     "rrf": 4,
+    "kucuk": 4,
     "rerank": 4
    }
   },
@@ -266,6 +318,7 @@
     "bm25": null,
     "dense": 1,
     "rrf": 6,
+    "kucuk": 1,
     "rerank": 2
    }
   },
@@ -277,6 +330,7 @@
     "bm25": null,
     "dense": 3,
     "rrf": 6,
+    "kucuk": 2,
     "rerank": 1
    }
   },
@@ -288,6 +342,7 @@
     "bm25": null,
     "dense": 2,
     "rrf": 5,
+    "kucuk": 5,
     "rerank": 3
    }
   },
@@ -299,6 +354,7 @@
     "bm25": 13,
     "dense": 1,
     "rrf": 3,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -310,6 +366,7 @@
     "bm25": 9,
     "dense": 1,
     "rrf": 1,
+    "kucuk": 6,
     "rerank": 1
    }
   },
@@ -321,6 +378,7 @@
     "bm25": 16,
     "dense": 1,
     "rrf": 5,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -332,6 +390,7 @@
     "bm25": 15,
     "dense": 1,
     "rrf": 6,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -343,6 +402,7 @@
     "bm25": 11,
     "dense": 1,
     "rrf": 3,
+    "kucuk": 2,
     "rerank": 1
    }
   },
@@ -354,6 +414,7 @@
     "bm25": null,
     "dense": 8,
     "rrf": 11,
+    "kucuk": 1,
     "rerank": 2
    }
   },
@@ -365,6 +426,7 @@
     "bm25": 1,
     "dense": 13,
     "rrf": 4,
+    "kucuk": 2,
     "rerank": 1
    }
   },
@@ -376,6 +438,7 @@
     "bm25": 15,
     "dense": 5,
     "rrf": 4,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -387,6 +450,7 @@
     "bm25": 15,
     "dense": 2,
     "rrf": 1,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -398,6 +462,7 @@
     "bm25": 10,
     "dense": 3,
     "rrf": 1,
+    "kucuk": 5,
     "rerank": 2
    }
   },
@@ -409,6 +474,7 @@
     "bm25": 4,
     "dense": 9,
     "rrf": 1,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -420,6 +486,7 @@
     "bm25": 18,
     "dense": 1,
     "rrf": 5,
+    "kucuk": 2,
     "rerank": 1
    }
   },
@@ -431,6 +498,7 @@
     "bm25": null,
     "dense": 6,
     "rrf": 12,
+    "kucuk": 8,
     "rerank": 12
    }
   },
@@ -442,6 +510,7 @@
     "bm25": null,
     "dense": 10,
     "rrf": 17,
+    "kucuk": 8,
     "rerank": 7
    }
   },
@@ -453,6 +522,7 @@
     "bm25": 1,
     "dense": 7,
     "rrf": 3,
+    "kucuk": 1,
     "rerank": 1
    }
   }

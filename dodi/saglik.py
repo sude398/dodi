@@ -71,6 +71,11 @@ def venv_python(kok=None):
     return os.path.join(kok, ".venv", "Scripts" if IS_WINDOWS else "bin", "python.exe" if IS_WINDOWS else "python")
 
 
+def siralayici_klasoru(kok=None):
+    """Yeniden sıralayıcının (dodi/siralayici.py) model dosyalarının yeri."""
+    return os.path.join(kok or KOK, "dodi_data", "modeller", "siralayici")
+
+
 def kontroller(kok=None, env=None, ollama=ollama_modelleri, paketler=None):
     """Tüm kontroller. ollama/paketler testlerde sahtesiyle değiştirilir.
     paketler: eksik Python paketlerinin listesi (None: denetlenmedi, ör. sanal ortam yok)."""
@@ -107,6 +112,12 @@ def kontroller(kok=None, env=None, ollama=ollama_modelleri, paketler=None):
         ekle("Yerel modeller", "eksik" if eksik else "tamam",
              ("İndirilmemiş: " + ", ".join(eksik)) if eksik else ", ".join(modeller(env)),
              ("Kurulum indirir; elle: " + " ; ".join(f"ollama pull {m}" for m in eksik)) if eksik else "")
+
+    # ---- yeniden sıralayıcı (isteğe bağlı): bulunan parçaları ilgiye göre dizer
+    sira_var = all(os.path.exists(os.path.join(siralayici_klasoru(kok), d)) for d in ("model.onnx", "tokenizer.json"))
+    ekle("Yeniden sıralayıcı", "tamam" if sira_var else "uyari",
+         "indirilmiş" if sira_var else "indirilmemiş: belge araması çalışır ama doğru parçayı daha seyrek ilk sıraya koyar",
+         "" if sira_var else "Ayarlar penceresinden indir (131 MB)")
 
     # ---- bulut özellikleri (isteğe bağlı)
     groq = _deger(env, "GROQ_API_KEY")

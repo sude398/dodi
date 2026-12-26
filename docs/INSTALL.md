@@ -17,7 +17,7 @@ The installer (`kurulum/kur.py`) skips whatever is already done, so you can run 
 | 1. Python | Checks for 3.10 or later and Tkinter. On Linux it picks the system Python (`/usr/bin/python3`), whose Tk draws fonts correctly. |
 | 2. Packages | Creates the `.venv` environment, installs `requirements.txt` and creates `.env`. |
 | 3. Ollama | Checks that it's running and starts it if installed. On Windows it offers to install it with winget; on Linux and macOS it prints how to install it. |
-| 4. Models | Downloads missing models: `qwen3-vl:8b-instruct` and `bge-m3`, ~7 GB in total. It asks first. |
+| 4. Models | Downloads missing models: `qwen3-vl:8b-instruct` and `bge-m3`, ~7 GB in total. Then the optional reranker for document search (131 MB). It asks before each. |
 | 5. Shortcut | Adds Dodi to the application menu (Linux) or the Start menu and desktop (Windows). It can also start Dodi when you log in. |
 | Report | Lists what's ready (✓), what's missing but optional (!) and what's required (✗). |
 

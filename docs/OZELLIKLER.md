@@ -53,6 +53,9 @@ Her şey bilgisayarında çalışır; belgelerin içeriği Groq'a veya başka bi
     de tanınır (yerel bge-m3 + kararsızsa yerel model; internete gitmez). Ölçüm: `python -m degerlendirme.niyet`.
   - Ollama kapalıysa eski kurallar çalışır; `.env`'de `DODI_ANLAM=0` ile anlam katmanı kapatılabilir.
 - İndeks ve klasör listesi `dodi_data/` içinde, her bilgisayarda ayrı (git'e gitmez).
+- **Yeniden sıralayıcı (reranker):** küçük bir model, aramanın bulduğu 20 parçayı soruyla birlikte okuyup en iyi 6'sını seçer.
+  İşlemcide çalışır (131 MB, belge sorusu başına yaklaşık 0,25 sn). ⚙ Ayarlar → Yeniden sıralayıcı'dan indirilir ya da kapatılır
+  (`.env`'de `DODI_SIRALAYICI=0` da kapatır). Yoksa aramanın kendi sırası kullanılır.
 - Modeli değiştirmek için `.env`: `DODI_LLM=...`, `DODI_EMBED=...`
   Varsayılan `qwen3-vl:8b-instruct` hem cevap hem OCR/ekran için tek model: 8 GB ekran kartında ikinci bir
   metin modeli aynı anda sığmaz, her OCR'da model değişirdi. 17.12.2026 karşılaştırması: 10/10 doğru,

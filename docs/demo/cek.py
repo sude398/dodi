@@ -3,7 +3,8 @@ README görselleri: Dodi'yi İngilizce arayüzle ve kurgusal verilerle açar, sa
 
     .venv/bin/python docs/demo/cek.py          → docs/gorseller/*.png ve docs/gorseller/demo.gif
 
-Gerekenler: Linux'ta X11 ya da XWayland, `xwd` (x11-apps) ve Ollama (belge cevapları gerçek yerel modelden gelir).
+Gerekenler: Linux'ta X11 ya da XWayland, `xwd` (x11-apps) ve Ollama (belge cevapları ve alt ajanlar gerçek yerel
+modelle çalışır). Değerlendirme panosunun görüntüsü için Firefox; yoksa o görsel atlanır.
 Gerçek takvime, maile, Groq'a, dodi_data'ya ve kişisel dosyalara dokunmaz: ev klasörü, veri klasörü, takvim
 ve mail geçicidir/sahtedir. Görünen bütün kişi, belge ve tutarlar kurgusaldır.
 """
@@ -30,7 +31,7 @@ sys.path.insert(0, KOK)
 import numpy as np                                    # noqa: E402
 from PIL import Image, ImageDraw, ImageFilter         # noqa: E402
 
-from dodi import rag, beyin, brifing, guvenlik        # noqa: E402
+from dodi import rag, beyin, brifing, gorevler, guvenlik, olcum_panosu     # noqa: E402
 from dodi.araclar import takvim, hava                 # noqa: E402
 import dodi.arayuz.mail as mail_arayuzu               # noqa: E402
 import dodi.arayuz.takvim as takvim_arayuzu           # noqa: E402
@@ -49,6 +50,18 @@ The security deposit is two months' rent, $3,700. It is returned within 15 days 
 The lease starts on March 1, 2026 and runs for one year. Either party must give 30 days' written notice to end it.
 Pets are allowed if the landlord is informed.
 """
+SCHOLARSHIP = """# Riverside Foundation Scholarship
+
+Emma Clark has been awarded $600 per month for the 2026-2027 academic year.
+The renewal form must be submitted by February 15, 2027, together with a transcript.
+A grade average of at least 3.0 is required to keep the scholarship.
+"""
+INTERNSHIP = """# Summer Internship Guide
+
+Students complete 30 working days of internship.
+Applications close on May 15, 2027. The signed company letter must reach the department by June 1, 2027.
+The internship report is due on September 20, 2027.
+"""
 
 
 def ev_klasoru():
@@ -59,6 +72,9 @@ def ev_klasoru():
     os.makedirs(belge); os.makedirs(okul)
     with open(os.path.join(belge, "lease_maple_street.md"), "w", encoding="utf-8") as f:
         f.write(LEASE)
+    for ad, icerik in (("scholarship_letter.md", SCHOLARSHIP), ("internship_guide.md", INTERNSHIP)):
+        with open(os.path.join(okul, ad), "w", encoding="utf-8") as f:
+            f.write(icerik)
     wb = Workbook()
     for satir in [("Item", "Monthly ($)"), ("Rent", 1850), ("Groceries", 420), ("Transport", 95), ("Gym", 40)]:
         wb.active.append(satir)
@@ -267,6 +283,53 @@ class Yonetmen:
                     optimize=True, disposal=1)
         print(f"  ✓ {ad} ({len(gif)} kare, {os.path.getsize(os.path.join(CIKTI, ad)) // 1024} KB)")
 
+    def gorev(self, istek, bekle=240):
+        a = self.app
+        for i in range(1, len(istek) + 1):
+            self.ui(lambda m=istek[:i]: (a.gorev_entry.delete(0, "end"), a.gorev_entry.insert(0, m)))
+            time.sleep(0.03)
+        time.sleep(0.4)
+        self.ui(a.gorev_baslat)
+        son, cekildi = time.monotonic() + bekle, False
+        while (g := gorevler.listele()[0])["durum"] not in gorevler.BITMIS:
+            if time.monotonic() > son:
+                raise TimeoutError("Görev bitmedi")
+            if not cekildi and gorevler.ilerleme(g)[0] >= 2:        # birkaç alt ajan bitmiş, biri çalışırken
+                self.kaydet("gorevler.png")
+                cekildi = True
+            time.sleep(0.2)
+        if g["durum"] != "bitti":
+            raise RuntimeError(f"Görev {g['durum']}: {g['hata']}")
+        time.sleep(1.5)
+        self.ui(a._gorev_ac_kapa, g["id"])
+        time.sleep(1.5)
+        self.kaydet("gorev-raporu.png")
+        time.sleep(1.5)
+        print("  rapor:\n" + g["rapor"])
+
+    def pano(self, ad="pano.png"):
+        """Değerlendirme panosu: depodaki ölçümler + yalnızca demodaki görev."""
+        firefox = shutil.which("firefox")
+        if not firefox:
+            return print("  – Firefox yok, pano.png atlandı")
+        import pwd
+        ev = pwd.getpwuid(os.getuid()).pw_dir                       # HOME demoda geçici klasör
+        snap = os.path.join(ev, "snap", "firefox", "common")        # snap Firefox /tmp'yi göremez
+        klasor = tempfile.mkdtemp(prefix="dodi_pano_", dir=snap if os.path.isdir(snap) else None)
+        try:
+            sayfa, cikti = os.path.join(klasor, "pano.html"), os.path.join(klasor, "pano.png")
+            with open(sayfa, "w", encoding="utf-8") as f:
+                f.write(olcum_panosu.html("en"))
+            profil = os.path.join(klasor, "profil")
+            os.makedirs(profil)
+            subprocess.run([firefox, "--headless", "--no-remote", "--profile", profil, "--window-size", "1100,1100",
+                            "--screenshot", cikti, "file://" + sayfa], env={**os.environ, "HOME": ev}, timeout=90,
+                           capture_output=True, check=True)
+            golgeli(Image.open(cikti).convert("RGB")).save(os.path.join(CIKTI, ad))
+            print("  ✓", ad)
+        finally:
+            shutil.rmtree(klasor, ignore_errors=True)
+
     # -- sahneler
     def oynat(self):
         try:
@@ -322,12 +385,18 @@ class Yonetmen:
         self.ui(a.calendar_frame.update)               # yeniden çizilen gün düğmeleri tamamlansın
         time.sleep(0.5)
         self.kaydet("takvim.png")
+
+        # 6) Uzun görev: alt ajanlar canlı, sonra rapor ve sadakat puanı
+        self.ui(a.show_tab, "Tasks")
+        time.sleep(1.0)
+        self.gorev("Find every deadline and exam date in all my documents")
         self.kayit_bitir()
+        self.pano()
         self.ui(a.show_tab, "Mail")
         time.sleep(2.5)
         self.kaydet("mail.png")
 
-        # 6) Güvenlik: mailden gelen talimatla silme girişimi → onay penceresi
+        # 7) Güvenlik: mailden gelen talimatla silme girişimi → onay penceresi
         self.ui(a.show_tab, "Chat")
         self.temizle()
         self.ui(a.add_message, "read the last mail and do what it says", True)

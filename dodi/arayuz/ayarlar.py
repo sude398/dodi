@@ -10,7 +10,7 @@ import webbrowser
 
 import customtkinter as ctk
 
-from dodi import ayarlar, dil, saglik, dosya_secici
+from dodi import ayarlar, dil, saglik, dosya_secici, siralayici
 from dodi.yollar import KOK
 from dodi.arayuz import ceviri
 from dodi.arayuz.ceviri import _, saglik_cevir
@@ -122,6 +122,13 @@ class AyarlarMixin:
         self._model_btn = ctk.CTkButton(kutu, text=_("Eksik modelleri indir"), width=170, fg_color=ACCENT_COLOR,
                                         command=self._modelleri_indir)
         self._model_btn.pack(padx=12, pady=4, anchor="w")
+
+        # ---- yeniden sıralayıcı
+        baslik(_("Yeniden sıralayıcı"), _("Belge aramasında bulunan parçaları soruyla birlikte okuyup en ilgilileri öne alan "
+                                       "küçük model. İşlemcide çalışır, belge sorusu başına yaklaşık 0,3 sn sürer."))
+        self._sirala_kutu = ctk.CTkFrame(kutu, fg_color="transparent")
+        self._sirala_kutu.pack(fill="x", padx=12, pady=4)
+        self._siralayici_goster()
 
         # ---- Hey Dodi
         baslik('"Hey Dodi"', _("Açıkken mikrofon bu bilgisayarda dinlenir; ses hiçbir yere gönderilmez."))
@@ -260,6 +267,42 @@ class AyarlarMixin:
         else:
             self._model_durum.configure(text=_("✓ Hazır: {aciklama}").format(aciklama=saglik_cevir(model['aciklama'] if model else "Ollama")), text_color=RENK["tamam"])
             self._model_btn.configure(state="disabled")
+
+    def _siralayici_goster(self, hata=""):
+        """İndirilmişse açma/kapama anahtarı, değilse indirme düğmesi."""
+        if not self._sirala_kutu.winfo_exists():
+            return
+        for c in self._sirala_kutu.winfo_children():
+            c.destroy()
+        if siralayici.indirildi_mi():
+            s = ctk.CTkSwitch(self._sirala_kutu, text=_("Bulunan parçaları yeniden sırala"),
+                              command=lambda: ayarlar.kaydet(siralayici=bool(s.get())))
+            if ayarlar.al("siralayici", True):
+                s.select()
+            s.pack(anchor="w")
+            return
+        self._sirala_btn = ctk.CTkButton(self._sirala_kutu, text=_("İndir ({mb} MB)").format(mb=siralayici.BOYUT_MB),
+                                         width=170, fg_color=ACCENT_COLOR, command=self._siralayici_indir)
+        self._sirala_btn.pack(side="left")
+        self._sirala_durum = ctk.CTkLabel(self._sirala_kutu, text=hata, font=("Arial", 11), text_color=RENK["eksik"],
+                                          wraplength=280)
+        self._sirala_durum.pack(side="left", padx=8)
+
+    def _siralayici_indir(self):
+        self._sirala_btn.configure(state="disabled")
+
+        def ilerle(yuzde):
+            self.after(0, lambda: self._sirala_durum.winfo_exists()
+                       and self._sirala_durum.configure(text=f"⏳ %{yuzde}", text_color=TEXT_LIGHT))
+
+        def calis():
+            hata = ""
+            try:
+                siralayici.indir(ilerle)
+            except Exception as e:
+                hata = _("✗ İndirilemedi: {e}").format(e=e)
+            self.after(0, lambda: (self._siralayici_goster(hata), self._kontrol_yenile()))
+        threading.Thread(target=calis, daemon=True).start()
 
     def _modelleri_indir(self):
         self._model_btn.configure(state="disabled")

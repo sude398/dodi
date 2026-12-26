@@ -42,6 +42,14 @@ def _ses_modelleri_var():
     return os.path.exists(onnx) and os.path.isdir(hub)
 
 
+@pytest.fixture(autouse=True)
+def _siralayici_kapali(request, monkeypatch):
+    """Hızlı testler indirilmiş modele bağlı olmasın; Ollama testleri gerçek akışı (varsa sıralayıcıyla) dener."""
+    if "ollama" not in request.keywords:
+        from dodi import siralayici
+        monkeypatch.setattr(siralayici, "ACIK", False)
+
+
 def pytest_collection_modifyitems(config, items):
     groq_atla = pytest.mark.skip(reason="Groq testleri için DODI_GROQ_TEST=1 (API kullanır)")
     ollama_atla = None if _ollama_acik() else pytest.mark.skip(reason="Ollama çalışmıyor")

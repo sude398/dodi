@@ -17,7 +17,7 @@ Kurulum programı (`kurulum/kur.py`) şunları yapar. Hazır olan adımı atlar,
 | 1. Python | 3.10 ya da üstü mü, Tkinter var mı diye bakar. Linux'ta sistem Python'unu (`/usr/bin/python3`) seçer: onun Tk'sı Türkçe harfleri düzgün çizer. |
 | 2. Paketler | `.venv` sanal ortamını kurar, `requirements.txt` içindekileri yükler, `.env` dosyasını oluşturur. |
 | 3. Ollama | Çalışıyor mu diye bakar, kuruluysa başlatır. Windows'ta kurulu değilse winget ile kurmayı önerir; Linux ve macOS'ta kurulum komutunu yazar. |
-| 4. Modeller | Eksik modelleri indirir: `qwen3-vl:8b-instruct` ve `bge-m3`, toplam ~7 GB. Önce sorar. |
+| 4. Modeller | Eksik modelleri indirir: `qwen3-vl:8b-instruct` ve `bge-m3`, toplam ~7 GB. Ardından belge araması için isteğe bağlı reranker (131 MB). İkisini de önce sorar. |
 | 5. Kısayol | Linux'ta uygulama menüsüne "Dodi" ekler; Windows'ta Başlat menüsüne ve masaüstüne kısayol koyar. İstersen bilgisayar açılınca otomatik başlatır. |
 | Rapor | Neyin hazır (✓), neyin isteğe bağlı olarak eksik (!), neyin şart olduğu (✗) listelenir. |
 

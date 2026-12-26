@@ -18,6 +18,9 @@ your computer; document content never goes to Groq or any other service.
 - **Web pages:** paste a link into the chat or use the 🌐 Web page button. The text is saved in `dodi_data/web/` and
   searched like a document.
 - The index and folder list live in `dodi_data/`, separately on each computer.
+- **Reranker:** a small model reads the 20 passages the search found together with your question and passes the best 6 on. It
+  runs on the CPU (131 MB, about 0.25 s per document question). Download it or switch it off in ⚙ Settings → Reranker
+  (`DODI_SIRALAYICI=0` in `.env` also turns it off). Without it, the order of the search itself is used.
 - Change the models in `.env`: `DODI_LLM=...`, `DODI_EMBED=...`. The default `qwen3-vl:8b-instruct` handles answers, OCR
   and screenshots, because a second text model doesn't fit next to it on an 8 GB card.
 

@@ -315,6 +315,13 @@ EN = {
         "Documents, summaries, comparisons and screen questions run on this computer.",
     "denetleniyor…": "checking…",
     "Eksik modelleri indir": "Download missing models",
+    "Yeniden sıralayıcı": "Reranker",
+    "Belge aramasında bulunan parçaları soruyla birlikte okuyup en ilgilileri öne alan küçük model. İşlemcide çalışır, "
+    "belge sorusu başına yaklaşık 0,3 sn sürer.":
+        "A small model that reads the passages found in your documents together with the question and puts the most "
+        "relevant ones first. It runs on the CPU and takes about 0.3 s per document question.",
+    "Bulunan parçaları yeniden sırala": "Rerank the passages found",
+    "İndir ({mb} MB)": "Download ({mb} MB)",
     "Açıkken mikrofon bu bilgisayarda dinlenir; ses hiçbir yere gönderilmez.":
         "When on, the microphone is listened to on this computer; audio is never sent anywhere.",
     "Açılışta dinlemeye başla": "Start listening at startup",

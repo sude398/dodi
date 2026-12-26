@@ -249,6 +249,50 @@ def test_ilk_acilis_kurulum_penceresi(veri, monkeypatch, tmp_path):
     dil.ayarla("tr")
 
 
+def test_ayarlarda_siralayici_indirilir_ve_kapatilir(veri, monkeypatch, tmp_path):
+    """Model yokken indirme düğmesi, inince açma/kapama anahtarı görünür; anahtar ayara yazılır."""
+    import dodi.arayuz.mail as mail_arayuzu
+    import dodi.arayuz.takvim as takvim_arayuzu
+    from dodi import ayarlar, siralayici
+
+    monkeypatch.setenv("DODI_BRIFING", "0")
+    monkeypatch.setattr(mail_arayuzu, "get_emails_by_filter", Sahte(""))
+    monkeypatch.setattr(takvim_arayuzu, "get_events_on_date", Sahte([]))
+    monkeypatch.setattr(siralayici, "KLASOR", str(tmp_path))
+
+    def indir(ilerleme):
+        ilerleme(50)
+        for ad in siralayici.DOSYALAR:
+            (tmp_path / ad).write_bytes(b"x")
+    monkeypatch.setattr(siralayici, "indir", indir)
+    ayarlar.kaydet(kurulum_tamam=True)
+    from dodi.arayuz.uygulama import DodiApp
+
+    app = DodiApp()
+    hatalar, durum = [], {}
+    app.report_callback_exception = lambda *a: hatalar.append("".join(traceback.format_exception(*a)))
+
+    def adim(gecikme, f):
+        def calis():
+            try:
+                f()
+            except Exception:
+                hatalar.append(traceback.format_exc())
+        app.after(gecikme, calis)
+
+    adim(1500, app.ayarlar_ac)
+    adim(2300, lambda: durum.update(once=yazilar(app._sirala_kutu)))
+    adim(2400, lambda: app._sirala_btn.invoke())
+    adim(3200, lambda: durum.update(sonra=yazilar(app._sirala_kutu)))
+    adim(3300, lambda: app._sirala_kutu.winfo_children()[0].toggle())
+    adim(3500, app.destroy)
+    app.mainloop()
+
+    assert not hatalar, "\n".join(hatalar)
+    assert "İndir (131 MB)" in durum["once"] and "Bulunan parçaları yeniden sırala" in durum["sonra"]
+    assert ayarlar.al("siralayici") is False
+
+
 def test_ayarlarda_hafiza_projeleri(veri, monkeypatch):
     """Ayarlar → Hafıza: projeler gruplu görünür; açılır, taşınır, silinir, proje adlandırılır."""
     import dodi.arayuz.mail as mail_arayuzu

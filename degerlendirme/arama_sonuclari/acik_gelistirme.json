@@ -22,6 +22,12 @@
    "hit6": 93.4,
    "mrr10": 79.3
   },
+  "kucuk": {
+   "hit1": 80.3,
+   "hit3": 94.3,
+   "hit6": 97.5,
+   "mrr10": 87.9
+  },
   "rerank": {
    "hit1": 87.7,
    "hit3": 95.1,
@@ -54,6 +60,18 @@
     0.0
    ]
   },
+  "kucuk-rrf": {
+   "hit1": [
+    9.8,
+    3.1,
+    16.9
+   ],
+   "hit6": [
+    4.1,
+    0.9,
+    7.3
+   ]
+  },
   "rerank-rrf": {
    "hit1": [
     17.2,
@@ -65,11 +83,23 @@
     0.8,
     8.8
    ]
+  },
+  "rerank-kucuk": {
+   "hit1": [
+    7.4,
+    0.0,
+    14.3
+   ],
+   "hit6": [
+    0.8,
+    -1.7,
+    3.5
+   ]
   }
  },
  "settings": {
-  "date": "2026-12-22",
-  "commit": "e9cc167",
+  "date": "2026-12-26",
+  "commit": "64309f0",
   "embedding": "bge-m3",
   "embedding_digest": "790764642607",
   "ollama": [
@@ -88,9 +118,16 @@
   "model": "BAAI/bge-reranker-v2-m3",
   "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
   "device": "cuda",
-  "median_ms": 191,
+  "median_ms": 171,
   "vram_gb": 1.33,
-  "torch": "2.7.1+cu128"
+  "torch": "2.8.0+cu129"
+ },
+ "small_reranker": {
+  "model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+  "revision": "1427fd652930e4ba29e8149678df786c240d8825",
+  "device": "cpu",
+  "size_mb": 131,
+  "median_ms": 232
  },
  "missed_in_top6": [
   {
@@ -101,6 +138,7 @@
     "bm25": 9,
     "dense": 2,
     "rrf": 4,
+    "kucuk": 2,
     "rerank": 1
    }
   },
@@ -112,6 +150,7 @@
     "bm25": 20,
     "dense": 4,
     "rrf": 14,
+    "kucuk": 4,
     "rerank": 1
    }
   },
@@ -123,6 +162,7 @@
     "bm25": null,
     "dense": 2,
     "rrf": 15,
+    "kucuk": 2,
     "rerank": 1
    }
   },
@@ -134,6 +174,7 @@
     "bm25": null,
     "dense": 1,
     "rrf": 17,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -145,7 +186,20 @@
     "bm25": 7,
     "dense": 1,
     "rrf": 4,
+    "kucuk": 2,
     "rerank": 2
+   }
+  },
+  {
+   "id": "acik-098",
+   "soru": "Satrançta başka taşların üstünden atlayabilen taş hangisi?",
+   "belge": "wikipedia_satranc.md",
+   "sira": {
+    "bm25": 5,
+    "dense": 3,
+    "rrf": 3,
+    "kucuk": 7,
+    "rerank": 4
    }
   },
   {
@@ -156,6 +210,7 @@
     "bm25": 11,
     "dense": 1,
     "rrf": 3,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -167,6 +222,7 @@
     "bm25": 7,
     "dense": 3,
     "rrf": 5,
+    "kucuk": 2,
     "rerank": 1
    }
   },
@@ -178,6 +234,7 @@
     "bm25": 4,
     "dense": 15,
     "rrf": 4,
+    "kucuk": 9,
     "rerank": 4
    }
   },
@@ -189,6 +246,7 @@
     "bm25": 1,
     "dense": null,
     "rrf": 8,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -200,6 +258,7 @@
     "bm25": 17,
     "dense": 1,
     "rrf": 6,
+    "kucuk": 10,
     "rerank": 15
    }
   },
@@ -211,6 +270,7 @@
     "bm25": null,
     "dense": 3,
     "rrf": 11,
+    "kucuk": 1,
     "rerank": 2
    }
   },
@@ -222,6 +282,7 @@
     "bm25": 9,
     "dense": 1,
     "rrf": 3,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -233,6 +294,7 @@
     "bm25": 18,
     "dense": 11,
     "rrf": 15,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -244,6 +306,7 @@
     "bm25": null,
     "dense": 1,
     "rrf": 11,
+    "kucuk": 1,
     "rerank": 1
    }
   },
@@ -255,6 +318,7 @@
     "bm25": 8,
     "dense": 1,
     "rrf": 3,
+    "kucuk": 2,
     "rerank": 1
    }
   },
@@ -266,6 +330,7 @@
     "bm25": null,
     "dense": 13,
     "rrf": 20,
+    "kucuk": 5,
     "rerank": 1
    }
   },
@@ -277,6 +342,7 @@
     "bm25": 8,
     "dense": 4,
     "rrf": 5,
+    "kucuk": 6,
     "rerank": 8
    }
   }

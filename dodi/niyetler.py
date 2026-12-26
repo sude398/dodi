@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any, Callable, Iterator
 
-from dodi import (rag, hatirlatma, mail_ekleri, brifing, dosya_bulucu, belgeden_takvime, karsilastir, son_dosyalar,
+from dodi import (rag, siralayici, hatirlatma, mail_ekleri, brifing, dosya_bulucu, belgeden_takvime, karsilastir, son_dosyalar,
                   hafiza, sohbetler, calisma, genel_bakis, oneri, anlam, gorevler)
 from dodi.dil import m
 from dodi.oturum import Oturum
@@ -602,12 +602,12 @@ def _oneri(i):
             and (oneri.bunlar_mi(i.metin) or len(i.metin.split()) <= 6)):
         return "oneri", ("dosya", i.oturum.son_dosya)    # "peki ne yapmalıyım?": az önce konuşulan belge
     try:
-        sonuclar = rag.ara(i.metin)
+        adaylar = rag.ara(i.metin, k=siralayici.ADAY)
     except Exception:
         log.exception("Öneri için yerel arama başarısız")
         return None
-    if sonuclar and belgeyle_ilgili_mi(sonuclar, i.metin):
-        return "oneri", ("parca", [s for s in sonuclar if rag.alakali_mi(s)])
+    if adaylar and belgeyle_ilgili_mi(adaylar[:6], i.metin):
+        return "oneri", ("parca", [s for s in rag.yeniden_sirala(i.metin, adaylar) if rag.alakali_mi(s)])
     return None                                           # belgelerle ilgisiz: genel öneri Groq'a
 
 
@@ -962,10 +962,11 @@ def _belgeler(i):
             return _randevu_belgede(i) or ("ajan", None)
         # Yerel arama, internete gitmez. Yeniden yazılmış soru tutmazsa kullanıcının kendi cümlesi de denenir.
         for sorgu in dict.fromkeys([arama, i.metin]):
-            sonuclar = rag.ara(sorgu)
+            adaylar = rag.ara(sorgu, k=siralayici.ADAY)
             # Anlamca çok yakın bir parça var, ya da soru kelimelerinin neredeyse hepsi bir belgede geçiyor
-            if sonuclar and belgeyle_ilgili_mi(sonuclar, sorgu):
-                return "belge", (sonuclar, sorgu)        # sonuclar dolu = arama puanıyla tahmin edildi
+            # (eşikler aramanın ilk 6 parçasına göre ayarlı; yeniden sıralama yalnızca belgeye giden soruda çalışır)
+            if adaylar and belgeyle_ilgili_mi(adaylar[:6], sorgu):
+                return "belge", (rag.yeniden_sirala(sorgu, adaylar), sorgu)     # sonuç dolu = arama puanıyla tahmin edildi
     except Exception:
         log.exception("Yerel arama başarısız; istek ajana gidiyor")   # ör. Ollama kapalı
     return None
@@ -977,12 +978,12 @@ def _randevu_belgede(i):
     yumusak = all(w in ("randevu", "appointment") for w in MAIL_TAKVIM_KELIMELERI if w in i.k)
     if yumusak and not _ACIK_MAIL_TAKVIM.search(i.k) and not _KOMUT.search(i.k):
         try:
-            sonuclar = rag.ara(i.metin)
+            adaylar = rag.ara(i.metin, k=siralayici.ADAY)
         except Exception:
             log.exception("Yerel arama başarısız; istek ajana gidiyor")
             return None
-        if any(s["kapsama"] >= 0.9 and s["skor"] >= rag.BENZERLIK_ESIGI for s in sonuclar):
-            return "belge", (sonuclar, i.metin)
+        if any(s["kapsama"] >= 0.9 and s["skor"] >= rag.BENZERLIK_ESIGI for s in adaylar[:6]):
+            return "belge", (rag.yeniden_sirala(i.metin, adaylar), i.metin)
     return None
 
 
@@ -1005,7 +1006,7 @@ def _belge(i, veri):
     # ("D vitamini eksikliği neden olur?" gibi genel sorular). Groq'a yine sadece kullanıcının cümlesi gider.
     tahmini = sonuclar is not None
     if sonuclar is None:
-        sonuclar = rag.ara(arama)
+        sonuclar = rag.ara_sirali(arama)
     cevap, tampon, akiyor = "", "", not tahmini
     for parca in rag.belgelerden_cevapla_akis(i.metin, sonuclar, rag.gecmis_getir()):
         cevap += parca

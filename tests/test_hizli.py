@@ -289,7 +289,7 @@ def test_kisa_belge_cevabi_da_gelir(beyin, monkeypatch):
 def test_acikca_belge_istenince_groqa_dusmez(beyin, monkeypatch):
     """'belgelerimde ...' diye sorulduysa (arama tahmini değil) bulunamadı cevabı kullanıcıya gösterilir."""
     monkeypatch.setattr(beyin, "yonlendir", lambda q: ("belge", (None, q)))
-    monkeypatch.setattr(rag, "ara", lambda q: [])
+    monkeypatch.setattr(rag, "ara", lambda q, **k: [])
     monkeypatch.setattr(rag, "belgelerden_cevapla_akis", lambda *a, **k: iter(["Belgelerinde bununla ilgili bir bilgi bulamadım."]))
     monkeypatch.setattr(rag, "gecmis_ekle", lambda *a: None)
     assert "bulamadım" in "".join(beyin.dodi_cevap_akisi("belgelerimde uçuş saati var mı?"))
@@ -306,7 +306,7 @@ def test_belgeyle_ilgili_mi(beyin, skor, kapsama, beklenen):
 @pytest.mark.parametrize("metin", ["Bu hafta kaç etkinliğim var?", "yarınki toplantımı iptal et",
                                    "okunmamış maillerim var mı"])
 def test_mail_takvim_sorulari_groqa(veri, beyin, monkeypatch, metin):
-    monkeypatch.setattr(rag, "ara", lambda q: pytest.fail("mail/takvim sorusu için belgelerde arama yapılmamalı"))
+    monkeypatch.setattr(rag, "ara", lambda q, **k: pytest.fail("mail/takvim sorusu için belgelerde arama yapılmamalı"))
     assert beyin.yonlendir(metin)[0] == "ajan"
 
 

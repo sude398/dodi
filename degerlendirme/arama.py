@@ -1,10 +1,12 @@
-"""Retrieval comparison: BM25, dense, hybrid RRF (what Dodi ships) and hybrid + reranker, on the same chunks and questions.
+"""Retrieval comparison: BM25, dense, hybrid RRF, and the hybrid with two rerankers (Dodi ships the small one), on the same
+chunks and questions.
 
     python -m degerlendirme.arama --set xquad                      # BM25, dense, RRF (needs Ollama with bge-m3)
     python -m degerlendirme.arama --set acik --bolum gelistirme    # open-document set, development split
     python -m degerlendirme.arama --set acik --bolum test --reranker-python ~/rr/bin/python
 
-The reranker is not a Dodi dependency. --reranker-python points at any Python with torch + transformers (GPU); the script
+The small reranker (dodi/siralayici.py) runs here, on the CPU, if it is downloaded. The large one is not a Dodi dependency:
+--reranker-python points at any Python with torch + transformers (GPU); the script
 runs itself there. Chunking, embeddings and BM25 come from dodi/rag.py; the RRF formula is the one in rag.ara().
 A chunk is relevant if it is from the right document and contains the evidence text.
 Only retrieval is measured, not the written answer.
@@ -22,7 +24,8 @@ from collections import defaultdict
 BURASI = os.path.dirname(os.path.abspath(__file__))
 ADAY, RRF_K = 20, 60
 RERANKER, RERANKER_SURUM = "BAAI/bge-reranker-v2-m3", "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
-YONTEMLER = {"bm25": "BM25", "dense": "Dense (bge-m3)", "rrf": "Hybrid RRF (Dodi)", "rerank": "Hybrid + reranker"}
+YONTEMLER = {"bm25": "BM25", "dense": "Dense (bge-m3)", "rrf": "Hybrid RRF",
+             "kucuk": "Hybrid + small reranker (Dodi)", "rerank": "Hybrid + large reranker"}
 XQUAD = "https://datasets-server.huggingface.co/rows?dataset=google/xquad&config=xquad.tr&split=validation&offset={}&length=100"
 
 
@@ -57,7 +60,7 @@ def acik_yukle(bolum):
     return {"belgeler": belgeler, "sorular": sorular, "dosya_adi": True}
 
 
-# ---------------------------------------------------------------- the four methods
+# ---------------------------------------------------------------- the methods
 def _gom(rag, metinler, bekle):
     """rag._gom with a pause after each batch, so a long run stays cool and quiet."""
     vektorler = []
@@ -95,6 +98,21 @@ def sirala(veri, bekle=0.0):
                 r[k] += 1 / (RRF_K + i)
         sonuc.append({**s, "ilgili": ilgili, "bm25": b, "dense": d, "rrf": sorted(r, key=lambda k: -r[k])})
     return dict(zip(kimlik, metin)), sonuc
+
+
+def kucukle_sirala(metin, sorular, bekle=0.0):
+    """Adds the "kucuk" order: the reranker Dodi ships, on the CPU, through the same code as the app."""
+    from dodi import siralayici
+    siralayici.puanla("ısınma", ["ısınma"])                             # load, not timed
+    sure = []
+    for s in sorular:
+        t = time.time()
+        adaylar = s["rrf"][:ADAY]
+        s["kucuk"] = [adaylar[i] for i in siralayici.sira(siralayici.puanla(s["soru"], [metin[k] for k in adaylar]), 6)]
+        sure.append(time.time() - t)
+        time.sleep(min(bekle, 0.2))
+    return {"model": siralayici.MODEL, "revision": siralayici.SURUM, "device": "cpu", "size_mb": siralayici.BOYUT_MB,
+            "median_ms": round(1000 * sorted(sure)[len(sure) // 2])}
 
 
 def yeniden_sirala(dosya):
@@ -176,6 +194,22 @@ def ortam():
             "gpu": cik("nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader")}
 
 
+# Written by hand from the tables; check them again after a new run.
+BULGULAR = [
+    "- **The small reranker, which Dodi ships, puts the right passage first more often on the open documents.** Its gain in "
+    "the top 6 is established on the development split only; on the test split the interval just touches 0. On XQuAD, where the "
+    "hybrid is already near 100% in the top 6, it makes no established difference.",
+    "- **The large reranker is better at rank 1** (on the open documents the interval just touches 0). In the top 6 the two are "
+    "about equal.",
+    "- **How the small one was chosen:** three quantized models were compared on the development split only: mMARCO MiniLM "
+    "(Hit@1 80.3, 0.23 s on the CPU), GTE multilingual base (72.1, 0.78 s) and an int8 version of the large one (86.1, 1.8 s). "
+    "MiniLM was the best that adds little waiting time.",
+    "- **It fails on spreadsheets.** In the [88-question run](SONUC.md) it moved a budget table from rank 1 to ranks 10 and 11, "
+    "and two questions lost their answer. Dodi therefore always keeps the search's own top 2 among the 6 passages. That rule "
+    "changed no Hit@k score on the development split. The document sets on this page contain no spreadsheets.",
+]
+
+
 def rapor_yaz():
     """ARAMA.md from the saved results in arama_sonuclari/."""
     def oku(ad):
@@ -185,8 +219,8 @@ def rapor_yaz():
     with open(os.path.join(BURASI, "acik", "sorular.json"), encoding="utf-8") as f:
         notlar = {s["id"]: s.get("belirsiz") for s in json.load(f)}
     y = ["# Retrieval comparison", "",
-         "Which search method puts the right passage in front of the model? Four methods, same chunks, same questions. "
-         "Dodi ships the hybrid RRF method and gives the model the top 6 passages, so **Hit@6** is the number that decides "
+         "Which search method puts the right passage in front of the model? Five methods, same chunks, same questions. "
+         "Dodi ships the hybrid with the small reranker and gives the model the top 6 passages, so **Hit@6** is the number that decides "
          "whether the model can answer. This measures retrieval only, not the written answers.", ""]
     for baslik, d in (("Open Turkish documents, test split", test), ("Open Turkish documents, development split", gel),
                       ("XQuAD Turkish", xq)):
@@ -202,13 +236,14 @@ def rapor_yaz():
     y += ["Intervals come from a bootstrap over whole documents (paragraphs for XQuAD). An interval that includes 0 means "
           "the difference is not established.", "",
           "## What this shows", "",
-          "- **The reranker helps on the harder set**, both at rank 1 and in the top 6. On XQuAD the top 6 hardly changes, "
-          "because the hybrid is already near 100% there.",
+          *BULGULAR,
           "- **Hybrid clearly beats BM25** on every set.",
           "- **Hybrid is not clearly better than dense search.** On XQuAD it gains 0.6 points in the top 6; on the open "
           "documents, where the questions avoid the wording of the text, it is slightly behind.",
-          f"- **Cost of the reranker:** about {test['reranker']['median_ms']} ms per question on the laptop GPU below in this "
-          f"slowed-down run, {test['reranker']['vram_gb']} GB of GPU memory and a 2.3 GB download. It is not part of Dodi yet.", "",
+          f"- **Cost:** the small reranker is a {test['small_reranker']['size_mb']} MB download and takes about "
+          f"{test['small_reranker']['median_ms']} ms per question on the CPU. The large one takes about "
+          f"{test['reranker']['median_ms']} ms on the laptop GPU below, {test['reranker']['vram_gb']} GB of GPU memory and a "
+          "2.3 GB download. On an 8 GB card the answer model already fills that memory, which is why Dodi ships the small one.", "",
           "## Data", "",
           "- **Open documents:** 57 Turkish texts from Wikipedia, Wikibooks, Wikisource, Wikivoyage, Wikinews and the Python "
           "documentation ([sources and licences](acik/SOURCES.md)), 304 questions. Passages were drawn at random; each "
@@ -233,17 +268,18 @@ def rapor_yaz():
         for k in d["missed_in_top6"]:
             soru = k["soru"].replace("|", "/") + (f" *(ambiguous: {notlar[k['id']]})*" if notlar.get(k["id"]) else "")
             y.append(f"| {ad} | {soru} | `{k['belge']}` | " + " | ".join(str(v or "–") for v in k["sira"].values()) + " |")
-    a, r = test["settings"], test["reranker"]
+    a, r, kr = test["settings"], test["reranker"], test["small_reranker"]
     y += ["", f"XQuAD misses ({len(xq['missed_in_top6'])}) are in [`arama_sonuclari/xquad.json`](arama_sonuclari/xquad.json).", "",
           "## Settings", "", "| | |", "|---|---|",
           f"| Date | {a['date']} |", f"| Embedding | {a['embedding']} (Ollama {a['ollama'][0]}, digest {a['embedding_digest']}) |",
-          f"| Reranker | {r['model']} @ {r['revision'][:12]}, {'fp16' if r['device'] == 'cuda' else 'fp32'}, torch {r['torch']} |",
+          f"| Small reranker | {kr['model']} @ {kr['revision'][:12]}, uint8 ONNX, CPU |",
+          f"| Large reranker | {r['model']} @ {r['revision'][:12]}, {'fp16' if r['device'] == 'cuda' else 'fp32'}, torch {r['torch']} |",
           f"| Chunks | {a['chunk_chars']} characters, {a['overlap_chars']} overlap |",
-          f"| Candidates | top {a['candidates']} from each method; RRF k = {a['rrf_k']}; the reranker sees the top {a['candidates']} of the hybrid |",
+          f"| Candidates | top {a['candidates']} from each method; RRF k = {a['rrf_k']}; the rerankers see the top {a['candidates']} of the hybrid |",
           f"| Hardware | {a['cpu']}, {a['gpu']} |", f"| Software | Python {a['python']}, {a['os']} |", "",
           "## Run it again", "", "```bash", "python -m degerlendirme.arama --set acik --bolum test",
           "python -m degerlendirme.arama --set xquad",
-          "# with the reranker: any Python that has torch + transformers",
+          "# with the large reranker: any Python that has torch + transformers",
           "python -m degerlendirme.arama --set acik --bolum test --reranker-python ~/rr/bin/python", "```", "",
           "`--bekle 2` pauses between batches to keep a laptop quiet.", ""]
     with open(os.path.join(BURASI, "ARAMA.md"), "w", encoding="utf-8") as f:
@@ -265,7 +301,12 @@ def main():
         return rapor_yaz()
     veri = xquad_yukle(a.onbellek) if a.set == "xquad" else acik_yukle(a.bolum)
     metin, sorular = sirala(veri, a.bekle)
-    bilgi = None
+    from dodi import siralayici
+    bilgi = kucuk = None
+    if siralayici.indirildi_mi():
+        kucuk = kucukle_sirala(metin, sorular, a.bekle)
+    else:
+        print("small reranker not downloaded (python -m dodi.siralayici); skipped")
     if a.reranker_python:
         with tempfile.TemporaryDirectory() as g:
             dosya = os.path.join(g, "adaylar.json")
@@ -280,11 +321,12 @@ def main():
     tablo = {y: {m: round(100 * sum(v) / len(v), 1) for m, v in puan[y].items()} for y in yontemler}
     grup = [s["belge"] for s in sorular]
     farklar = {f"{x}-{y}": {m: fark(puan[x][m], puan[y][m], grup) for m in ("hit1", "hit6")}
-               for x, y in (("rrf", "bm25"), ("rrf", "dense"), ("rerank", "rrf")) if x in puan}
+               for x, y in (("rrf", "bm25"), ("rrf", "dense"), ("kucuk", "rrf"), ("rerank", "rrf"), ("rerank", "kucuk"))
+               if x in puan and y in puan}
     print(f"{a.set} {a.bolum if a.set == 'acik' else ''} · {len(sorular)} questions · {len(metin)} chunks")
-    print(f"{'':20s} Hit@1  Hit@3  Hit@6  MRR@10")
+    print(f"{'':32s} Hit@1  Hit@3  Hit@6  MRR@10")
     for y in yontemler:
-        print(f"{YONTEMLER[y]:20s}", "  ".join(f"{v:5.1f}" for v in tablo[y].values()))
+        print(f"{YONTEMLER[y]:32s}", "  ".join(f"{v:5.1f}" for v in tablo[y].values()))
     for ad, f in farklar.items():
         print(ad, {m: f"{o:+.1f} [{alt:+.1f}, {ust:+.1f}]" for m, (o, alt, ust) in f.items()})
     if a.kaydet:
@@ -295,7 +337,7 @@ def main():
             json.dump({"set": a.set, "split": a.bolum if a.set == "acik" else None, "questions": len(sorular), "chunks": len(metin),
                        "scores": tablo, "differences": farklar, "settings": ortam(),
                        "reranker": {"model": RERANKER, "revision": RERANKER_SURUM, **bilgi} if bilgi else None,
-                       "missed_in_top6": kacan}, f, ensure_ascii=False, indent=1)
+                       "small_reranker": kucuk, "missed_in_top6": kacan}, f, ensure_ascii=False, indent=1)
 
 
 if __name__ == "__main__":

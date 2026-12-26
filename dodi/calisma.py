@@ -110,7 +110,7 @@ def kaynak_bul(metin, son_dosya=None):
     if bulunan and bulunan[0]["skor"] >= 0.85 and (len(bulunan) == 1 or bulunan[0]["skor"] - bulunan[1]["skor"] >= 0.1):
         if any(bulunan[0]["yol"].lower().endswith(u) for u in rag.OKUYUCULAR):
             return "dosya", bulunan[0]["yol"]
-    sonuclar = [s for s in rag.ara(tarif) if rag.alakali_mi(s)]
+    sonuclar = [s for s in rag.ara_sirali(tarif) if rag.alakali_mi(s)]
     return ("parca", sonuclar[:6]) if sonuclar else None
 
 
