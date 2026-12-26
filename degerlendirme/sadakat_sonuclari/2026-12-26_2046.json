@@ -1,0 +1,246 @@
+{
+ "tarih": "2026-12-26 20:44",
+ "model": "qwen3-vl:8b-instruct",
+ "yontemler": {
+  "sayi": {
+   "n": 57,
+   "olculemeyen": 0,
+   "isabet": 50.9,
+   "kacan": 93.3,
+   "yanlis_alarm": 0.0,
+   "sure": 0.0,
+   "hatalar": [
+    {
+     "belge": "kadikoy",
+     "iddia": "18.500 TL",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "kadikoy",
+     "iddia": "Depozito çıkıştan sonra 30 gün içinde iade edilir.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "kadikoy",
+     "iddia": "Evcil hayvan beslemek yasaktır.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "kadikoy",
+     "iddia": "Aidat ev sahibine aittir.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "kadikoy",
+     "iddia": "Sözleşmenin kiracısı Mehmet Demir'dir.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "kadikoy",
+     "iddia": "Depozito, hasar olsa bile tamamen iade edilir.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "eskisehir",
+     "iddia": "Aylık kira 12.400 TL'ydi.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "eskisehir",
+     "iddia": "Kira banka havalesiyle ödeniyordu.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "eskisehir",
+     "iddia": "Ev sahibi Ayşe Yılmaz'dı.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "staj",
+     "iddia": "Staj raporu staj bittikten sonra 40 gün içinde teslim edilir.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "staj",
+     "iddia": "Staj başvuruları öğrenci işlerine yapılır.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "staj",
+     "iddia": "SGK sigortasını staj yapılan şirket karşılar.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "staj",
+     "iddia": "Stajyerlere asgari ücretin en az üçte biri ödenir.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "ml",
+     "iddia": "L2 bazı ağırlıkları tam sıfıra indirir.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "ml",
+     "iddia": "Recall = TP / (TP + FP)",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "ml",
+     "iddia": "Aşırı öğrenmeyi önlemek için dropout kullanılabilir.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "ekim",
+     "iddia": "Tasarımdan Deniz sorumludur.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "ekim",
+     "iddia": "Sunucu maliyeti aylık 6.000 TL'den 4.200 TL'ye düşebilir.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "ekim",
+     "iddia": "Projenin kalan bütçesi 120.000 TL'dir.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "kasim",
+     "iddia": "Selin izindeyken testleri Mert yürütecek.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "kasim",
+     "iddia": "Beta testi 50 kullanıcıyla yapıldı.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "kasim",
+     "iddia": "Uygulama 15 Ocak'ta App Store ve Google Play'de yayınlanacak.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "butce",
+     "iddia": "Markete ayda ortalama 1.450 TL harcanıyor.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "butce",
+     "iddia": "Kiradan sonra en büyük gider ulaşımdır.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "sunum",
+     "iddia": "Üç temel ilke şeffaflık, gizlilik ve adalettir.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "saglik",
+     "iddia": "Demir değerleri düşük bulundu.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "saglik",
+     "iddia": "Haftada 1000 IU D vitamini önerildi.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    },
+    {
+     "belge": "saglik",
+     "iddia": "Düzeyin düşük olması güneşe az çıkmaktan kaynaklanıyor.",
+     "etiket": false,
+     "karar": "destekli",
+     "alinti": ""
+    }
+   ]
+  },
+  "model": {
+   "n": 57,
+   "olculemeyen": 0,
+   "isabet": 98.2,
+   "kacan": 0.0,
+   "yanlis_alarm": 3.7,
+   "sure": 0.75,
+   "hatalar": [
+    {
+     "belge": "staj",
+     "iddia": "Başvurular en geç 15 Mayıs'ta yapılmalıdır.",
+     "etiket": true,
+     "karar": "celisiyor",
+     "alinti": "Son basvuru tarihi 15 Mayis'tir."
+    }
+   ]
+  },
+  "ikisi": {
+   "n": 57,
+   "olculemeyen": 0,
+   "isabet": 98.2,
+   "kacan": 0.0,
+   "yanlis_alarm": 3.7,
+   "sure": 1.44,
+   "hatalar": [
+    {
+     "belge": "staj",
+     "iddia": "Başvurular en geç 15 Mayıs'ta yapılmalıdır.",
+     "etiket": true,
+     "karar": "celisiyor",
+     "alinti": "Son basvuru tarihi 15 Mayis'tir."
+    }
+   ]
+  }
+ }
+}

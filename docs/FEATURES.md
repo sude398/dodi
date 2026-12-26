@@ -95,6 +95,18 @@ Linux also GNOME's list of recently opened files. Without a time, it covers the 
 The answer has two separate parts: what the document says (cited, no comment) and suggestions from the model's general
 knowledge (not cited). For legal, medical or financial matters it recommends asking an expert.
 
+## Long tasks with sub-agents
+- "find every deadline in my documents in the background", "task: review both leases", or the box in the **🧩 Tasks** tab.
+- A planner splits the job into up to 6 parts, or one part per document when all documents are needed (at most 20; the
+  report says how many were left out). Each sub-agent sees only its own task and its own source text.
+- Every finding is checked against its source. Unsupported findings are dropped before the report and stay in the task's
+  record. The finished report is checked too: it shows a faithfulness score and lists sentences that couldn't be verified.
+- The Tasks tab shows each sub-agent live. You can cancel a task and resume it later; if Dodi closes, finished steps are kept.
+- Everything runs on the local model and sub-agents have no tools, so they can't touch mail, calendar or files. They run one
+  after another because the graphics card holds one model: a task takes longer than a single answer, but finds more.
+- **📊 Evaluation board** opens a local page with all recorded measurements and your tasks (`python -m dodi.olcum_panosu`).
+  It is written to `dodi_data/`, which never goes to git.
+
 ## Studying
 "quiz me on ML week 6"
 1. The **local model** writes the questions. Each carries a quote from the source; questions whose quote can't be found there are dropped.

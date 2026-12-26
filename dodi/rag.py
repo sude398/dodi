@@ -92,6 +92,7 @@ OCR_MIN_PIKSEL = 300     # bundan küçük görseller (ikon vb.) atlanır
 
 _kilit = threading.Lock()
 son_kaynaklar = []      # son cevabın kaynakları [{"dosya", "yol", "konum"}]: arayüz tıklanabilir yapar
+son_baglam = []         # son belge cevabında modelin gördüğü parçalar: sadakat ölçümü bununla karşılaştırır
 atlanan_veri_setleri = []   # son taramada atlananlar [(klasör, dosya sayısı)]: Belgeler sekmesi gösterir
 _koleksiyon = None
 _ollama = None
@@ -1086,6 +1087,7 @@ def belgelerden_cevapla_akis(soru, sonuclar=None, gecmis=None):
     if sonuclar is None:
         sonuclar = ara(soru)
     sonuclar = [s for s in sonuclar if alakali_mi(s)]
+    son_baglam[:] = sonuclar
     if not sonuclar:
         yield dil.m("belgede_bulamadim")
         return

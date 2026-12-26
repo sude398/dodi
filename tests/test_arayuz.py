@@ -21,6 +21,15 @@ MAIL = ("===DODI_MAIL_AYIRICI===\nID: abc123\nTarih: 17/12 09:30\nKimden: Prof. 
         "Konu: Proje teslim tarihi\nIcerik: Teslim 9 Ocak'a ertelendi.\nOkunmamis: True\nYildizli: False\nEk: True")
 
 
+@pytest.fixture(autouse=True)
+def _google_yok(monkeypatch):
+    """Hiçbir pencere testi gerçek Gmail'e ya da takvime gitmez: Google izni dolmuşsa giriş sayfası açılıp test takılıyordu."""
+    import dodi.arayuz.mail as mail_arayuzu
+    import dodi.arayuz.takvim as takvim_arayuzu
+    monkeypatch.setattr(mail_arayuzu, "get_emails_by_filter", Sahte(""))
+    monkeypatch.setattr(takvim_arayuzu, "get_events_on_date", Sahte([]))
+
+
 def _yazilar(w):
     sonuc = []
     try:
@@ -89,6 +98,45 @@ def test_tum_sekmeler_acilir_ve_icerik_gorunur(veri, monkeypatch):
     assert [ad for ad, _ in kontroller] == ["mail", "takvim", "hava", "sohbet", "notlar"]
     assert all(not eksik for _, eksik in kontroller), kontroller
     assert any("7731" in metin for _, metin in rag.notlari_getir())
+
+
+def test_gorevler_sekmesi_canli_gorev_iptal_ve_rapor(veri, monkeypatch):
+    """Çalışan görev ilerlemesiyle, biten görev sadakat puanı ve raporuyla görünür; İptal düğmesi görevi durdurur."""
+    import threading
+    import customtkinter as ctk
+    from dodi import ayarlar, gorevler as G
+    monkeypatch.setenv("DODI_BRIFING", "0")
+    monkeypatch.setattr(G, "_dinleyiciler", [])
+    ayarlar.kaydet(kurulum_tamam=True)
+    biten, calisan = G.olustur("biten iş"), G.olustur("süren iş")
+    adim = {**G._adim(1, "depozitoyu bul"), "durum": "bitti", "bulgular": ["a", "b"], "elenen": [{"metin": "x", "neden": "yok"}]}
+    biten.update(durum="bitti", adimlar=[adim], sadakat=0.94, rapor="Depozito 37.000 TL [1]")
+    calisan.update(durum="calisiyor", asama="arastirma", adimlar=[adim, G._adim(2, "kirayı bul")])
+    G._kaydet(biten), G._kaydet(calisan)
+    G._calisan[calisan["id"]] = threading.Event()
+    from dodi.arayuz.uygulama import DodiApp
+    app, d, hatalar = DodiApp(), {}, []
+    app.report_callback_exception = lambda *a: hatalar.append("".join(traceback.format_exception(*a)))
+
+    def dugmeye_bas(w, yazi):
+        for c in w.winfo_children():
+            if isinstance(c, ctk.CTkButton) and c.cget("text") == yazi:
+                c.invoke()
+                return True
+            if dugmeye_bas(c, yazi):
+                return True
+        return False
+    app.after(800, lambda: (app.show_tab("Tasks"), app._gorev_ac_kapa(biten["id"])))
+    app.after(1600, lambda: d.update(yazi=yazilar(app.tasks_frame), basildi=dugmeye_bas(app.tasks_scroll, "⏹ İptal")))
+    app.after(2200, app.kapat)
+    try:
+        app.mainloop()
+        assert not hatalar, hatalar[0]
+        for parca in ("süren iş", "1/2 alt ajan bitti", "Sadakat %94", "2 bulgu · 1 elendi", "kirayı bul"):
+            assert parca in d["yazi"], (parca, d["yazi"])
+        assert d["basildi"] and G._calisan[calisan["id"]].is_set()
+    finally:
+        G._calisan.pop(calisan["id"], None)
 
 
 def test_hey_dodi_pencereyi_acar_komutu_gonderir_sesli_cevaplar(veri, monkeypatch):

@@ -38,6 +38,13 @@ SET = [
     ("sinav icin beni bu dosyadan sina", "quiz"),
     ("ekonometri ders notundan mini bir test yapalım", "quiz"),
     ("quiz me with 5 questions from the biology notes", "quiz"),
+    # uzun görevler
+    ("arka planda sigorta evraklarımı incele, eksikleri raporla", "gorev_baslat"),
+    ("bütün makalelerimi tarayıp yöntemlerini karşılaştıran ayrıntılı bir rapor çıkar", "gorev_baslat"),
+    ("research all my meeting notes thoroughly and write me a report, take your time", "gorev_baslat"),
+    ("işi parçalara bölüp tüm sözleşmelerimi araştır", "gorev_baslat"),
+    ("başlattığım görev ne alemde", "gorev_durum"),
+    ("are my background jobs finished", "gorev_durum"),
     # genel bakış
     ("elimde hangi dosyalar var genel olarak", "genel_bakis"),
     ("tüm dokümanlarıma göz at ve özetle", "genel_bakis"),

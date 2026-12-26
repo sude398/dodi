@@ -149,6 +149,19 @@ iki bölümdür: **📄 Belgende** (kaynak numaralı, yorumsuz) ve **💡 Öneri
 Hukuki, tıbbi ya da mali konularda bir uzmana danışmayı önerir. Belgelerle ilgisiz öneri soruları ("kilo vermek
 için ne önerirsin?") eskisi gibi Groq'a gider; belge içeriği hiçbir zaman Groq'a gitmez.
 
+## Uzun görevler (alt ajanlar)
+- "arka planda bütün belgelerimdeki son tarihleri çıkar", "görev: iki kira sözleşmesini incele" ya da **🧩 Görevler**
+  sekmesindeki kutu.
+- Planlayıcı işi en fazla 6 parçaya böler; bütün belgeler gerekiyorsa belge başına bir parça olur (en fazla 20, kalanların
+  sayısı raporda yazar). Her alt ajan yalnızca kendi görevini ve kendi kaynak metnini görür.
+- Her bulgu kaynağıyla karşılaştırılır. Dayanaksız bulgu rapora girmez, görevin kaydında kalır. Biten rapor da denetlenir:
+  sadakat puanı gösterilir, doğrulanamayan cümleler ayrıca listelenir.
+- Görevler sekmesinde alt ajanlar canlı izlenir. Görev iptal edilip sonra sürdürülebilir; Dodi kapanırsa biten adımlar durur.
+- Hepsi yerel modelle çalışır; alt ajanların aracı yoktur, mail, takvim ve dosyalara dokunamazlar. Ekran kartına tek model
+  sığdığından sırayla çalışırlar: tek cevaptan uzun sürer ama daha çok bilgi bulur.
+- **📊 Değerlendirme panosu** kayıtlı bütün ölçümleri ve görevlerini yerel bir sayfada gösterir
+  (`python -m dodi.olcum_panosu`). Sayfa `dodi_data/` içindedir, git'e girmez.
+
 ## Ders çalışma (notlardan soru)
 "ML hafta 6'dan bana 5 soru sor", "istatistik notlarımdan beni test et", "bu belgeden 3 soru hazırla",
 "quiz me on dreamer_v3".

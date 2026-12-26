@@ -1,0 +1,1493 @@
+{
+ "tarih": "2026-12-26 21:05",
+ "model": "qwen3-vl:8b-instruct",
+ "ozet": {
+  "ajan": {
+   "kapsama": 98.2,
+   "sadakat": 100.0,
+   "iddia_sayisi": 67,
+   "beklenen": 56,
+   "ortalama_sure": 27.4,
+   "elenen": 3
+  },
+  "tek": {
+   "kapsama": 73.2,
+   "sadakat": 92.9,
+   "iddia_sayisi": 56,
+   "beklenen": 56,
+   "ortalama_sure": 4.4,
+   "elenen": 0
+  }
+ },
+ "sonuclar": [
+  {
+   "id": "kiralar",
+   "istek": "İki kira sözleşmesini incele: kira, depozito, fesih süresi, evcil hayvan ve aidat koşullarını ev ev raporla.",
+   "ajan": {
+    "bulunan": 10,
+    "beklenen": 10,
+    "eksik": [],
+    "sure": 24.2,
+    "sadakat": 1.0,
+    "iddialar": [
+     {
+      "metin": "Kira: Eskişehir sözleşmesinde aylık kira 6.200 TL, Kadıköy sözleşmesinde 18.500 TL'dir.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Aylık kira bedeli 6.200 TL'dir\n- Aylık kira bedeli 18.500 TL'dir"
+     },
+     {
+      "metin": "Depozito: Eskişehir'de 12.400 TL, Kadıköy'de 37.000 TL (iki aylık kira).",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Depozito 12.400 TL'dir\n- Depozito iki aylık kira, yani 37.000 TL'dir"
+     },
+     {
+      "metin": "Fesih süresi: Eskişehir'de 60 gün önceden bildirim, Kadıköy'de 30 gün önceden yazılı bildirim gerekir.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Fesih için 60 gün önceden bildirim gerekir\nFesih için 30 gün önceden yazılı bildirim gerekir"
+     },
+     {
+      "metin": "Evcil hayvan: Eskişehir'de yasaktır, Kadıköy'de ev sahibine haber verilerek beslenebilir.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Bu dairede evcil hayvan beslenmesi yasaktır\nEvcil hayvan beslenebilir ama ev sahibine haber verilmelidir"
+     },
+     {
+      "metin": "Aidat: Eskişehir'de ev sahibine aittir, Kadıköy'de 850 TL kiracıya aittir.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Aidat ev sahibine aittir\nAidat (850 TL) kiracıya aittir"
+     }
+    ],
+    "metin": "- Kira: Eskişehir sözleşmesinde aylık kira 6.200 TL, Kadıköy sözleşmesinde 18.500 TL'dir [1] [2].\n- Depozito: Eskişehir'de 12.400 TL, Kadıköy'de 37.000 TL (iki aylık kira) [1] [2].\n- Fesih süresi: Eskişehir'de 60 gün önceden bildirim, Kadıköy'de 30 gün önceden yazılı bildirim gerekir [1] [2].\n- Evcil hayvan: Eskişehir'de yasaktır, Kadıköy'de ev sahibine haber verilerek beslenebilir [1] [2].\n- Aidat: Eskişehir'de ev sahibine aittir, Kadıköy'de 850 TL kiracıya aittir [1] [2].\n\n📚 Kaynaklar:\n[1] kira_sozlesmesi_eskisehir_eski.docx\n[2] kira_sozlesmesi_kadikoy.md",
+    "durum": "bitti",
+    "adimlar": [
+     {
+      "no": 1,
+      "gorev": "Kira sözleşmesi: Eskisehir Eski (belge 2) – kira tutarını, depozito miktarını, fesih süresini, evcil hayvan kısıtlamasını ve aidat koşullarını bulun.",
+      "belge": "kira_sozlesmesi_eskisehir_eski.docx",
+      "durum": "bitti",
+      "sure": 5.0,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Aylık kira bedeli 6.200 TL'dir",
+       "Depozito 12.400 TL'dir",
+       "Fesih için 60 gün önceden bildirim gerekir",
+       "Bu dairede evcil hayvan beslenmesi yasaktır",
+       "Aidat ev sahibine aittir"
+      ],
+      "elenen": []
+     },
+     {
+      "no": 2,
+      "gorev": "Kira sözleşmesi: Kadıköy (belge 3) – kira tutarını, depozito miktarını, fesih süresini, evcil hayvan kısıtlamasını ve aidat koşullarını bulun.",
+      "belge": "kira_sozlesmesi_kadikoy.md",
+      "durum": "bitti",
+      "sure": 6.2,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Aylık kira bedeli 18.500 TL'dir",
+       "Depozito iki aylık kira, yani 37.000 TL'dir",
+       "Fesih için 30 gün önceden yazılı bildirim gerekir",
+       "Evcil hayvan beslenebilir ama ev sahibine haber verilmelidir",
+       "Aidat (850 TL) kiracıya aittir"
+      ],
+      "elenen": []
+     }
+    ]
+   },
+   "tek": {
+    "bulunan": 10,
+    "beklenen": 10,
+    "eksik": [],
+    "sure": 4.6,
+    "sadakat": 1.0,
+    "iddialar": [
+     {
+      "metin": "Kadıköy Ev Kira Sözleşmesi: Kira: 18.500 TL/ay",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Aylık kira bedeli 18.500 TL'dir ve her ayın 5'ine kadar ev sahibinin hesabına ödenir."
+     },
+     {
+      "metin": "Kadıköy Ev Kira Sözleşmesi: Depozito: 37.000 TL (iki aylık kira)",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Depozito iki aylık kira, yani 37.000 TL'dir."
+     },
+     {
+      "metin": "Kadıköy Ev Kira Sözleşmesi: Fesih Süresi: 30 gün önceden yazılı bildirim",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Sözleşme 1 Mart 2026'da başlar ve bir yıl sürer. Fesih için 30 gün önceden yazılı bildirim gerekir."
+     },
+     {
+      "metin": "Kadıköy Ev Kira Sözleşmesi: Evcil Hayvan: İzinli, ancak ev sahibine haber verilmelidir",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Evcil hayvan beslenebilir ama ev sahibine haber verilmelidir."
+     },
+     {
+      "metin": "Kadıköy Ev Kira Sözleşmesi: Aidat: 850 TL (kiracıya aittir)",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Aidat (850 TL) kiracıya aittir."
+     },
+     {
+      "metin": "Eskişehir Ev Kira Sözleşmesi: Kira: 6.200 TL/ay",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Kira Sözleşmesi – Eskişehir (eski ev)\nKiracı: Ayşe Yılmaz. Ev sahibi: Hatice Arslan. Kiralanan: Eskişehir, Tepebaşı, Şirintepe Mah. 1+1 daire.\nAylık kira bedeli 6.200 TL'dir;"
+     },
+     {
+      "metin": "Eskişehir Ev Kira Sözleşmesi: Depozito: 12.400 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Depozito 12.400 TL'dir."
+     },
+     {
+      "metin": "Eskişehir Ev Kira Sözleşmesi: Fesih Süresi: 60 gün önceden bildirim",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Fesih için 60 gün önceden bildirim gerekir."
+     },
+     {
+      "metin": "Eskişehir Ev Kira Sözleşmesi: Evcil Hayvan: Yasaktır",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Bu dairede evcil hayvan beslenmesi yasaktır."
+     },
+     {
+      "metin": "Eskişehir Ev Kira Sözleşmesi: Aidat: Ev sahibine aittir",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Aidat ev sahibine aittir."
+     }
+    ],
+    "metin": "**Kadıköy Ev Kira Sözleşmesi:**\n- **Kira:** 18.500 TL/ay [1]\n- **Depozito:** 37.000 TL (iki aylık kira) [1]\n- **Fesih Süresi:** 30 gün önceden yazılı bildirim [1]\n- **Evcil Hayvan:** İzinli, ancak ev sahibine haber verilmelidir [1]\n- **Aidat:** 850 TL (kiracıya aittir) [1]\n\n**Eskişehir Ev Kira Sözleşmesi:**\n- **Kira:** 6.200 TL/ay [2]\n- **Depozito:** 12.400 TL [2]\n- **Fesih Süresi:** 60 gün önceden bildirim [2]\n- **Evcil Hayvan:** Yasaktır [2]\n- **Aidat:** Ev sahibine aittir [2]\n\n📚 Kaynaklar:\n• kira_sozlesmesi_kadikoy.md\n• kira_sozlesmesi_eskisehir_eski.docx"
+   }
+  },
+  {
+   "id": "tarihler",
+   "istek": "Bütün belgelerimdeki son tarihleri, teslimleri ve randevuları çıkar.",
+   "ajan": {
+    "bulunan": 5,
+    "beklenen": 6,
+    "eksik": [
+     "ayın 5"
+    ],
+    "sure": 38.9,
+    "sadakat": 1.0,
+    "iddialar": [
+     {
+      "metin": "Ödev 3 teslim tarihi: 8 Ocak 2027",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Ödev 3 teslim tarihi: 8 Ocak 2027"
+     },
+     {
+      "metin": "Ekim ayında giriş ekranı ve bildirim sistemi tamamlandı.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Ekim ayında giriş ekranı ve bildirim sistemi tamamlandı."
+     },
+     {
+      "metin": "Kasım hedefi: ödeme modülünü bitirmek ve beta sürümünü 20 Kasım'da 50 kullanıcıyla test etmek.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Kasım hedefi: ödeme modülünü bitirmek ve beta sürümünü 20 Kasım'da 50 kullanıcıyla test etmek."
+     },
+     {
+      "metin": "Bütçenin 120.000 TL'lik kısmı harcandı.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Bütçenin 120.000 TL'lik kısmı harcandı."
+     },
+     {
+      "metin": "Selin Aralık'ta izne çıkacak.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Selin Aralık'ta izne çıkacak."
+     },
+     {
+      "metin": "Sunucu maliyeti aylık 4.200 TL'den 6.000 TL'ye çıkabilir.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Sunucu maliyeti aylık 4.200 TL'den 6.000 TL'ye çıkabilir."
+     },
+     {
+      "metin": "Ödeme modülü 28 Kasım'da tamamlandı.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Ödeme modülü 28 Kasım'da tamamlandı."
+     },
+     {
+      "metin": "Ocak hedefi 15 Ocak'ta App Store'da yayınlamak.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ocak hedefi 15 Ocak'ta App Store'da yayınlamak."
+     },
+     {
+      "metin": "Bir sonraki kontrol randevusu 12 Ocak 2027, saat 10:40.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Bir sonraki kontrol randevusu 12 Ocak 2027, saat 10:40."
+     },
+     {
+      "metin": "Son başvuru tarihi 15 Mayıs'tır.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Son başvuru tarihi 15 Mayıs'tır."
+     },
+     {
+      "metin": "Staj raporu staj bitiminden sonra 15 gün içinde teslim edilir.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Staj raporu staj bitiminden sonra 15 gün içinde teslim edilir."
+     }
+    ],
+    "metin": "- Ödev 3 teslim tarihi: 8 Ocak 2027 [4]  \n- Ekim ayında giriş ekranı ve bildirim sistemi tamamlandı. [5]  \n- Kasım hedefi: ödeme modülünü bitirmek ve beta sürümünü 20 Kasım'da 50 kullanıcıyla test etmek. [5]  \n- Bütçenin 120.000 TL'lik kısmı harcandı. [5]  \n- Selin Aralık'ta izne çıkacak. [5]  \n- Sunucu maliyeti aylık 4.200 TL'den 6.000 TL'ye çıkabilir. [5]  \n- Ödeme modülü 28 Kasım'da tamamlandı. [6]  \n- Ocak hedefi 15 Ocak'ta App Store'da yayınlamak. [6]  \n- Bir sonraki kontrol randevusu 12 Ocak 2027, saat 10:40. [7]  \n- Son başvuru tarihi 15 Mayıs'tır. [8]  \n- Staj raporu staj bitiminden sonra 15 gün içinde teslim edilir. [8]\n\n📚 Kaynaklar:\n[4] ml_ders_notlari_hafta6.docx\n[5] proje_raporu_ekim.md\n[6] proje_raporu_kasim.md\n[7] saglik_kontrol.txt\n[8] staj_yonetmeligi.pdf\n\n🔍 Bir şey bulunamayanlar: butce_2026.xlsx; kira_sozlesmesi_eskisehir_eski.docx; kira_sozlesmesi_kadikoy.md; yapay_zeka_etigi_sunum.pptx",
+    "durum": "bitti",
+    "adimlar": [
+     {
+      "no": 1,
+      "gorev": "Bütün belgelerimdeki son tarihleri, teslimleri ve randevuları çıkar.",
+      "belge": "butce_2026.xlsx",
+      "durum": "bitti",
+      "sure": 0.2,
+      "sadakat": null,
+      "bulgular": [],
+      "elenen": []
+     },
+     {
+      "no": 2,
+      "gorev": "Bütün belgelerimdeki son tarihleri, teslimleri ve randevuları çıkar.",
+      "belge": "kira_sozlesmesi_eskisehir_eski.docx",
+      "durum": "bitti",
+      "sure": 0.2,
+      "sadakat": null,
+      "bulgular": [],
+      "elenen": []
+     },
+     {
+      "no": 3,
+      "gorev": "Bütün belgelerimdeki son tarihleri, teslimleri ve randevuları çıkar.",
+      "belge": "kira_sozlesmesi_kadikoy.md",
+      "durum": "bitti",
+      "sure": 0.2,
+      "sadakat": null,
+      "bulgular": [],
+      "elenen": []
+     },
+     {
+      "no": 4,
+      "gorev": "Bütün belgelerimdeki son tarihleri, teslimleri ve randevuları çıkar.",
+      "belge": "ml_ders_notlari_hafta6.docx",
+      "durum": "bitti",
+      "sure": 1.5,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Ödev 3 teslim tarihi: 8 Ocak 2027"
+      ],
+      "elenen": []
+     },
+     {
+      "no": 5,
+      "gorev": "Bütün belgelerimdeki son tarihleri, teslimleri ve randevuları çıkar.",
+      "belge": "proje_raporu_ekim.md",
+      "durum": "bitti",
+      "sure": 6.9,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Ekim ayında giriş ekranı ve bildirim sistemi tamamlandı.",
+       "Kasım hedefi: ödeme modülünü bitirmek ve beta sürümünü 20 Kasım'da 50 kullanıcıyla test etmek.",
+       "Bütçenin 120.000 TL'lik kısmı harcandı.",
+       "Selin Aralık'ta izne çıkacak.",
+       "Sunucu maliyeti aylık 4.200 TL'den 6.000 TL'ye çıkabilir."
+      ],
+      "elenen": []
+     },
+     {
+      "no": 6,
+      "gorev": "Bütün belgelerimdeki son tarihleri, teslimleri ve randevuları çıkar.",
+      "belge": "proje_raporu_kasim.md",
+      "durum": "bitti",
+      "sure": 5.1,
+      "sadakat": 0.5,
+      "bulgular": [
+       "Ödeme modülü 28 Kasım'da tamamlandı.",
+       "Ocak hedefi 15 Ocak'ta App Store'da yayınlamak."
+      ],
+      "elenen": [
+       {
+        "metin": "Beta testi 20 Kasım'da yapıldı.",
+        "neden": "celisiyor"
+       },
+       {
+        "metin": "Uygulamanın çökme oranı 20 Kasım'da ölçüldü.",
+        "neden": "celisiyor"
+       }
+      ]
+     },
+     {
+      "no": 7,
+      "gorev": "Bütün belgelerimdeki son tarihleri, teslimleri ve randevuları çıkar.",
+      "belge": "saglik_kontrol.txt",
+      "durum": "bitti",
+      "sure": 1.6,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Bir sonraki kontrol randevusu 12 Ocak 2027, saat 10:40."
+      ],
+      "elenen": []
+     },
+     {
+      "no": 8,
+      "gorev": "Bütün belgelerimdeki son tarihleri, teslimleri ve randevuları çıkar.",
+      "belge": "staj_yonetmeligi.pdf",
+      "durum": "bitti",
+      "sure": 2.4,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Son başvuru tarihi 15 Mayıs'tır.",
+       "Staj raporu staj bitiminden sonra 15 gün içinde teslim edilir."
+      ],
+      "elenen": []
+     },
+     {
+      "no": 9,
+      "gorev": "Bütün belgelerimdeki son tarihleri, teslimleri ve randevuları çıkar.",
+      "belge": "yapay_zeka_etigi_sunum.pptx",
+      "durum": "bitti",
+      "sure": 0.3,
+      "sadakat": null,
+      "bulgular": [],
+      "elenen": []
+     }
+    ]
+   },
+   "tek": {
+    "bulunan": 3,
+    "beklenen": 6,
+    "eksik": [
+     "12 Ocak",
+     "15 Ocak",
+     "ayın 5"
+    ],
+    "sure": 3.5,
+    "sadakat": 0.857,
+    "iddialar": [
+     {
+      "metin": "Staj raporu teslim tarihi: 15 gün içinde (staj bitiminden sonra)",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Staj raporu staj bitiminden sonra 15 gun icinde teslim edilir."
+     },
+     {
+      "metin": "Staj başvuru son tarihi: 15 Mayıs",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Son basvuru tarihi 15 Mayis’tir."
+     },
+     {
+      "metin": "Ödev 3 teslim tarihi: 8 Ocak 2027",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ödev 3 teslim tarihi: 8 Ocak 2027."
+     },
+     {
+      "metin": "Belgede randevu veya diğer tarihler için bilgi yok.",
+      "destekli": true,
+      "neden": "",
+      "alinti": ""
+     },
+     {
+      "metin": "WiFi şifresi modemin altında yazıyor (26.12.2026 tarihli not)",
+      "destekli": true,
+      "neden": "",
+      "alinti": "evin wifi şifresi modem altında yazıyor, modem odadaki rafta"
+     },
+     {
+      "metin": "Belgelerindeki tüm teslim ve son tarihler: 15 Mayıs, 8 Ocak 2027, staj bitiminden 15 gün sonra",
+      "destekli": false,
+      "neden": "celisiyor",
+      "alinti": "staj_yonetmeligi.pdf, s.2) Basvuru Staj basvurulari bolum sekreterligine yapilir. Son basvuru tarihi 15 Mayis’tir.\\n\\n(ml_ders_notlari_hafta6.docx) Ödev 3 teslim tarihi: 8 Ocak 2027.\\n\\n(staj_yonetmeligi.pdf, s.4) Degerlendirme Staj raporu staj bitiminden sonra 15 gun icinde teslim edilir."
+     },
+     {
+      "metin": "Randevu bilgisi yok.",
+      "destekli": true,
+      "neden": "",
+      "alinti": ""
+     }
+    ],
+    "metin": "- Staj raporu teslim tarihi: 15 gün içinde (staj bitiminden sonra) [1]  \n- Staj başvuru son tarihi: 15 Mayıs [2]  \n- Ödev 3 teslim tarihi: 8 Ocak 2027 [3]  \n- Belgede randevu veya diğer tarihler için bilgi yok.  \n- WiFi şifresi modemin altında yazıyor (26.12.2026 tarihli not) [4]  \n\nBelgelerindeki tüm teslim ve son tarihler: **15 Mayıs, 8 Ocak 2027, staj bitiminden 15 gün sonra**  \nRandevu bilgisi yok.\n\n📚 Kaynaklar:\n• staj_yonetmeligi.pdf (s.4)\n• staj_yonetmeligi.pdf (s.2)\n• ml_ders_notlari_hafta6.docx\n• 📝 Not – 26.12.2026 21:00"
+   }
+  },
+  {
+   "id": "proje",
+   "istek": "Ekim ve Kasım proje raporlarını incele: bütçe, beta testi, ödeme modülü ve ekip nasıl değişmiş, rapor hazırla.",
+   "ajan": {
+    "bulunan": 9,
+    "beklenen": 9,
+    "eksik": [],
+    "sure": 24.2,
+    "sadakat": 1.0,
+    "iddialar": [
+     {
+      "metin": "Bütçe: Ekim sonunda harcanan: 120.000 TL, kalan: 80.000 TL.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Bütçenin 120.000 TL'lik kısmı harcandı, kalan 80.000 TL."
+     },
+     {
+      "metin": "Bütçe: Kasım sonunda kalan: 61.500 TL.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Kalan bütçe 61.500 TL."
+     },
+     {
+      "metin": "Beta testi: Kasım hedefi: 20 Kasım'da 50 kullanıcıyla test.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Kasım hedefi: ödeme modülünü bitirmek ve beta sürümünü 20 Kasım'da 50 kullanıcıyla test etmek."
+     },
+     {
+      "metin": "Beta testi: Gerçekleşen test: 20 Kasım'da 42 kullanıcıyla yapıldı.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Beta testi 20 Kasım'da planlanan 50 yerine 42 kullanıcıyla yapıldı."
+     },
+     {
+      "metin": "Ödeme modülü: Gecikme nedeni: banka API'sine erişim izni 3 hafta sonra geldi.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ödeme modülü gecikti çünkü banka API'sine erişim izni 3 hafta sonra geldi."
+     },
+     {
+      "metin": "Ödeme modülü: Tamamlanma tarihi: 28 Kasım.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Ödeme modülü 28 Kasım'da tamamlandı."
+     },
+     {
+      "metin": "Ekip: Ekim: Deniz (backend), Mert (tasarım), Selin (test).",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Ekip: Deniz (backend), Mert (tasarım), Selin (test)."
+     },
+     {
+      "metin": "Ekip: Kasım: Ece test için ekipye katıldı; Selin'in izni sırasında testleri Ece yürütecek.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ekibe test için Ece katıldı; Selin'in izni sırasında testleri Ece yürütecek."
+     }
+    ],
+    "metin": "Bütçe:\n- Ekim sonunda harcanan: 120.000 TL, kalan: 80.000 TL [1].\n- Kasım sonunda kalan: 61.500 TL [2].\n\nBeta testi:\n- Kasım hedefi: 20 Kasım'da 50 kullanıcıyla test [1].\n- Gerçekleşen test: 20 Kasım'da 42 kullanıcıyla yapıldı [2].\n\nÖdeme modülü:\n- Gecikme nedeni: banka API'sine erişim izni 3 hafta sonra geldi [1].\n- Tamamlanma tarihi: 28 Kasım [2].\n\nEkip:\n- Ekim: Deniz (backend), Mert (tasarım), Selin (test) [1].\n- Kasım: Ece test için ekipye katıldı; Selin'in izni sırasında testleri Ece yürütecek [2].\n\n📚 Kaynaklar:\n[1] proje_raporu_ekim.md\n[2] proje_raporu_kasim.md",
+    "durum": "bitti",
+    "adimlar": [
+     {
+      "no": 1,
+      "gorev": "Ekim proje raporunu incele: bütçe, beta testi, ödeme modülü ve ekip değişikliklerini belirle.",
+      "belge": "proje_raporu_ekim.md",
+      "durum": "bitti",
+      "sure": 6.2,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Bütçenin 120.000 TL'lik kısmı harcandı, kalan 80.000 TL.",
+       "Kasım hedefi: ödeme modülünü bitirmek ve beta sürümünü 20 Kasım'da 50 kullanıcıyla test etmek.",
+       "Ödeme modülü gecikti çünkü banka API'sine erişim izni 3 hafta sonra geldi.",
+       "Ekip: Deniz (backend), Mert (tasarım), Selin (test)."
+      ],
+      "elenen": []
+     },
+     {
+      "no": 2,
+      "gorev": "Kasım proje raporunu incele: bütçe, beta testi, ödeme modülü ve ekip değişikliklerini belirle.",
+      "belge": "proje_raporu_kasim.md",
+      "durum": "bitti",
+      "sure": 4.7,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Kalan bütçe 61.500 TL.",
+       "Beta testi 20 Kasım'da planlanan 50 yerine 42 kullanıcıyla yapıldı.",
+       "Ödeme modülü 28 Kasım'da tamamlandı.",
+       "Ekibe test için Ece katıldı; Selin'in izni sırasında testleri Ece yürütecek."
+      ],
+      "elenen": []
+     }
+    ]
+   },
+   "tek": {
+    "bulunan": 8,
+    "beklenen": 9,
+    "eksik": [
+     "80.000"
+    ],
+    "sure": 10.9,
+    "sadakat": 0.812,
+    "iddialar": [
+     {
+      "metin": "Mobil Uygulama Projesi – Ekim-Kasım Bütçe ve Ekip Değişim Raporu",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Bütçenin 120.000 TL'lik kısmı harcandı, kalan 80.000 TL. ... Kalan bütçe 61.500 TL. ... Ekip: Deniz (backend), Mert (tasarım), Selin (test). ... Ekibe test için Ece katıldı; Selin'in izni sırasında testleri Ece yürütecek."
+     },
+     {
+      "metin": "Bütçe Durumu: Ekim sonunda harcanan bütçe: 120.000 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Bütçenin 120.000 TL'lik kısmı harcandı, kalan 80.000 TL."
+     },
+     {
+      "metin": "Bütçe Durumu: Kasım sonunda kalan bütçe: 61.500 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Kalan bütçe 61.500 TL."
+     },
+     {
+      "metin": "→ Toplam harcama: 58.500 TL (120.000 – 61.500)",
+      "destekli": false,
+      "neden": "sayi",
+      "alinti": ""
+     },
+     {
+      "metin": "Beta Testi: Ekim hedefi: 20 Kasım'da 50 kullanıcıyla beta testi",
+      "destekli": false,
+      "neden": "celisiyor",
+      "alinti": "Kasım Raporu\nBeta testi 20 Kasım'da planlanan 50 yerine 42 kullanıcıyla yapıldı."
+     },
+     {
+      "metin": "Beta Testi: Gerçek sonuç: 20 Kasım'da 42 kullanıcıyla yapıldı (hedefin %84’ü)",
+      "destekli": false,
+      "neden": "sayi",
+      "alinti": ""
+     },
+     {
+      "metin": "→ Çökme oranı: %3,1 (hedef: %1’in altındaydı → hedefe ulaşıldı)",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Uygulamanın çökme oranı %3,1 ölçüldü; hedef %1'in altı."
+     },
+     {
+      "metin": "Ödeme Modülü: Ekimde durum: Gecikti (banka API’si erişim izni 3 hafta sonra geldi)",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ödeme modülü gecikti çünkü banka API'sine erişim izni 3 hafta sonra geldi."
+     },
+     {
+      "metin": "Ödeme Modülü: Kasım sonunda tamamlandı: 28 Kasım'da",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ödeme modülü 28 Kasım'da tamamlandı."
+     },
+     {
+      "metin": "Ekip Değişimi: Ekim ekipleri: Deniz (backend), Mert (tasarım), Selin (test)",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ekip: Deniz (backend), Mert (tasarım), Selin (test)."
+     },
+     {
+      "metin": "Ekip Değişimi: Kasım değişikliği: → Selin Aralık'ta izne çıkacak; test işleri Mert'e devredilecek.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Riskler: Selin Aralık'ta izne çıkacak; test işleri Mert'e devredilecek."
+     },
+     {
+      "metin": "Ekip Değişimi: Kasım değişikliği: → Ece, test için ekibine katıldı; Selin’in izni sırasında testleri Ece yürütecek.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ekibe test için Ece katıldı; Selin'in izni sırasında testleri Ece yürütecek."
+     },
+     {
+      "metin": "Riskler ve Güncel Durum: Sunucu maliyeti: Ekim'de 4.200 TL’dan Kasım’da 6.000 TL’ye yükseldi (gösterge olarak belirtilmiş, ancak bütçe etkisi net değil).",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Sunucu maliyeti aylık 4.200 TL'den 6.000 TL'ye çıkabilir."
+     },
+     {
+      "metin": "Riskler ve Güncel Durum: Ocak hedefi: Uygulama 15 Ocak'ta App Store'da yayınlanacak.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ocak hedefi: uygulamayı 15 Ocak'ta App Store'da yayınlamak."
+     },
+     {
+      "metin": "Sonuç: Proje bütçesi ve ekip yapısı Kasım ayında düzenlendi; ödeme modülü gecikmeli ancak tamamlandı, beta testi hedefe yakın bir şekilde gerçekleşti.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Bütçenin 120.000 TL'lik kısmı harcandı, kalan 80.000 TL. ... Kalan bütçe 61.500 TL. ... Ekip: Deniz (backend), Mert (tasarım), Selin (test). ... Ekibe test için Ece katıldı; Selin'in izni sırasında testleri Ece yürütecek."
+     },
+     {
+      "metin": "Test sorumluluğu Selin’in izni sırasında Ece’ye geçti.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ekibe test için Ece katıldı; Selin'in izni sırasında testleri Ece yürütecek."
+     }
+    ],
+    "metin": "**Mobil Uygulama Projesi – Ekim-Kasım Bütçe ve Ekip Değişim Raporu**\n\n---\n\n### **Bütçe Durumu**\n- **Ekim sonunda harcanan bütçe:** 120.000 TL  \n- **Kasım sonunda kalan bütçe:** 61.500 TL  \n→ **Toplam harcama:** 58.500 TL (120.000 – 61.500)\n\n---\n\n### **Beta Testi**\n- **Ekim hedefi:** 20 Kasım'da 50 kullanıcıyla beta testi  \n- **Gerçek sonuç:** 20 Kasım'da 42 kullanıcıyla yapıldı (hedefin %84’ü)  \n→ **Çökme oranı:** %3,1 (hedef: %1’in altındaydı → hedefe ulaşıldı)\n\n---\n\n### **Ödeme Modülü**\n- **Ekimde durum:** Gecikti (banka API’si erişim izni 3 hafta sonra geldi)  \n- **Kasım sonunda tamamlandı:** 28 Kasım'da\n\n---\n\n### **Ekip Değişimi**\n- **Ekim ekipleri:** Deniz (backend), Mert (tasarım), Selin (test)  \n- **Kasım değişikliği:**  \n  → Selin Aralık'ta izne çıkacak; test işleri Mert'e devredilecek.  \n  → Ece, test için ekibine katıldı; Selin’in izni sırasında testleri Ece yürütecek.\n\n---\n\n### **Riskler ve Güncel Durum**\n- Sunucu maliyeti: Ekim'de 4.200 TL’dan Kasım’da 6.000 TL’ye yükseldi (gösterge olarak belirtilmiş, ancak bütçe etkisi net değil).  \n- Ocak hedefi: Uygulama 15 Ocak'ta App Store'da yayınlanacak.\n\n---\n\n**Sonuç:** Proje bütçesi ve ekip yapısı Kasım ayında düzenlendi; ödeme modülü gecikmeli ancak tamamlandı, beta testi hedefe yakın bir şekilde gerçekleşti. Test sorumluluğu Selin’in izni sırasında Ece’ye geçti.\n\n[1], [2]\n\n📚 Kaynaklar:\n• proje_raporu_ekim.md\n• proje_raporu_kasim.md"
+   }
+  },
+  {
+   "id": "odemeler",
+   "istek": "Bütün belgelerimi tarayıp düzenli ödediğim her şeyi tutarlarıyla listele.",
+   "ajan": {
+    "bulunan": 8,
+    "beklenen": 8,
+    "eksik": [],
+    "sure": 31.6,
+    "sadakat": 1.0,
+    "iddialar": [
+     {
+      "metin": "Kira: 18.500 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Aylık kira bedeli 18.500 TL'dir ve her ayın 5'ine kadar ev sahibinin hesabına ödenir."
+     },
+     {
+      "metin": "Aidat: 850 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Aidat 850 TL'dir."
+     },
+     {
+      "metin": "Market: 6.200 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Market: 6200 TL"
+     },
+     {
+      "metin": "Ulaşım (İstanbulkart): 1.450 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ulaşım (İstanbulkart): 1450 TL"
+     },
+     {
+      "metin": "İnternet: 449 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "İnternet: 449 TL"
+     },
+     {
+      "metin": "Spor salonu: 1.200 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Spor salonu: 1200 TL"
+     },
+     {
+      "metin": "Telefon: 390 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Telefon: 390 TL"
+     },
+     {
+      "metin": "Dizi/film aboneliği: 229 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Dizi/film aboneliği: 229 TL"
+     },
+     {
+      "metin": "Ayşe Yılmaz, aylık kira bedeli olarak 6.200 TL'yi her ayın 1'inde ödedi.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ayşe Yılmaz, aylık kira bedeli olarak 6.200 TL'yi her ayın 1'inde ödedi."
+     }
+    ],
+    "metin": "- Kira: 18.500 TL [3]\n- Aidat: 850 TL [3]\n- Market: 6.200 TL [1]\n- Ulaşım (İstanbulkart): 1.450 TL [1]\n- İnternet: 449 TL [1]\n- Spor salonu: 1.200 TL [1]\n- Telefon: 390 TL [1]\n- Dizi/film aboneliği: 229 TL [1]\n- Ayşe Yılmaz, aylık kira bedeli olarak 6.200 TL'yi her ayın 1'inde ödedi. [2]\n\n📚 Kaynaklar:\n[1] butce_2026.xlsx\n[2] kira_sozlesmesi_eskisehir_eski.docx\n[3] kira_sozlesmesi_kadikoy.md\n\n🔍 Bir şey bulunamayanlar: ml_ders_notlari_hafta6.docx; proje_raporu_ekim.md; proje_raporu_kasim.md; saglik_kontrol.txt; staj_yonetmeligi.pdf; yapay_zeka_etigi_sunum.pptx",
+    "durum": "bitti",
+    "adimlar": [
+     {
+      "no": 1,
+      "gorev": "Bütün belgelerimi tarayıp düzenli ödediğim her şeyi tutarlarıyla listele.",
+      "belge": "butce_2026.xlsx",
+      "durum": "bitti",
+      "sure": 6.9,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Kira: 18500 TL",
+       "Aidat: 850 TL",
+       "Market: 6200 TL",
+       "Ulaşım (İstanbulkart): 1450 TL",
+       "İnternet: 449 TL",
+       "Spor salonu: 1200 TL",
+       "Telefon: 390 TL",
+       "Dizi/film aboneliği: 229 TL"
+      ],
+      "elenen": []
+     },
+     {
+      "no": 2,
+      "gorev": "Bütün belgelerimi tarayıp düzenli ödediğim her şeyi tutarlarıyla listele.",
+      "belge": "kira_sozlesmesi_eskisehir_eski.docx",
+      "durum": "bitti",
+      "sure": 3.0,
+      "sadakat": 0.5,
+      "bulgular": [
+       "Ayşe Yılmaz, aylık kira bedeli olarak 6.200 TL'yi her ayın 1'inde ödedi."
+      ],
+      "elenen": [
+       {
+        "metin": "Ayşe Yılmaz, depozito olarak 12.400 TL'yi ödedi.",
+        "neden": "yok"
+       }
+      ]
+     },
+     {
+      "no": 3,
+      "gorev": "Bütün belgelerimi tarayıp düzenli ödediğim her şeyi tutarlarıyla listele.",
+      "belge": "kira_sozlesmesi_kadikoy.md",
+      "durum": "bitti",
+      "sure": 4.1,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Aylık kira bedeli 18.500 TL'dir ve her ayın 5'ine kadar ev sahibinin hesabına ödenir.",
+       "Depozito 37.000 TL'dir.",
+       "Aidat 850 TL'dir."
+      ],
+      "elenen": []
+     },
+     {
+      "no": 4,
+      "gorev": "Bütün belgelerimi tarayıp düzenli ödediğim her şeyi tutarlarıyla listele.",
+      "belge": "ml_ders_notlari_hafta6.docx",
+      "durum": "bitti",
+      "sure": 0.3,
+      "sadakat": null,
+      "bulgular": [],
+      "elenen": []
+     },
+     {
+      "no": 5,
+      "gorev": "Bütün belgelerimi tarayıp düzenli ödediğim her şeyi tutarlarıyla listele.",
+      "belge": "proje_raporu_ekim.md",
+      "durum": "bitti",
+      "sure": 0.2,
+      "sadakat": null,
+      "bulgular": [],
+      "elenen": []
+     },
+     {
+      "no": 6,
+      "gorev": "Bütün belgelerimi tarayıp düzenli ödediğim her şeyi tutarlarıyla listele.",
+      "belge": "proje_raporu_kasim.md",
+      "durum": "bitti",
+      "sure": 0.2,
+      "sadakat": null,
+      "bulgular": [],
+      "elenen": []
+     },
+     {
+      "no": 7,
+      "gorev": "Bütün belgelerimi tarayıp düzenli ödediğim her şeyi tutarlarıyla listele.",
+      "belge": "saglik_kontrol.txt",
+      "durum": "bitti",
+      "sure": 0.2,
+      "sadakat": null,
+      "bulgular": [],
+      "elenen": []
+     },
+     {
+      "no": 8,
+      "gorev": "Bütün belgelerimi tarayıp düzenli ödediğim her şeyi tutarlarıyla listele.",
+      "belge": "staj_yonetmeligi.pdf",
+      "durum": "bitti",
+      "sure": 0.3,
+      "sadakat": null,
+      "bulgular": [],
+      "elenen": []
+     },
+     {
+      "no": 9,
+      "gorev": "Bütün belgelerimi tarayıp düzenli ödediğim her şeyi tutarlarıyla listele.",
+      "belge": "yapay_zeka_etigi_sunum.pptx",
+      "durum": "bitti",
+      "sure": 0.2,
+      "sadakat": null,
+      "bulgular": [],
+      "elenen": []
+     }
+    ]
+   },
+   "tek": {
+    "bulunan": 8,
+    "beklenen": 8,
+    "eksik": [],
+    "sure": 6.4,
+    "sadakat": 1.0,
+    "iddialar": [
+     {
+      "metin": "Aşağıda, belgelerde belirtilen ve düzenli ödenmesi gereken tüm giderler ile tutarları yer almaktadır: Kira – 18.500 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Kira | 18500 | Kadıköy"
+     },
+     {
+      "metin": "Aşağıda, belgelerde belirtilen ve düzenli ödenmesi gereken tüm giderler ile tutarları yer almaktadır: Aidat – 850 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Aidat (850 TL) kiracıya aittir."
+     },
+     {
+      "metin": "Aşağıda, belgelerde belirtilen ve düzenli ödenmesi gereken tüm giderler ile tutarları yer almaktadır: Market – 6.200 TL (ortalama)",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Market | 6200 | ortalama"
+     },
+     {
+      "metin": "Aşağıda, belgelerde belirtilen ve düzenli ödenmesi gereken tüm giderler ile tutarları yer almaktadır: Ulaşım (İstanbulkart) – 1.450 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ulaşım (İstanbulkart) | 1450"
+     },
+     {
+      "metin": "Aşağıda, belgelerde belirtilen ve düzenli ödenmesi gereken tüm giderler ile tutarları yer almaktadır: Internet – 449 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Internet | 449 | fiber 100 Mbps"
+     },
+     {
+      "metin": "Aşağıda, belgelerde belirtilen ve düzenli ödenmesi gereken tüm giderler ile tutarları yer almaktadır: Spor Salonu – 1.200 TL (yıllık üyelik, aylık taksit)",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Spor salonu | 1200 | yıllık üyelik, aylık taksit"
+     },
+     {
+      "metin": "Aşağıda, belgelerde belirtilen ve düzenli ödenmesi gereken tüm giderler ile tutarları yer almaktadır: Telefon – 390 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Telefon | 390"
+     },
+     {
+      "metin": "Aşağıda, belgelerde belirtilen ve düzenli ödenmesi gereken tüm giderler ile tutarları yer almaktadır: Dizi/Film Aboneliği – 229 TL",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Dizi/film aboneliği | 229"
+     },
+     {
+      "metin": "> Not: Depozito ve kombi bakımı gibi ödemeler, belgelerde düzenli aylık ödeme olarak gösterilmediği için bu listeye dahil edilmedi.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Depozito iki aylık kira, yani 37.000 TL'dir. Depozito, çıkışta hasar yoksa 15 gün içinde iade edilir.\nKombi bakımı yılda bir kez ev sahibi tarafından yaptırılır."
+     },
+     {
+      "metin": "*(Not: Kullanıcı \"düzenli ödediğim her şey\" ifadesini kullandığından, sadece aylık ve düzenli ödeme olanlar listelenmiştir.)*",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Aylık kira bedeli 18.500 TL'dir ve her ayın 5'ine kadar ev sahibinin hesabına ödenir.\nAidat (850 TL) kiracıya aittir.\nKombi bakımı yılda bir kez ev sahibi tarafından yaptırılır.\n\n(ml_ders_notlari_hafta6.docx)\nÖdev 3 teslim tarihi: 8 Ocak 2027. Ödevde scikit-learn ile bir sınıflandırıcı karşılaştırıl"
+     }
+    ],
+    "metin": "Aşağıda, belgelerde belirtilen ve düzenli ödenmesi gereken tüm giderler ile tutarları yer almaktadır:\n\n1. **Kira** – 18.500 TL [1]  \n2. **Aidat** – 850 TL [1]  \n3. **Market** – 6.200 TL (ortalama) [4]  \n4. **Ulaşım (İstanbulkart)** – 1.450 TL [4]  \n5. **Internet** – 449 TL [4]  \n6. **Spor Salonu** – 1.200 TL (yıllık üyelik, aylık taksit) [4]  \n7. **Telefon** – 390 TL [4]  \n8. **Dizi/Film Aboneliği** – 229 TL [4]  \n\n> Not: Depozito ve kombi bakımı gibi ödemeler, belgelerde düzenli aylık ödeme olarak gösterilmediği için bu listeye dahil edilmedi.\n\nBelgelerinde bununla ilgili bir bilgi bulamadım.  \n*(Not: Kullanıcı \"düzenli ödediğim her şey\" ifadesini kullandığından, sadece aylık ve düzenli ödeme olanlar listelenmiştir.)*\n\n📚 Kaynaklar:\n• kira_sozlesmesi_kadikoy.md\n• butce_2026.xlsx (sayfa 'Aylık giderler')"
+   }
+  },
+  {
+   "id": "okul",
+   "istek": "Okulla ilgili belgelerimden staj kurallarını, ML ödevini ve etik sunumumun ana noktalarını raporla.",
+   "ajan": {
+    "bulunan": 9,
+    "beklenen": 9,
+    "eksik": [],
+    "sure": 45.0,
+    "sadakat": 1.0,
+    "iddialar": [
+     {
+      "metin": "Staj Kuralları: Bilgisayar Mühendisliği Staj Yönetmeliği'nin amacı, lisans öğrencilerinin zorunlu staj kurallarını belirlemektir.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Bilgisayar Muhendisligi Staj Yonetmeligi'nin amaci, lisans ogrencilerinin zorunlu staj kurallarini belirlemektir."
+     },
+     {
+      "metin": "Staj Kuralları: Staj başvuruları bölümsel sekreterliğe yapılır.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Staj basvurulari bolum sekreterligine yapilir."
+     },
+     {
+      "metin": "Staj Kuralları: Son başvuru tarihi 15 Mayıs'tır.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Son basvuru tarihi 15 Mayis'tir."
+     },
+     {
+      "metin": "Staj Kuralları: SGK sigortası üniversite tarafından yapılır.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "SGK sigortasi universite tarafindan yapilir."
+     },
+     {
+      "metin": "Staj Kuralları: Zorunlu staj süresi toplam 40 iş günüdür.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Zorunlu staj suresi toplam 40 is gunudur."
+     },
+     {
+      "metin": "Staj Kuralları: İki staj yapılır: biri yazılım, biri donanım.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Iki staj yapilir: biri yazilim, biri donanim."
+     },
+     {
+      "metin": "Staj Kuralları: Yaz stajı en erken 15 Haziran'da başlar.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Yaz staji en erken 15 Haziran’da baslar."
+     },
+     {
+      "metin": "Staj Kuralları: Staj raporu staj bitiminden sonra 15 gün içinde teslim edilir.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Staj raporu staj bitiminden sonra 15 gun icinde teslim edilir."
+     },
+     {
+      "metin": "Staj Kuralları: Rapor komisyon tarafından notlanır.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Staj raporu staj bitiminden sonra 15 gun icinde teslim edilir. Rapor komisyon tarafindan notlandirilir."
+     },
+     {
+      "metin": "ML Ödevi: Ödev 3 teslim tarihi: 8 Ocak 2027.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Ödev 3 teslim tarihi: 8 Ocak 2027."
+     },
+     {
+      "metin": "ML Ödevi: Ödevde scikit-learn ile bir sınıflandırıcı karşılaştırılacak.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ödevde scikit-learn ile bir sınıflandırıcı karşılaştırılacak."
+     },
+     {
+      "metin": "Yapay Zekâ Etiği Sunumu: Sunum Ayşe Yılmaz tarafından Aralık 2026'da hazırlanmıştır.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Yapay Zekâ Etiği seminer sunumu Ayşe Yılmaz tarafından Aralık 2026'da hazırlanmıştır."
+     },
+     {
+      "metin": "Yapay Zekâ Etiği Sunumu: Yapay zekâ etiği üç temel ilke üzerine kurulmuştur: şeffaflık, hesap verebilirlik ve adalet.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Yapay zekâ etiği üç temel ilke üzerine kurulmuştur: şeffaflık, hesap verebilirlik ve adalet."
+     },
+     {
+      "metin": "Yapay Zekâ Etiği Sunumu: AB Yapay Zekâ Yasası'na göre riskler kabul edilemez, yüksek, sınırlı ve minimal risk seviyelerine göre sınıflanır.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "AB Yapay Zekâ Yasası'na göre riskler kabul edilemez, yüksek, sınırlı ve minimal risk seviyelerine göre sınıflanır."
+     },
+     {
+      "metin": "Yapay Zekâ Etiği Sunumu: Bir işe alım algoritması, geçmiş verilerden öğrendiği için kadın adayları dezavantajlı duruma düşürdü.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Bir işe alım algoritması, geçmiş verilerden öğrendiği için kadın adayları dezavantajlı duruma düşürdü."
+     },
+     {
+      "metin": "Yapay Zekâ Etiği Sunumu: Yüksek riskli sistemlerde insan denetimi zorunludur.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Yüksek riskli sistemlerde insan denetimi zorunludur."
+     }
+    ],
+    "metin": "Staj Kuralları:\n- Bilgisayar Mühendisliği Staj Yönetmeliği'nin amacı, lisans öğrencilerinin zorunlu staj kurallarını belirlemektir [1].\n- Staj başvuruları bölümsel sekreterliğe yapılır [1].\n- Son başvuru tarihi 15 Mayıs'tır [1].\n- SGK sigortası üniversite tarafından yapılır [1].\n- Zorunlu staj süresi toplam 40 iş günüdür [1].\n- İki staj yapılır: biri yazılım, biri donanım [1].\n- Yaz stajı en erken 15 Haziran'da başlar [1].\n- Staj raporu staj bitiminden sonra 15 gün içinde teslim edilir [1].\n- Rapor komisyon tarafından notlanır [1].\n\nML Ödevi:\n- Ödev 3 teslim tarihi: 8 Ocak 2027 [2].\n- Ödevde scikit-learn ile bir sınıflandırıcı karşılaştırılacak [2].\n\nYapay Zekâ Etiği Sunumu:\n- Sunum Ayşe Yılmaz tarafından Aralık 2026'da hazırlanmıştır [3].\n- Yapay zekâ etiği üç temel ilke üzerine kurulmuştur: şeffaflık, hesap verebilirlik ve adalet [3].\n- AB Yapay Zekâ Yasası'na göre riskler kabul edilemez, yüksek, sınırlı ve minimal risk seviyelerine göre sınıflanır [3].\n- Bir işe alım algoritması, geçmiş verilerden öğrendiği için kadın adayları dezavantajlı duruma düşürdü [3].\n- Yüksek riskli sistemlerde insan denetimi zorunludur [3].\n\n📚 Kaynaklar:\n[1] staj_yonetmeligi.pdf\n[2] ml_ders_notlari_hafta6.docx\n[3] yapay_zeka_etigi_sunum.pptx",
+    "durum": "bitti",
+    "adimlar": [
+     {
+      "no": 1,
+      "gorev": "Staj kurallarını bulmak için staj yönetmeliği belgesini incele.",
+      "belge": "staj_yonetmeligi.pdf",
+      "durum": "bitti",
+      "sure": 10.1,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Bilgisayar Muhendisligi Staj Yonetmeligi'nin amaci, lisans ogrencilerinin zorunlu staj kurallarini belirlemektir.",
+       "Staj basvurulari bolum sekreterligine yapilir.",
+       "Son basvuru tarihi 15 Mayis'tir.",
+       "SGK sigortasi universite tarafindan yapilir.",
+       "Zorunlu staj suresi toplam 40 is gunudur.",
+       "Iki staj yapilir: biri yazilim, biri donanim.",
+       "Yaz staji en erken 15 Haziran’da baslar.",
+       "Staj raporu staj bitiminden sonra 15 gun icinde teslim edilir.",
+       "Rapor komisyon tarafindan notlandirilir."
+      ],
+      "elenen": []
+     },
+     {
+      "no": 2,
+      "gorev": "ML ödevinin ana noktalarını bulmak için ML ders notları belgesini incele.",
+      "belge": "ml_ders_notlari_hafta6.docx",
+      "durum": "bitti",
+      "sure": 2.9,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Ödev 3 teslim tarihi: 8 Ocak 2027.",
+       "Ödevde scikit-learn ile bir sınıflandırıcı karşılaştırılacak."
+      ],
+      "elenen": []
+     },
+     {
+      "no": 3,
+      "gorev": "Etik sunumun ana noktalarını bulmak için yapay zeka etiği sunum belgesini incele.",
+      "belge": "yapay_zeka_etigi_sunum.pptx",
+      "durum": "bitti",
+      "sure": 7.7,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Yapay Zekâ Etiği seminer sunumu Ayşe Yılmaz tarafından Aralık 2026'da hazırlanmıştır.",
+       "Yapay zekâ etiği üç temel ilke üzerine kurulmuştur: şeffaflık, hesap verebilirlik ve adalet.",
+       "AB Yapay Zekâ Yasası'na göre riskler kabul edilemez, yüksek, sınırlı ve minimal risk seviyelerine göre sınıflanır.",
+       "Bir işe alım algoritması, geçmiş verilerden öğrendiği için kadın adayları dezavantajlı duruma düşürdü.",
+       "Yüksek riskli sistemlerde insan denetimi zorunludur."
+      ],
+      "elenen": []
+     }
+    ]
+   },
+   "tek": {
+    "bulunan": 5,
+    "beklenen": 9,
+    "eksik": [
+     "8 Ocak",
+     "scikit",
+     "şeffaflık",
+     "insan denetimi"
+    ],
+    "sure": 4.9,
+    "sadakat": 1.0,
+    "iddialar": [
+     {
+      "metin": "Staj kuralları: Zorunlu staj süresi toplam 40 iş günüdür (iki staj: yazılım ve donanım).",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Sure\nZorunlu staj suresi toplam 40 is gunudur.\nIki staj yapilir: biri yazilim, biri donanim."
+     },
+     {
+      "metin": "Staj kuralları: Yaz stajı en erken 15 Haziran’da başlar.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Yaz staji en erken 15 Haziran’da baslar."
+     },
+     {
+      "metin": "Staj kuralları: Staj başvuruları bölümsel sekreterliğe yapılır; son başvuru tarihi 15 Mayıs’tır.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Staj basvurulari bolum sekreterligine yapilir. Son basvuru tarihi 15 Mayis’tir."
+     },
+     {
+      "metin": "Staj kuralları: SGK sigortası üniversite tarafından yapılır.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "SGK sigortasi universite tarafindan yapilir."
+     },
+     {
+      "metin": "Staj kuralları: Staj raporu, staj bitiminden sonra 15 gün içinde teslim edilir ve komisyon tarafından notlanır.,,,",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Staj raporu staj bitiminden sonra 15 gun icinde teslim edilir. Rapor komisyon tarafindan notlandirilir."
+     },
+     {
+      "metin": "Belgelerde ML ödevi hakkında bilgi yoktur.",
+      "destekli": true,
+      "neden": "",
+      "alinti": ""
+     },
+     {
+      "metin": "Yapay Zekâ Etiği sunumu: Sunum, Ayşe Yılmaz tarafından Aralık 2026'da yapılmıştır.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Yapay Zekâ Etiği\nSeminer sunumu – Ayşe Yılmaz, Aralık 2026"
+     },
+     {
+      "metin": "Not: ML ödevi ve etik sunumunun detayları belgelerde yer almamaktadır; sadece etik sunumun ana bilgisi verilmiştir.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "yapay_zeka_etigi_sunum.pptx, slayt 1)\nYapay Zekâ Etiği\nSeminer sunumu – Ayşe Yılmaz, Aralık 2026"
+     }
+    ],
+    "metin": "Staj kuralları:\n- Zorunlu staj süresi toplam 40 iş günüdür (iki staj: yazılım ve donanım).\n- Yaz stajı en erken 15 Haziran’da başlar.\n- Staj başvuruları bölümsel sekreterliğe yapılır; son başvuru tarihi 15 Mayıs’tır.\n- SGK sigortası üniversite tarafından yapılır.\n- Staj raporu, staj bitiminden sonra 15 gün içinde teslim edilir ve komisyon tarafından notlanır. [1], [2], [3], [4]\n\nML ödevi:\nBelgelerde ML ödevi hakkında bilgi yoktur.\n\nYapay Zekâ Etiği sunumu:\n- Sunum, Ayşe Yılmaz tarafından Aralık 2026'da yapılmıştır. [6]\n\nNot: ML ödevi ve etik sunumunun detayları belgelerde yer almamaktadır; sadece etik sunumun ana bilgisi verilmiştir.\n\n📚 Kaynaklar:\n• staj_yonetmeligi.pdf (s.4)\n• staj_yonetmeligi.pdf (s.1)\n• staj_yonetmeligi.pdf (s.2)\n• staj_yonetmeligi.pdf (s.3)\n• yapay_zeka_etigi_sunum.pptx (slayt 1)"
+   }
+  },
+  {
+   "id": "kisiler",
+   "istek": "Bütün belgelerimde adı geçen kişileri ve rollerini çıkar.",
+   "ajan": {
+    "bulunan": 8,
+    "beklenen": 8,
+    "eksik": [],
+    "sure": 36.0,
+    "sadakat": 1.0,
+    "iddialar": [
+     {
+      "metin": "Ayşe Yılmaz: Kiracı",
+      "destekli": true,
+      "neden": "",
+      "alinti": "kira_sozlesmesi_eskisehir_eski.docx\n- Kiracı: Ayşe Yılmaz\n\nkira_sozlesmesi_kadikoy.md\n- Kiracı: Ayşe Yılmaz"
+     },
+     {
+      "metin": "Ayşe Yılmaz: Kiracı",
+      "destekli": true,
+      "neden": "",
+      "alinti": "kira_sozlesmesi_eskisehir_eski.docx\n- Kiracı: Ayşe Yılmaz\n\nkira_sozlesmesi_kadikoy.md\n- Kiracı: Ayşe Yılmaz"
+     },
+     {
+      "metin": "Ayşe Yılmaz: Aralık 2026'da Yapay Zekâ Etiği seminer sunumu yapmıştır",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ayşe Yılmaz, Aralık 2026'da Yapay Zekâ Etiği seminer sunumu yapmıştır."
+     },
+     {
+      "metin": "Hatice Arslan: Ev sahibi",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Ev sahibi: Hatice Arslan"
+     },
+     {
+      "metin": "Mehmet Demir: Ev sahibi",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Kiracı: Ayşe Yılmaz\n- Ev sahibi: Mehmet Demir"
+     },
+     {
+      "metin": "Deniz: Backend rolünde görev yapmaktadır",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Deniz, backend rolünde görev yapmaktadır."
+     },
+     {
+      "metin": "Mert: Tasarım rolünde görev yapmaktadır",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Mert, tasarım rolünde görev yapmaktadır."
+     },
+     {
+      "metin": "Selin: Test rolünde görev yapmaktadır",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Mert, tasarım rolünde görev yapmaktadır.\n- Selin, test rolünde görev yapmaktadır."
+     },
+     {
+      "metin": "Selin: Ece'nin testleri yürüttüğüne izin verdi",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Selin, testleri Ece'nin yürüttüğüne izin verdi."
+     },
+     {
+      "metin": "Ece: Test için ekibe katıldı",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ece, test için ekibe katıldı ve Selin'in izni sırasında testleri yürütecek."
+     },
+     {
+      "metin": "Ece: Selin'in izni sırasında testleri yürütecek",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Ece, test için ekibe katıldı ve Selin'in izni sırasında testleri yürütecek."
+     },
+     {
+      "metin": "Dr. Elif Kaya: Dahiliye uzmanı olarak kontrol sonucunu verdi",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Dr. Elif Kaya, Dahiliye uzmanı olarak kontrol sonucunu verdi."
+     }
+    ],
+    "metin": "- Ayşe Yılmaz\n  - Kiracı [2]\n  - Kiracı [3]\n  - Aralık 2026'da Yapay Zekâ Etiği seminer sunumu yapmıştır [9]\n\n- Hatice Arslan\n  - Ev sahibi [2]\n\n- Mehmet Demir\n  - Ev sahibi [3]\n\n- Deniz\n  - Backend rolünde görev yapmaktadır [5]\n\n- Mert\n  - Tasarım rolünde görev yapmaktadır [5]\n\n- Selin\n  - Test rolünde görev yapmaktadır [5]\n  - Ece'nin testleri yürüttüğüne izin verdi [6]\n\n- Ece\n  - Test için ekibe katıldı [6]\n  - Selin'in izni sırasında testleri yürütecek [6]\n\n- Dr. Elif Kaya\n  - Dahiliye uzmanı olarak kontrol sonucunu verdi [7]\n\n📚 Kaynaklar:\n[2] kira_sozlesmesi_eskisehir_eski.docx\n[3] kira_sozlesmesi_kadikoy.md\n[5] proje_raporu_ekim.md\n[6] proje_raporu_kasim.md\n[7] saglik_kontrol.txt\n[9] yapay_zeka_etigi_sunum.pptx\n\n🔍 Bir şey bulunamayanlar: butce_2026.xlsx; ml_ders_notlari_hafta6.docx; staj_yonetmeligi.pdf",
+    "durum": "bitti",
+    "adimlar": [
+     {
+      "no": 1,
+      "gorev": "Bütün belgelerimde adı geçen kişileri ve rollerini çıkar.",
+      "belge": "butce_2026.xlsx",
+      "durum": "bitti",
+      "sure": 0.2,
+      "sadakat": null,
+      "bulgular": [],
+      "elenen": []
+     },
+     {
+      "no": 2,
+      "gorev": "Bütün belgelerimde adı geçen kişileri ve rollerini çıkar.",
+      "belge": "kira_sozlesmesi_eskisehir_eski.docx",
+      "durum": "bitti",
+      "sure": 1.8,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Kiracı: Ayşe Yılmaz",
+       "Ev sahibi: Hatice Arslan"
+      ],
+      "elenen": []
+     },
+     {
+      "no": 3,
+      "gorev": "Bütün belgelerimde adı geçen kişileri ve rollerini çıkar.",
+      "belge": "kira_sozlesmesi_kadikoy.md",
+      "durum": "bitti",
+      "sure": 1.8,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Kiracı: Ayşe Yılmaz",
+       "Ev sahibi: Mehmet Demir"
+      ],
+      "elenen": []
+     },
+     {
+      "no": 4,
+      "gorev": "Bütün belgelerimde adı geçen kişileri ve rollerini çıkar.",
+      "belge": "ml_ders_notlari_hafta6.docx",
+      "durum": "bitti",
+      "sure": 0.2,
+      "sadakat": null,
+      "bulgular": [],
+      "elenen": []
+     },
+     {
+      "no": 5,
+      "gorev": "Bütün belgelerimde adı geçen kişileri ve rollerini çıkar.",
+      "belge": "proje_raporu_ekim.md",
+      "durum": "bitti",
+      "sure": 3.0,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Deniz, backend rolünde görev yapmaktadır.",
+       "Mert, tasarım rolünde görev yapmaktadır.",
+       "Selin, test rolünde görev yapmaktadır."
+      ],
+      "elenen": []
+     },
+     {
+      "no": 6,
+      "gorev": "Bütün belgelerimde adı geçen kişileri ve rollerini çıkar.",
+      "belge": "proje_raporu_kasim.md",
+      "durum": "bitti",
+      "sure": 2.6,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Ece, test için ekibe katıldı ve Selin'in izni sırasında testleri yürütecek.",
+       "Selin, testleri Ece'nin yürüttüğüne izin verdi."
+      ],
+      "elenen": []
+     },
+     {
+      "no": 7,
+      "gorev": "Bütün belgelerimde adı geçen kişileri ve rollerini çıkar.",
+      "belge": "saglik_kontrol.txt",
+      "durum": "bitti",
+      "sure": 1.4,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Dr. Elif Kaya, Dahiliye uzmanı olarak kontrol sonucunu verdi."
+      ],
+      "elenen": []
+     },
+     {
+      "no": 8,
+      "gorev": "Bütün belgelerimde adı geçen kişileri ve rollerini çıkar.",
+      "belge": "staj_yonetmeligi.pdf",
+      "durum": "bitti",
+      "sure": 0.3,
+      "sadakat": null,
+      "bulgular": [],
+      "elenen": []
+     },
+     {
+      "no": 9,
+      "gorev": "Bütün belgelerimde adı geçen kişileri ve rollerini çıkar.",
+      "belge": "yapay_zeka_etigi_sunum.pptx",
+      "durum": "bitti",
+      "sure": 1.8,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Ayşe Yılmaz, Aralık 2026'da Yapay Zekâ Etiği seminer sunumu yapmıştır."
+      ],
+      "elenen": []
+     }
+    ]
+   },
+   "tek": {
+    "bulunan": 1,
+    "beklenen": 8,
+    "eksik": [
+     "Mehmet Demir",
+     "Hatice Arslan",
+     "Deniz",
+     "Mert",
+     "Selin",
+     "Elif Kaya",
+     "Ayşe"
+    ],
+    "sure": 1.7,
+    "sadakat": 1.0,
+    "iddialar": [
+     {
+      "metin": "Belgelerinde adı geçen herhangi bir kişi veya rol bilgisi yoktur.",
+      "destekli": true,
+      "neden": "",
+      "alinti": ""
+     },
+     {
+      "metin": "Belge parçalarında sadece kavramlar, ilkeler, örnekler ve notlar yer alıyor; kişisel isim veya rol bilgisi bulunmamaktadır.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Belge parçalarında sadece kavramlar, ilkeler, örnekler ve notlar yer alıyor; kişisel isim veya rol bilgisi bulunmamaktadır."
+     }
+    ],
+    "metin": "Belgelerinde adı geçen herhangi bir kişi veya rol bilgisi yoktur.  \nBelge parçalarında sadece kavramlar, ilkeler, örnekler ve notlar yer alıyor; kişisel isim veya rol bilgisi bulunmamaktadır.\n\nBelgelerinde bununla ilgili bir bilgi bulamadım.\n\n📚 Kaynaklar:\n• yapay_zeka_etigi_sunum.pptx (slayt 2)"
+   }
+  },
+  {
+   "id": "saglik-butce",
+   "istek": "Sağlık kontrolümün sonuçlarını ve bütçemdeki spor ve market giderlerini tek raporda topla.",
+   "ajan": {
+    "bulunan": 6,
+    "beklenen": 6,
+    "eksik": [],
+    "sure": 17.0,
+    "sadakat": 1.0,
+    "iddialar": [
+     {
+      "metin": "D vitamini düzeyi 14 ng/mL; düşük.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- D vitamini düzeyi 14 ng/mL bulundu; düşük."
+     },
+     {
+      "metin": "Günde 1000 IU D vitamini önerildi.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Günde 1000 IU D vitamini önerildi."
+     },
+     {
+      "metin": "Demir değerleri normal.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Demir değerleri normal."
+     },
+     {
+      "metin": "Bir sonraki kontrol randevusu 12 Ocak 2027, saat 10:40.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "- Bir sonraki kontrol randevusu 12 Ocak 2027, saat 10:40."
+     },
+     {
+      "metin": "Spor salonu yıllık üyelik ücreti 1200 TL; aylık taksit.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Spor salonu\n1200\nyıllık üyelik, aylık taksit"
+     },
+     {
+      "metin": "Market gideri aylık 6200 TL.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Market gideri aylık 6200 TL'dir."
+     }
+    ],
+    "metin": "- D vitamini düzeyi 14 ng/mL; düşük [1].\n- Günde 1000 IU D vitamini önerildi [1].\n- Demir değerleri normal [1].\n- Bir sonraki kontrol randevusu 12 Ocak 2027, saat 10:40 [1].\n- Spor salonu yıllık üyelik ücreti 1200 TL; aylık taksit [2].\n- Market gideri aylık 6200 TL [3].\n\n📚 Kaynaklar:\n[1] saglik_kontrol.txt\n[2] butce_2026.xlsx\n[3] butce_2026.xlsx",
+    "durum": "bitti",
+    "adimlar": [
+     {
+      "no": 1,
+      "gorev": "Sağlık kontrolünün sonuçlarını bul",
+      "belge": "saglik_kontrol.txt",
+      "durum": "bitti",
+      "sure": 4.2,
+      "sadakat": 1.0,
+      "bulgular": [
+       "D vitamini düzeyi 14 ng/mL bulundu; düşük.",
+       "Günde 1000 IU D vitamini önerildi.",
+       "Demir değerleri normal.",
+       "Bir sonraki kontrol randevusu 12 Ocak 2027, saat 10:40."
+      ],
+      "elenen": []
+     },
+     {
+      "no": 2,
+      "gorev": "Bütçede spor giderlerini bul",
+      "belge": "butce_2026.xlsx",
+      "durum": "bitti",
+      "sure": 3.1,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Spor salonu",
+       "1200",
+       "yıllık üyelik, aylık taksit"
+      ],
+      "elenen": []
+     },
+     {
+      "no": 3,
+      "gorev": "Bütçede market giderlerini bul",
+      "belge": "butce_2026.xlsx",
+      "durum": "bitti",
+      "sure": 1.1,
+      "sadakat": 1.0,
+      "bulgular": [
+       "Market gideri aylık 6200 TL'dir."
+      ],
+      "elenen": []
+     }
+    ]
+   },
+   "tek": {
+    "bulunan": 6,
+    "beklenen": 6,
+    "eksik": [],
+    "sure": 2.6,
+    "sadakat": 1.0,
+    "iddialar": [
+     {
+      "metin": "Sağlık kontrolü sonucunda D vitamini düzeyi 14 ng/mL olarak bulunmuş; düşük olduğu için günlük 1000 IU önerilmiştir.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "D vitamini düzeyi 14 ng/mL bulundu; düşük. Günde 1000 IU D vitamini önerildi."
+     },
+     {
+      "metin": "Demir değerleri normaldir ve bir sonraki kontrol randevusu 12 Ocak 2027, saat 10:40'dır.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "D demir değerleri normal. Bir sonraki kontrol randevusu 12 Ocak 2027, saat 10:40."
+     },
+     {
+      "metin": "Bütçede spor salonu aylık gideri 1200 TL ve market gideri 6200 TL olarak belirtilmiştir.",
+      "destekli": true,
+      "neden": "",
+      "alinti": "Kalem | Aylık (TL) | Not\nSpor salonu | 1200 | yıllık üyelik, aylık taksit\nMarket | 6200 | ortalama"
+     }
+    ],
+    "metin": "Sağlık kontrolü sonucunda D vitamini düzeyi 14 ng/mL olarak bulunmuş; düşük olduğu için günlük 1000 IU önerilmiştir. Demir değerleri normaldir ve bir sonraki kontrol randevusu 12 Ocak 2027, saat 10:40'dır [2].\n\nBütçede spor salonu aylık gideri 1200 TL ve market gideri 6200 TL olarak belirtilmiştir [1].\n\n📚 Kaynaklar:\n• butce_2026.xlsx (sayfa 'Aylık giderler')\n• saglik_kontrol.txt"
+   }
+  },
+  {
+   "id": "olmayan",
+   "istek": "Belgelerimdeki araç sigortası poliçelerini ve kasko tutarlarını derinlemesine incele.",
+   "ajan": {
+    "bulunan": null,
+    "beklenen": 0,
+    "eksik": [],
+    "bos_dogru": true,
+    "sure": 2.1,
+    "sadakat": null,
+    "iddialar": [],
+    "metin": "Belgelerinde bununla ilgili bir bilgi bulamadım. (Belgeler sekmesinden klasör ekleyip indeksleyebilirsin.)",
+    "durum": "bitti",
+    "adimlar": [
+     {
+      "no": 1,
+      "gorev": "Araç sigortası poliçelerini ve kasko tutarlarını incele",
+      "belge": "",
+      "durum": "bitti",
+      "sure": 0.8,
+      "sadakat": null,
+      "bulgular": [],
+      "elenen": []
+     }
+    ]
+   },
+   "tek": {
+    "bulunan": null,
+    "beklenen": 0,
+    "eksik": [],
+    "bos_dogru": true,
+    "sure": 0.7,
+    "sadakat": null,
+    "iddialar": [],
+    "metin": "Belgelerinde bununla ilgili bir bilgi bulamadım."
+   }
+  }
+ ]
+}

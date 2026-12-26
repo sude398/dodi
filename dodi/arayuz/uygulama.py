@@ -20,6 +20,7 @@ from dodi.arayuz.tema import (ACCENT_COLOR, ACCENT_YAZI, APP_BG_COLOR, BORDER, H
 from dodi.arayuz.ayarlar import AyarlarMixin
 from dodi.arayuz.belgeler import BelgelerMixin
 from dodi.arayuz.ekran import EkranMixin
+from dodi.arayuz.gorevler import GorevlerMixin
 from dodi.arayuz.hatirlatma import HatirlatmaMixin
 from dodi.arayuz.hafiza import HafizaMixin
 from dodi.arayuz.hava import HavaMixin
@@ -54,7 +55,7 @@ def _modelleri_isit():
         log.warning("Niyet vektörleri hazırlanamadı; kurallar kullanılacak", exc_info=True)
 
 
-class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, HavaMixin, OnayMixin,
+class DodiApp(SohbetMixin, GorevlerMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, HavaMixin, OnayMixin,
               HatirlatmaMixin, EkranMixin, SesMixin, HafizaMixin, AyarlarMixin,
               YakinlastirmaMixin, ctk.CTk):
     def __init__(self):
@@ -68,7 +69,7 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         self.protocol("WM_DELETE_WINDOW", self.kapat)
 
         # BOYUTLAR
-        self.window_width = 550
+        self.window_width = 630
         self.window_height = 620
         self.minsize(400, 500)
         screen_w = self.winfo_screenwidth()
@@ -99,6 +100,7 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
             "Notes": self.notes_frame,
             "Mail": self.mail_frame,
             "Docs": self.docs_frame,
+            "Tasks": self.tasks_frame,
         }
         self.tab_buttons = {}
         self.setup_tabs()
@@ -265,9 +267,11 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         self.init_notes_ui()
         self.init_mail_ui()
         self.init_docs_ui()
+        self.init_tasks_ui()
 
     def setup_tabs(self):
-        tab_names = [(_("💬 Sohbet"), "Chat"), (_("🗓 Takvim"), "Calendar"), (_("📄 Notlar"), "Notes"), (_("✉ Mail"), "Mail"), (_("📚 Belgeler"), "Docs")]
+        tab_names = [(_("💬 Sohbet"), "Chat"), (_("🗓 Takvim"), "Calendar"), (_("📄 Notlar"), "Notes"), (_("✉ Mail"), "Mail"), (_("📚 Belgeler"), "Docs"),
+                     (_("🧩 Görevler"), "Tasks")]
         for display_name, internal_name in tab_names:
             btn = ctk.CTkButton(
                 self.nav_frame, text=display_name, fg_color="transparent", text_color=TEXT_COLOR,
@@ -286,3 +290,5 @@ class DodiApp(SohbetMixin, TakvimMixin, NotlarMixin, MailMixin, BelgelerMixin, H
         for name, frame in self.tabs.items():
             if name == tab_name: frame.pack(expand=True, fill="both")
             else: frame.pack_forget()
+        if tab_name == "Tasks":
+            self.gorevleri_yenile()

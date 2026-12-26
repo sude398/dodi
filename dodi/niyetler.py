@@ -27,7 +27,7 @@ from functools import cached_property
 from typing import Any, Callable, Iterator
 
 from dodi import (rag, hatirlatma, mail_ekleri, brifing, dosya_bulucu, belgeden_takvime, karsilastir, son_dosyalar,
-                  hafiza, sohbetler, calisma, genel_bakis, oneri, anlam)
+                  hafiza, sohbetler, calisma, genel_bakis, oneri, anlam, gorevler)
 from dodi.dil import m
 from dodi.oturum import Oturum
 
@@ -520,6 +520,39 @@ def _quiz_basla(i, _):
              "yol": yol_ if kaynak[0] == "dosya" else None}
     i.oturum.beklet("quiz", durum)
     yield calisma.baslangic_metni(durum)
+
+
+# ---------------------------------------------------------------- uzun görevler (alt ajanlar)
+@yol("gorev", {"arka planda bütün belgelerimdeki son tarihleri çıkar": "gorev_baslat",
+               "görev: iki kira sözleşmesini maddeler halinde incele": "gorev_baslat",
+               "write a detailed report on my leases in the background": "gorev_baslat",
+               "görevlerim ne durumda?": "gorev_durum", "show my tasks": "gorev_durum"},
+     niyetler=("gorev_baslat", "gorev_durum"), kesin=lambda i: bool(gorevler.onek(i.metin)))
+def _gorev(i):
+    """"arka planda ... araştır": iş alt ajanlara bölünür, Görevler sekmesinde izlenir (yerel model)."""
+    acik = gorevler.onek(i.metin)
+    if acik:
+        return "gorev_baslat", acik
+    if i.niyet == "gorev_durum" or (not i.niyet and gorevler.durum_mu(i.metin)):
+        return "gorev_durum", None
+    if i.niyet == "gorev_baslat" or (not i.niyet and gorevler.komut_mu(i.metin) and not i.mail_takvim):
+        return "gorev_baslat", i.metin
+    return None
+
+
+@isleyici("gorev_baslat")
+def _gorev_baslat(i, istek):
+    if not rag.indeks_durumu():
+        yield m("gorev_belge_yok")
+        return
+    rag._ollama_kontrol()
+    gorevler.baslat(istek, sohbet=sohbetler.aktif)
+    yield m("gorev_basladi")
+
+
+@isleyici("gorev_durum")
+def _gorev_durum(i, _):
+    yield "\n".join(gorevler.durum_metni(g) for g in gorevler.listele()[:8]) or m("gorev_yok")
 
 
 # ---------------------------------------------------------------- belgelere genel bakış

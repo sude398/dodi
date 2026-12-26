@@ -78,6 +78,26 @@ EN = {
     "⛅ Yükleniyor...": "⛅ Loading...",
     "💬 Sohbet": "💬 Chat", "🗓 Takvim": "🗓 Calendar", "📄 Notlar": "📄 Notes", "✉ Mail": "✉ Mail",
     "📚 Belgeler": "📚 Docs",
+    # ---- görevler
+    "🧩 Görevler": "🧩 Tasks", "📊  Değerlendirme panosu": "📊  Evaluation board",
+    "Uzun bir iş yaz: bütün belgelerimdeki son tarihleri çıkar": "Describe a long job: find every deadline in my documents",
+    "Başlat": "Start",
+    "🔒 Alt ajanlar yerel modelle, sırayla çalışır; belgelerin internete gitmez.":
+        "🔒 Sub-agents run one after another on the local model; your documents stay on this computer.",
+    "Önce 📚 Belgeler sekmesinden bir klasör ekle.": "Add a folder in the 📚 Docs tab first.",
+    "Pano açılamadı: {e}": "Couldn't open the board: {e}",
+    "Henüz görev yok. Yukarıya uzun bir iş yaz ya da sohbette \"arka planda ... araştır\" de.":
+        "No tasks yet. Describe a long job above, or say \"research ... in the background\" in the chat.",
+    "Sadakat %{puan}": "Faithfulness {puan}%", "⏹ İptal": "⏹ Cancel", "▴ Kapat": "▴ Close",
+    "▾ Rapor ve adımlar": "▾ Report and steps", "▶ Sürdür": "▶ Resume",
+    "⏳ İş alt ajanlara bölünüyor...": "⏳ Splitting the job into sub-agents...",
+    "⏳ Rapor yazılıyor...": "⏳ Writing the report...",
+    "⏳ Rapor belgelerle karşılaştırılıyor...": "⏳ Checking the report against the documents...",
+    "⏳ {biten}/{toplam} alt ajan bitti": "⏳ {biten}/{toplam} sub-agents done", "🕓 Sırada": "🕓 Queued",
+    "✅ Bitti · {n} alt ajan · {sure} sn": "✅ Done · {n} sub-agents · {sure} s",
+    "⏹ İptal edildi · {biten}/{toplam}": "⏹ Cancelled · {biten}/{toplam}",
+    "⏸ Yarım kaldı · {biten}/{toplam}": "⏸ Interrupted · {biten}/{toplam}",
+    "{n} bulgu": "{n} findings", " · {n} elendi": " · {n} dropped",
     "API anahtarı eksik": "API key missing",
     "Hava verisi çekilemedi": "Couldn't get the weather",
     # ---- sohbet

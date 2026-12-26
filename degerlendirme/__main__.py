@@ -4,6 +4,8 @@ Uygulamanın gerçek yolunu kullanır (beyin.dodi_cevap_akisi): yönlendirme, ar
 ölçülür. Groq'a giden her şey yakalanır ve sahte cevap döner; belge sorusunun Groq'a gitmesi hem yanlış
 hem gizlilik ihlali sayılır. Belgeler ve indeks geçici klasörde: gerçek dodi_data'ya dokunulmaz.
 
+Belge cevaplarının sadakati (faithfulness) de ölçülür: her cümle, modelin gördüğü parçalarda yazıyor mu? (dodi/sadakat.py)
+
 Çıktı: degerlendirme/sonuclar/<tarih>_<model>.json ve degerlendirme/SONUC.md (son çalıştırma + öncekiyle fark).
 """
 import argparse
@@ -83,7 +85,8 @@ def hazirla(veri_dizini):
     return time.time() - t
 
 
-def calistir(sorular, beyin, rag):
+def calistir(sorular, beyin, rag, sadakat_olc=True):
+    from dodi import sadakat
     groqa_giden, sonuclar = [], []
     beyin._ajan_cevabi = lambda q: groqa_giden.append(q) or "(Groq cevabı – değerlendirmede kapalı)"
     for i, soru in enumerate(sorular, 1):
@@ -93,11 +96,15 @@ def calistir(sorular, beyin, rag):
             "".join(beyin.dodi_cevap_akisi(onceki))
         groq_once = len(groqa_giden)
         rag.son_kaynaklar.clear()
+        rag.son_baglam.clear()
         t = time.time()
         cevap = "".join(beyin.dodi_cevap_akisi(soru["soru"]))
         sure = time.time() - t
         yol = "ajan" if len(groqa_giden) > groq_once else (beyin.oturum.son_yol or "?")
         p = puanla(soru, cevap, yol, list(rag.son_kaynaklar))
+        if sadakat_olc and yol == "belge" and rag.son_baglam:         # süreye katılmaz
+            o = sadakat.olc(soru["soru"], cevap, list(rag.son_baglam))
+            p["sadakat"], p["iddialar"] = o["puan"], o["iddialar"]
         sonuclar.append({**{k: soru[k] for k in ("id", "tur", "soru")}, **p, "yol": yol, "sure": round(sure, 2),
                          "cevap": cevap.split("📚")[0].strip()[:400],
                          "kaynaklar": [f"{k['dosya']}{' ' + k['konum'] if k['konum'] else ''}" for k in rag.son_kaynaklar]})
@@ -118,7 +125,12 @@ def ozet(sonuclar):
     turler = {}
     for s in sonuclar:
         turler.setdefault(s["tur"], []).append(s)
+    iddialar = [i for s in sonuclar for i in s.get("iddialar", []) if i["destekli"] is not None]
+    puanli = [s for s in sonuclar if s.get("sadakat") is not None]
     return {
+        "sadakat": oran(iddialar, lambda i: i["destekli"]),
+        "tam_sadik_cevap": oran(puanli, lambda s: s["sadakat"] == 1),
+        "iddia_sayisi": len(iddialar),
         "dogruluk": oran(cevapli, lambda s: s["dogru"]),
         "uydurma": oran(cevapsiz, lambda s: not s["dogru"]),
         "genel_dogru_yon": oran(genel, lambda s: s["dogru"]),
@@ -144,6 +156,9 @@ TUR_ADI = {"ayirt": "telling similar documents apart", "cevapsiz": "not answered
            "olgu": "fact", "pdf": "PDF", "sunum": "slides", "tablo": "spreadsheet"}
 
 
+SADAKAT_NEDENI = {"sayi": "number not in the source", "celisiyor": "contradicts the source", "yok": "not in the source"}
+
+
 def rapor_yaz(kayit, onceki):
     o = kayit["ozet"]
     po = onceki["ozet"] if onceki else {}
@@ -162,6 +177,9 @@ def rapor_yaz(kayit, onceki):
         "| Measure | Value |", "|---|---|",
         f"| Correct answers (questions answered in the documents) | {o['dogruluk']}%{fark('dogruluk')} |",
         f"| Made-up answers (questions not answered in the documents) | {o['uydurma']}%{fark('uydurma')} |",
+        *([f"| Faithfulness: claims supported by the retrieved passages ({o['iddia_sayisi']} claims) | {o['sadakat']}%{fark('sadakat')} |",
+           f"| Answers with every claim supported | {o['tam_sadik_cevap']}%{fark('tam_sadik_cevap')} |"]
+          if o.get("sadakat") is not None else []),
         f"| Correct document among the sources | {o['kaynak_isabeti']}%{fark('kaynak_isabeti')} |",
         f"| Correct document is the first source | {o['ilk_kaynak_isabeti']}%{fark('ilk_kaynak_isabeti')} |",
         f"| Correct page in the PDF | {o['sayfa_isabeti']}%{fark('sayfa_isabeti')} |",
@@ -186,6 +204,12 @@ def rapor_yaz(kayit, onceki):
         satirlar += ["## Wrong answers", ""]
         for s in yanlislar:
             satirlar += [f"- **{s['id']}** {s['soru']}  ", f"  {_neden_en(s['neden'])} · answer: {s['cevap'][:200]!r}"]
+    dayanaksiz = [(s, i) for s in kayit["sonuclar"] for i in s.get("iddialar", []) if i["destekli"] is False]
+    if dayanaksiz:
+        satirlar += ["", "## Claims the judge found unsupported", "",
+                     "The judge is the local answer model itself, so check these by hand "
+                     "(its own accuracy: `python -m degerlendirme.sadakat`).", ""]
+        satirlar += [f"- **{s['id']}** {i['metin']!r} ({SADAKAT_NEDENI.get(i['neden'], i['neden'])})" for s, i in dayanaksiz]
     open(RAPOR, "w", encoding="utf-8").write("\n".join(satirlar) + "\n")
 
 
@@ -203,6 +227,7 @@ def main():
     ap.add_argument("--embed", help="gömme modeli (varsayılan: DODI_EMBED / bge-m3)")
     ap.add_argument("--sadece", help="virgülle soru id öneki ya da tür: kira,pdf,cevapsiz")
     ap.add_argument("--etiket", help="sonuç dosyasına eklenecek kısa ad (ör. 'parca-800')")
+    ap.add_argument("--sadakatsiz", action="store_true", help="sadakat ölçümünü atla (daha hızlı)")
     ap.add_argument("--kaydetme", action="store_true", help="sonuç dosyası ve SONUC.md yazma")
     a = ap.parse_args()
 
@@ -225,7 +250,7 @@ def main():
         rag.isit()
         indeks = hazirla(os.path.join(gecici, "dodi_data"))
         print(f"İndeksleme: {indeks:.1f} sn")
-        sonuclar = calistir(sorular, beyin, rag)
+        sonuclar = calistir(sorular, beyin, rag, not a.sadakatsiz)
     finally:
         rag._koleksiyon = None
         shutil.rmtree(gecici, ignore_errors=True)
@@ -233,7 +258,7 @@ def main():
     kayit = {"tarih": datetime.now().strftime("%Y-%m-%d %H:%M"), "model": rag.LLM_MODEL, "embed": rag.EMBED_MODEL,
              "etiket": a.etiket, "indeks_suresi": round(indeks, 1), "ozet": ozet(sonuclar), "sonuclar": sonuclar}
     o = kayit["ozet"]
-    print(f"\nDoğruluk %{o['dogruluk']} · uydurma %{o['uydurma']} · kaynak %{o['kaynak_isabeti']} "
+    print(f"\nDoğruluk %{o['dogruluk']} · uydurma %{o['uydurma']} · sadakat %{o['sadakat']} ({o['iddia_sayisi']} iddia) · kaynak %{o['kaynak_isabeti']} "
           f"(ilk %{o['ilk_kaynak_isabeti']}) · sayfa %{o['sayfa_isabeti']} · Groq'a giden {o['groqa_giden_belge_sorusu']}"
           f" · dosya %{o.get('dosya_bulma')} · genel→Groq %{o.get('genel_dogru_yon')} · ortanca {o['ortanca_sure']} sn")
     if a.kaydetme or a.sadece:
